@@ -1,7 +1,7 @@
 // Energy House card: the house with its live power flows, and the status column beside it.
 // Built by build_card.py from the Energy page's own drawing code. The pictures and the drawing are separate resources
 // (Home Assistant limits how much one stored resource holds); this one waits for them.
-const VERSION = '0.25.1';
+const VERSION = '0.25.5';
 const PARTS = (window.__energyHouse = window.__energyHouse || {});
 const CSS = `:host { display: block; }
 ha-card { display: flex; flex-direction: column; justify-content: center; text-align: center; position: relative; box-sizing: border-box; line-height: normal; font-family: var(--ha-font-family-body, Roboto, 'Helvetica Neue', Arial, sans-serif); }
