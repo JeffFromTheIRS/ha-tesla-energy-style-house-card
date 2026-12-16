@@ -218,9 +218,9 @@ class EnergyHouseCard extends HTMLElement {
           group('Level Bar', 'mdi:battery-60', [
             { name: 'bar_hide', selector: { boolean: {} } }, color('bar_low_color'), percent('bar_low'), color('bar_middle_color'), percent('bar_middle'), color('bar_high_color'),
             percent('bar_reserve'), entity('battery_reserve', { domain: ['number', 'sensor', 'input_number'] }),
-            move('bar_charging', {}), move('bar_discharging', { sweep: 'Drain Down' }),
           ]),
         ]),
+        group('Battery Animation', 'mdi:battery-charging', [move('bar_charging', {}), move('bar_discharging', { sweep: 'Drain Down' })]),
         group('Grid/Home', 'mdi:transmission-tower', [power('grid_power'), power('home_power')]),
         group('Car and Charger', 'mdi:car-electric', [
           { name: 'car', selector: { select: { mode: 'dropdown', options: CARS } } },

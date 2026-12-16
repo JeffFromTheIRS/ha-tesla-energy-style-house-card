@@ -1,4 +1,4 @@
-// Energy House card 0.13.0: the drawing
+// Energy House card 0.14.0: the drawing
 (window.__energyHouse = window.__energyHouse || {}).draw = {
 scene: (states, look) => {const hs = look.house;
 if (hs && hs.street && look.unit) look = { ...look, unit: look.unit.street };
@@ -68,10 +68,7 @@ const SRC = { grid: '#aaaaaa', solar: '#ffc107', battery: '#00E286' };
 // at the head and fading behind it (smoothstep of a squared ramp). Built from stacked dashes, period 90 px:
 // [length behind the head px, length ahead of it px, opacity] per layer. The tail fades in 2.25 px steps (fine enough
 // to read as a gradient); the last four layers reach a little ahead of the head so its front edge is soft, not cut.
-const PULSE = [[2.25, 0, 0.877], [4.5, 0, 0.602], [6.75, 0, 0.435], [9, 0, 0.329], [11.25, 0, 0.256], [13.5, 0, 0.204],
-  [15.75, 0, 0.163], [18, 0, 0.132], [20.25, 0, 0.107], [22.5, 0, 0.086], [24.75, 0, 0.069], [27, 0, 0.054],
-  [29.25, 0, 0.042], [31.5, 0, 0.032], [33.75, 0, 0.024], [36, 0, 0.017], [38.25, 0, 0.012], [40.5, 0, 0.007],
-  [42.75, 0, 0.004], [2.25, 1.125, 0.864], [2.25, 2.25, 0.538], [2.25, 3.375, 0.285], [2.25, 4.5, 0.043]];
+const PULSE = [[3.375, 0, 0.877], [6.75, 0, 0.602], [10.125, 0, 0.435], [13.5, 0, 0.329], [16.875, 0, 0.256], [20.25, 0, 0.204], [23.625, 0, 0.163], [27.0, 0, 0.132], [30.375, 0, 0.107], [33.75, 0, 0.086], [37.125, 0, 0.069], [40.5, 0, 0.054], [43.875, 0, 0.042], [47.25, 0, 0.032], [50.625, 0, 0.024], [54.0, 0, 0.017], [57.375, 0, 0.012], [60.75, 0, 0.007], [64.125, 0, 0.004], [2.25, 1.125, 0.864], [2.25, 2.25, 0.538], [2.25, 3.375, 0.285], [2.25, 4.5, 0.043]];
 const flow = (d, w, src, sw) => { const t = dur(w); const ws = sw ? `stroke-width:${sw}px;` : ''; return t ? `<g class="flow" style="color:${SRC[src || 'grid']}">` + PULSE.map(([l, h, a]) => `<path d="${d}" stroke-dasharray="${l + h} ${90 - l - h}" style="--o:${l - 54}px;${ws}opacity:${a};animation-duration:${t}s"/>`).join('') + `</g>` : ''; };
 // The same on a wire that carries more than one source: each gets pulses in its own colour, spaced evenly along the
 // wire, at the speed for the total it carries.

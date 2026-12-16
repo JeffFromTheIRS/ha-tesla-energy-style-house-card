@@ -15,8 +15,8 @@ import houses as H
 import pack_houses
 import energy_scene5 as e, energy_merged as m, energy_flow_stops as f, energy_status as st
 
-VERSION = "0.25.5"         # card.js
-DRAW_VERSION = "0.13.0"    # draw.js, raised only when it changes
+VERSION = "0.25.6"         # card.js
+DRAW_VERSION = "0.14.0"    # draw.js, raised only when it changes
 ART_VERSION = "0.17.0"      # art.js, the same
 UNITS_VERSION = "0.8.1"    # units.js, the same
 HOUSES_VERSION = "0.25.5"   # houses.js, the same
@@ -207,6 +207,13 @@ def picture(x):
 scene = re.sub(r"data:[a-z]+/[a-z0-9+.-]+;base64,[A-Za-z0-9+/=]+", picture, scene)
 assert len(art) == 7 and all(x in {uri(n) for n in PACK} for x in art), "a picture that is not the card's own"
 assert "data:" not in scene + labels + panel
+# The house's wires: each pulse's glow trails half as far again behind its head as on the Energy page (the same fade,
+# stretched). The status column keeps the Energy page's pulse.
+TRAIL = 1.5
+pulse = re.search(r"const PULSE = (\[\[.*?\]\]);", scene, re.S)
+layers = json.loads(pulse.group(1))
+assert scene.count("const PULSE =") == 1 and len(layers) == 23 and all(l + h < 90 for l, h, _ in layers)
+scene = once(scene, pulse.group(0), "const PULSE = %s;" % json.dumps([[round(l * TRAIL, 3) if h == 0 else l, h, a] for l, h, a in layers]))
 houses = {k: h for k, h in HOUSES.items() if k != "current"}
 parts = "// Energy House card %s: "
 done = "window.dispatchEvent(new Event('energy-house-part'));\n"
