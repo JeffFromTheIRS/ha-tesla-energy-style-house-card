@@ -15,11 +15,11 @@ import houses as H
 import pack_houses
 import energy_scene5 as e, energy_merged as m, energy_flow_stops as f, energy_status as st
 
-VERSION = "0.25.1"         # card.js
+VERSION = "0.25.5"         # card.js
 DRAW_VERSION = "0.13.0"    # draw.js, raised only when it changes
 ART_VERSION = "0.17.0"      # art.js, the same
 UNITS_VERSION = "0.8.1"    # units.js, the same
-HOUSES_VERSION = "0.25.1"   # houses.js, the same
+HOUSES_VERSION = "0.25.5"   # houses.js, the same
 # The sensor names written into the drawing code, and the config key each one becomes. They belong to one home, so they
 # are kept in my-names.json beside this file, which Git ignores:
 #   {"sensors": {"sensor.my_home_meter": "home_meter", ...}, "car_label": "MY CAR", "never": ["words that must not be left"]}
