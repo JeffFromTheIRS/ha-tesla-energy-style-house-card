@@ -1,0 +1,141 @@
+{
+ "blend": "iq_battery_5p.blend",
+ "pieces": {
+  "Body": {
+   "surface": "metal_basic",
+   "colour": [
+    0.9,
+    0.91,
+    0.92
+   ],
+   "preview_roughness": 0.38,
+   "sheen": [
+    [
+     0,
+     1.0
+    ],
+    [
+     0.08,
+     0.97
+    ],
+    [
+     0.36,
+     0.74
+    ],
+    [
+     0.5,
+     0.76
+    ],
+    [
+     0.9,
+     0.95
+    ],
+    [
+     1,
+     1.0
+    ]
+   ],
+   "width": 0.55
+  },
+  "Grille": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.16,
+    0.16,
+    0.17
+   ]
+  },
+  "Slat": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.38,
+    0.39,
+    0.4
+   ]
+  },
+  "Recess": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.56,
+    0.57,
+    0.58
+   ]
+  },
+  "Button": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.45,
+    0.46,
+    0.47
+   ]
+  },
+  "Glow": {
+   "surface": "emissive_low",
+   "colour": [
+    0.16,
+    0.8,
+    0.42
+   ]
+  },
+  "Mark": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.95,
+    0.42,
+    0.1
+   ]
+  },
+  "Logo": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.3,
+    0.31,
+    0.32
+   ]
+  },
+  "Cover": {
+   "surface": "metal_basic",
+   "colour": [
+    0.82,
+    0.83,
+    0.84
+   ],
+   "preview_roughness": 0.42,
+   "sheen": [
+    [
+     0,
+     1.0
+    ],
+    [
+     0.08,
+     0.97
+    ],
+    [
+     0.36,
+     0.74
+    ],
+    [
+     0.5,
+     0.76
+    ],
+    [
+     0.9,
+     0.95
+    ],
+    [
+     1,
+     1.0
+    ]
+   ],
+   "width": 0.55
+  },
+  "Upright": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.17,
+    0.17,
+    0.18
+   ]
+  }
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "blend": "powerwall_2.blend",
+ "pieces": {
+  "Body": {
+   "surface": "rubber_shiny",
+   "colour": [
+    0.93,
+    0.93,
+    0.92
+   ]
+  },
+  "Panel": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.045,
+    0.046,
+    0.05
+   ]
+  },
+  "Rib": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.13,
+    0.133,
+    0.14
+   ]
+  },
+  "Light": {
+   "surface": "emissive_low",
+   "colour": [
+    0.1,
+    0.8,
+    0.4
+   ]
+  },
+  "Logo": {
+   "surface": "metal_basic",
+   "colour": [
+    0.6,
+    0.61,
+    0.62
+   ]
+  },
+  "Foot": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.06,
+    0.06,
+    0.065
+   ]
+  }
+ }
+}

@@ -1,3 +1,19 @@
-﻿backups
-energy-page-source
-security-board-source
+# Only the README and the card folder are published. Everything else in this
+# folder (screenshots, notes, other projects) stays on this computer.
+/*
+!/.gitignore
+!/README.md
+!/energy-house-card/
+
+# Kept local inside the card folder: personal names and settings, old copies,
+# test scripts, Blender backups and preview pictures.
+/energy-house-card/my-names.json
+/energy-house-card/my-settings.json
+/energy-house-card/saved-houses/
+/energy-house-card/saved-cars/
+/energy-house-card/earlier-houses/
+/energy-house-card/tests/
+/energy-house-card/assets/renders/
+/energy-house-card/*.png
+*.blend1
+__pycache__/
