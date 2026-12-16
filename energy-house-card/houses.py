@@ -416,7 +416,7 @@ def build(e, place):
     wood_grad = ('<linearGradient id="eh-wd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#55402f"/>'
                  '<stop offset="1" stop-color="#3a2b21"/></linearGradient>')
     D, W, ys = 8.0, 17.6, 9.6
-    F = 3.6                                                           # how far the two-storey part stands forward of the garage
+    F = 4.8                                                           # how far the two-storey part stands forward of the garage
     G, cf = 3.2, 1.2                                                  # the upper floor's level, how far it stands forward
     t = 0.28                                                          # roof thickness
     rL = lambda y: 3.7 + 0.095 * y                                    # the garage's roof, falling to its end
@@ -447,11 +447,11 @@ def build(e, place):
             + poly(ue.rect(dL, dR, 0.02, 2.5, 0.03), "#18191b")
             + stroke([ue(dR - 0.16, 0.75, 0.08), ue(dR - 0.16, 1.85, 0.08)], "#a3a6ab", 1.6, 'stroke-linecap="round"'))
     door_glass = '<polygon points="%s"/>' % pts(ue.rect(dL + 0.14, dL + 0.36, 0.3, 2.25, 0.04))
-    panel = poly(ue.rect(-1.15, -0.1, 0, G), WOOD) + boards(ue, -1.15, -0.1, 0, lambda u: G)
+    panel = poly(ue.rect(-3.42, dL - 0.14, 0, G), WOOD) + boards(ue, -3.42, dL - 0.14, 0, lambda u: G)
     wins = [win(hf, -17.0, -10.0, 0.12, 2.72, 4),                     # the glass at the front
             win(up, -16.8, -10.4, 3.85, 5.75, 4),                     # the upper floor's long window
-            win(ue, -F - cf + 0.12, -0.6, 3.85, 5.75, 3),             # ... round the corner
-            win(ue, -F + 0.3, dL - 0.22, 0.12, 2.72, 1),             # the glass strip by the door
+            win(ue, -F - cf + 0.12, -0.6, 3.85, 5.75, 4),             # ... round the corner
+            win(ue, -F + 0.3, -3.6, 0.12, 2.72, 1),                   # the glass at the side's front end
             win(ue, 0.5, D - 0.8, rL(ys) + 0.28, rT(ys) - t - 0.22, 6)]   # the high windows over the garage's roof
     sc = [sconce(ue, dR + 0.32, 1.95)]
     ground_tall = (poly([(-F, ys, 0), (-F, W, 0), (-F, W, G), (-F, ys, G)], WF)
@@ -464,10 +464,14 @@ def build(e, place):
     dt = lambda q: (q[0], q[1], q[2] - t)
     tall_roof = (poly(top, ROOF) + poly([top[0], top[3], dt(top[3]), dt(top[0])], TRIM) + poly([top[0], top[1], dt(top[1]), dt(top[0])], TRIM2)
                  + stroke([top[3], top[0], top[1]], EDGE, 1.2, LIGHTGLOW))
-    back = (ground_tall + panel + door + wins[0][0] + "".join(s[0] for s in sc)
+    side_low = [(-F, ys, 0), (0, ys, 0), (0, ys, G), (-F, ys, G)]
+    back = (ground_tall + panel + door + wins[0][0] + "".join(s[0] for s in sc) + poly(side_low, "#000000", 'opacity=".3"')
             + poly(box_end, WOOD) + poly(box_end, "#000000", 'opacity=".35"') + boards(ue, -F - cf, D, G, lambda u: rT(ys) - t)
             + poly(box_front, WOOD) + boards(up, -W, -ys, G, lambda u: rT(-u) - t)
-            + "".join(w[0] for w in wins[1:]) + tall_roof)
+            + "".join(w[0] for w in wins[1:])
+            + poly([(-F - cf, ys, rT(ys) - t - 0.55), (D, ys, rT(ys) - t - 0.55), (D, ys, rT(ys) - t), (-F - cf, ys, rT(ys) - t)], "#000000", 'opacity=".35" filter="url(#eh-soft3)"')
+            + poly([(-F - cf, ys, rT(ys) - t - 0.55), (-F - cf, W, rT(W) - t - 0.55), (-F - cf, W, rT(W) - t), (-F - cf, ys, rT(ys) - t)], "#000000", 'opacity=".35" filter="url(#eh-soft3)"')
+            + tall_roof)
     # the steps to the door
     entry = (ue.box(dL - 0.45, dR + 0.45, 0, 0.12, 0.9, "#3a3b40", "#202124", "#4a4b50")
              + ue.box(dL - 0.25, dR + 0.25, 0.12, 0.24, 0.5, "#3a3b40", "#202124", "#4a4b50")
@@ -494,17 +498,19 @@ def build(e, place):
     g["closed"] = glass_door(gf, -db, -da, dh)
     ax0, ax1, ay0, ay1 = 0.4, D - 0.6, 0.6, ys - 1.0
     pv, pvd = array(fall, ax0, ax1, ay0, ay1, 5, 7)
-    my = 8.466                                                        # the gateway: the street batteries' pictures are made for this spot
+    my = 8.05                                                         # the gateway, between the battery and the corner
     mw = street_at(0, my)
     mg, ms, msh = meter(mw)
     dz = e._HOME_DZ
-    home = [line([mw(-MW, MZC - i * dz), gf(-ys + 0.03, MZC - i * dz)]) for i in range(3)]
-    zp = rL(my) - t - 0.25
-    gp, sol = [mw(0, MZ0), mw(0, 0), (-6.6, my, 0)], line([mw(0, zp), mw(0, MZ1)])
+    jb = gf.box(-9.3, -8.95, 1.22, 1.9, 0.07, "#2b2c30", "#1a1b1d", "#3a3b40")       # where the house's wires go in, by the corner
+    home = [line([mw(-MW, MZC - i * dz), gf(-8.95, MZC - i * dz, 0.035)]) for i in range(3)]
+    zp = rL(my) - t                                                   # the solar conduit goes up into the eave ...
+    gx = -6.6                                                         # the grid runs straight out to the street
+    gp, sol = [mw(0, MZ0), mw(0, 0), (gx, my, 0)], line([mw(0, zp), mw(0, MZ1)])
     yb = 6.25
     pw3, hw = powerwall_3(street_at(0, yb))
     pw = [(0, yb + hw - 0.15, MZC), mw(MW, MZC)]
-    pipe = '<path class="pipe" d="%s"/>' % line([mw(0, zp), (-oL - 0.04, my, zp), (-oL - 0.04, my, rL(my) + 0.04), (ax0 + 0.1, my, rL(my) + 0.05)])
+    pipe = '<path class="pipe" d="%s"/>' % line([(0.02, my, rL(my) + 0.04), (ax0 + 0.1, my, rL(my) + 0.05)])   # ... and comes out on the roof
     lg, lp = light("eh-refl", hf, -17.0, -10.0, "#f4ecd6", ".16", 2.2)
     b, s_ = band([(ax0, ay0, rL(ay0)), (ax1, ay0, rL(ay0)), (ax1, ay1, rL(ay1)), (ax0, ay1, rL(ay1))])
     houses["modern"] = finish({
@@ -513,10 +519,12 @@ def build(e, place):
         "ground": ground([foot(0, D, 0, W), foot(-F - cf, D, ys, W)], [(da, db)]),
         "back": back, "pv2": "", "pv2d": "", "panes2": "".join(w[1] for w in wins) + door_glass + "".join(s[1] for s in sc),
         "front": "".join(w[2] for w in wins) + entry + poly(hf.rect(-W, -ys, 2.3, 2.95), "#000000", 'opacity=".4" filter="url(#eh-soft3)"')
-                 + poly(lw, WF) + poly([(0, 0, rL(0) - t - 0.5), (0, ys, rL(ys) - t - 0.5), lw[2], lw[3]], "#000000", 'opacity=".35" filter="url(#eh-soft3)"'),
-        "side": poly([(0, 0, 0), (D, 0, 0), (D, 0, rL(0) - t), (0, 0, rL(0) - t)], WS), "refl": lp, "frames": "", "panes": "", "bars": "",
+                 + poly(lw, WF) + jb + poly([(0, 0, rL(0) - t - 0.5), (0, ys, rL(ys) - t - 0.5), lw[2], lw[3]], "#000000", 'opacity=".35" filter="url(#eh-soft3)"')
+                 + poly(gf.rect(-ys, -ys + 1.1, 0, rL(ys) - t), "#000000", 'opacity=".3" filter="url(#eh-soft3)"'),   # the corner by the house
+        "side": poly([(0, 0, 0), (D, 0, 0), (D, 0, rL(0) - t), (0, 0, rL(0) - t)], WS)
+                + poly([(0, 0, rL(0) - t - 0.5), (D, 0, rL(0) - t - 0.5), (D, 0, rL(0) - t), (0, 0, rL(0) - t)], "#000000", 'opacity=".35" filter="url(#eh-soft3)"'), "refl": lp, "frames": "", "panes": "", "bars": "",
         "pipes": msh + "".join('<path class="pipe" d="%s"/>' % d for d in (line(gp), home[0], sol)), "grid": [line(gp[::-1]), line(gp)], "home": home, "solar": sol, "meter": ms,
         "roof": low_roof, "pv": pipe + pv, "pvd": pvd, "band": b, "slide": s_,
     }, [top, low],
-        {"ev": (-0.9, 2.75, 1.5), "home": ue((dL + dR) / 2, 1.6), "solar": (ax1 - 1.2, ay0 + 1.0, rL(ay0 + 1.0)), "grid": (-6.6, my, 0), "batt": (-0.3, yb, 0.04)}, 0.74, 40)
+        {"ev": (-0.9, 2.75, 1.5), "home": ue((dL + dR) / 2, 1.6), "solar": (ax1 - 1.2, ay0 + 1.0, rL(ay0 + 1.0)), "grid": (gx, my, 0), "batt": (-0.3, yb, 0.04)}, 0.74, 40)
     return houses
