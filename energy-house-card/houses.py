@@ -242,6 +242,8 @@ def build(e, place):
             else:
                 ys = [t for t in (top(x + d) for d in range(-4, 111, 6)) if t is not None]
                 at[n] = [x, y, max(12, round(min(ys + [y - 60]) - 12) - e.LBL_H)]
+        if "ev2" in at and abs(at["ev2"][0] - at["ev"][0]) < 165:    # the two cars' labels one above the other, the left one higher
+            at["ev2"][2] = at["ev"][2] + (-48 if at["ev2"][0] < at["ev"][0] else 48)
         h["view"] = "translate(%.1f %.1f) scale(%s)" % (tx, ty, k)
         h["at"] = at
         return h
@@ -324,10 +326,10 @@ def build(e, place):
         **g, "bat": "", "defs": GRADS + g["door"] + mg + lg + drive_grad(0.45, 5.8) + glass_clip(pvd),
         "ground": ground([foot(0, D, 0, GW), foot(hx - 0.5, hb, hy0, hy1)], [(0.45, 5.8)]),
         "back": back, "pv2": pv2, "pv2d": pv2d, "panes2": "".join(w[1] for w in wins + small),
-        "front": "".join(w[2] for w in wins + small) + porch + poly(ga["wall"](0), WF) + lamp(gw, -0.22, 1.85) + lamp(gw, -6.2, 1.85),
+        "front": "".join(w[2] for w in wins + small) + porch + poly(ga["wall"](0), WF),
         "side": poly(sw.rect(0, D, 0, e.H), WS) + w1[0] + w2[0],
         "refl": lp, "frames": "", "panes": w1[1] + w2[1], "bars": w1[2] + w2[2], "pipes": msh + wi["gridfoot"], "grid": wi["grid"], "home": wi["home"],
-        "solar": wi["solar"], "meter": ms, "roof": ga["roof"], "pv": pipe + pv, "pvd": pvd, "band": b, "slide": s_,
+        "solar": wi["solar"], "meter": ms, "meterAt": [round(v, 1) for v in P(*mw(0, (MZ0 + MZ1) / 2, MD))], "meterG": mg, "meterShadow": msh, "roof": ga["roof"], "pv": pipe + pv, "pvd": pvd, "band": b, "slide": s_,
     }, ga["planes"] + ho["planes"] + [[(px, py, pz0), (px, hy0, pz0), (hx, py, pz1)]],
         {"ev": e.car_pt(e.CAR_REAR + 0.75, e.Y0 + 0.55, 1.2), "home": (10.05, 0, 1.6), "solar": (8.4, 1.65, ga["near"](0, 1.65)), "grid": (e.MX, -4.3, 0),
          "batt": (e.PW_XC, e.PWY, 0.04)}, 0.85, 85)
@@ -364,6 +366,15 @@ def build(e, place):
     da, db, dh, da2, db2 = Y(3.03), Y(1.97) + 0.4, Z(0.7), Y(1.9) + 0.4, Y(0.83)     # the near bay a little wider, so the cable shows
     g = garage(da, db, dh)
     wf, wend = street_at(0, 0), side_at(0, 0)
+    # the second bay, for a second car: its door opens (open2 in place of closed2 in the front) and the car, its charger and
+    # cable are drawn as in the first bay, moved over by bay2. The car's own clip (eh-door2) is bay 2's opening moved back.
+    g2 = garage(da2, db2, dh)
+    sh = [q - p for p, q in zip(P(0, db, 0), P(0, db2, 0))]
+    closed2 = roller(wf, -db2, -da2, dh)
+    bay2 = {"bay2": "translate(%.1f %.1f)" % tuple(sh), "closed2": closed2,
+            "open2": g2["inside"].replace("url(#eh-door)", "url(#eh-door2h)").replace('id="eh-iw"', 'id="eh-iw2"').replace("url(#eh-iw)", "url(#eh-iw2)")}
+    door2 = (g2["door"].replace('id="eh-door"', 'id="eh-door2h"')
+             + '<clipPath id="eh-door2"><polygon points="%s"/></clipPath>' % pts([(0, db + da2 - db2, 0), (0, db, 0), (0, db, dh), (0, db + da2 - db2, dh)]))
     dr0, dr1 = -Y(0.35), -Y(0.6)                                      # the front door
     front = ("".join(w[2] for w in tall) + stroke(*(c1, "#17181a", 2)) + stroke(*(c2, "#17181a", 2))
              + poly(wf.rect(-ly, 0, 0, Z(0.9)), WF)
@@ -372,7 +383,7 @@ def build(e, place):
              + stroke([wf(dr1 - 0.1, 1.0, 0.08), wf(dr1 - 0.1, 1.6, 0.08)], "#8d9096", 1.6, 'stroke-linecap="round"')
              + wf.box(dr0 - 0.3, dr1 + 0.3, 0, 0.12, 0.6, "#3a3b40", "#202124", "#4a4b50")
              + lamp(wf, dr0 - 0.42, 2.05) + lamp(wf, dr1 + 0.4, 2.05)
-             + roller(wf, -db2, -da2, dh) + poly(wf.rect(-db2, -da2, 0, dh), "none", 'stroke="#4a4c52" stroke-width="1.4"'))
+             + closed2 + poly(wf.rect(-db2, -da2, 0, dh), "none", 'stroke="#4a4c52" stroke-width="1.4"'))
     gab = [(0, 0, 0), (X(2.21), 0, 0), (X(2.21), 0, Z(0.9)), (xr, 0, zr), (0, 0, Z(0.9))]
     t = 0.2
     rf = (poly([(xr, near_end, zr - t), (X(2.22), near_end, ze_w - t), (X(2.22), 0, ze_w - t), (xr, 0, zr - t)], DARK)
@@ -396,15 +407,15 @@ def build(e, place):
     lg, lp = light("eh-refl", lf, -Y(-1.29), -Y(-0.16), "#f4ecd6", ".12")
     b, s_ = band([(X(0.5), Y(0.45), wing(X(0.5), 0)), (X(0.5), Y(2.82), wing(X(0.5), 0)), (X(1.22), Y(2.82), wing(X(1.22), 0)), (X(1.22), Y(0.45), wing(X(1.22), 0))])
     houses["compound"] = finish({
-        **g, "bat": "translate(%.2f %.2f) scale(%.4f)" % (a1[0] - r * a0[0], a1[1] - r * a0[1], r),
-        "defs": GRADS + g["door"] + mg + lg + drive_grad(da, db) + glass_clip(pad + pbd),
+        **g, **bay2, "bat": "translate(%.2f %.2f) scale(%.4f)" % (a1[0] - r * a0[0], a1[1] - r * a0[1], r),
+        "defs": GRADS + g["door"] + door2 + mg + lg + drive_grad(da, db) + glass_clip(pad + pbd),
         "ground": ground([foot(0, X(2.21), 0, ly), foot(lx, lb, ly, Y(-1.68))], [(da, db)]),
         "back": back, "pv2": "", "pv2d": "", "panes2": "".join(w[1] for w in tall) + '<polygon points="%s"/>' % pts(tri(1.72, 0.03)),
-        "front": front, "side": poly(gab, WS) + lamp(wend, 0.55, 2.0), "refl": lp, "frames": "", "panes": "", "bars": "",
+        "front": front, "side": poly(gab, WS), "refl": lp, "frames": "", "panes": "", "bars": "",
         "pipes": msh + wi["gridfoot"], "grid": wi["grid"], "home": wi["home"], "solar": wi["solar"], "meter": ms,
         "roof": rf, "pv": pipe + pva + pvb, "pvd": pad + pbd, "band": b, "slide": s_,
     }, lo["planes"] + [wroof, wfar, hood],
-        {"ev": e.car_pt(e.CAR_REAR + 0.75, e.Y0 + 0.55, 1.2), "home": (0, Y(0.48), 1.9), "solar": ((ax0 + ax1) / 2 - 1.2, (ay0 + ay1) / 2, lo["near"](0, (ay0 + ay1) / 2)),
+        {"ev": e.car_pt(e.CAR_REAR + 0.75, e.Y0 + 0.55, 1.2), "ev2": tuple(a + b for a, b in zip(e.car_pt(e.CAR_REAR + 0.75, e.Y0 + 0.55, 1.2), (0, db2 - db, 0))), "home": (0, Y(0.48), 1.9), "solar": ((ax0 + ax1) / 2 - 1.2, (ay0 + ay1) / 2, lo["near"](0, (ay0 + ay1) / 2)),
          "grid": (mx, ly - 5.2, 0), "batt": (mx - e.MX + e.PW_XC, ly + e.PWY, 0.04)}, 0.7, 50)
 
     # ============================================================ Modern: one contemporary block. On the right the single-storey
@@ -540,7 +551,7 @@ def build(e, place):
                  + poly(gf.rect(-ys, -ys + 1.1, 0, rL(ys) - t), "#000000", 'opacity=".3" filter="url(#eh-soft3)"'),   # the corner by the house
         "side": poly([(0, 0, 0), (D, 0, 0), (D, 0, rL(0) - t), (0, 0, rL(0) - t)], WS)
                 + poly([(0, 0, rL(0) - t - 0.5), (D, 0, rL(0) - t - 0.5), (D, 0, rL(0) - t), (0, 0, rL(0) - t)], "#000000", 'opacity=".35" filter="url(#eh-soft3)"'), "refl": lp, "frames": "", "panes": "", "bars": "",
-        "pipes": msh + "".join('<path class="pipe" d="%s"/>' % d for d in (line(gp), home[0], sol)), "grid": [line(gp[::-1]), line(gp)], "home": home, "solar": sol, "meter": ms,
+        "pipes": msh + "".join('<path class="pipe" d="%s"/>' % d for d in (line(gp), home[0], sol)), "grid": [line(gp[::-1]), line(gp)], "home": home, "solar": sol, "meter": ms, "meterAt": [round(v, 1) for v in P(*mw(0, (MZ0 + MZ1) / 2, MD))], "meterG": mg, "meterShadow": msh,
         "roof": low_roof, "pv": pipe + pv, "pvd": pvd, "band": b, "slide": s_,
     }, [top, low],
         {"ev": (-0.9, 2.75, 1.5), "home": ue((dL + dR) / 2, 1.6), "solar": (ax1 - 1.2, ay0 + 1.0, rL(ay0 + 1.0)), "grid": (gx, my, 0), "batt": (-0.3, yb, 0.04)}, 0.74, 40)
