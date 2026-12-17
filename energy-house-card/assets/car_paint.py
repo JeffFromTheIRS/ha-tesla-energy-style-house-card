@@ -66,3 +66,34 @@ def draw(folder):
     low = curve([(.735, -.645), (.690, -.40), (.672, 0), (.690, .40), (.735, .645)]); high = curve([(1.46, .555), (1.425, .33), (1.412, 0), (1.425, -.33), (1.46, -.555)])
     glass(im, [(x, y + 1) for x, y in low + high], k, lambda u, v: (u - .70) / .72, lambda u, v: band((v - 1) - .12 + .55 * (u - 1.05), .07, .06) + .7 * band((v - 1) - .33 + .55 * (u - 1.05), .022, .05), .018, .040)
     im.save(folder + "/top.png")
+
+
+def draw_suv(folder):
+    """The SUV's sheets (side_suv.png, rear_suv.png, top_suv.png), as draw() for the sedan: three side windows under a long flat
+    roof, the rear glass in an upright tailgate, tail lights high on the corners, and a dark band low down and round the wheels."""
+    k = 800; im = Image.new("RGB", (5 * k, 2 * k), PAINT); up = lambda ps: [(x, 2 - z) for x, z in ps]
+    top = [(.30, 1.50), (.42, 1.565), (.70, 1.585), (1.50, 1.595), (2.40, 1.59), (2.80, 1.565), (3.05, 1.43), (3.28, 1.13)]
+    line = curve(top); z_at = lambda x: np.interp(x, [p[0] for p in line], [p[1] for p in line])
+    for a, b in ((.30, .95), (1.03, 1.98), (2.06, 3.28)):
+        pane = [(a, z_at(a))] + [p for p in line if a < p[0] < b] + [(b, z_at(b)), (b, 1.09), (a + (.10 if a < .4 else 0), 1.09)]
+        glass(im, up(pane), k, lambda u, v: (.91 - v) / .50,
+              lambda u, v: band(u - 2.55 - .55 * (1 - v), .06, .05) + .6 * band(u - 1.45 - .55 * (1 - v), .05, .05) + .4 * band(u - .62 - .55 * (1 - v), .04, .05), .013, .022)
+    im = shade(im)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, (2 - .47) * k, 5 * k, 2 * k], fill=SILL)                       # the dark trim low down
+    for x in (.92, 3.72):                           # and round each wheel, with the dark gap of the arch inside it
+        d.ellipse([(x - .50) * k, (2 - .378 - .50) * k, (x + .50) * k, (2 - .378 + .50) * k], fill=SILL)
+        d.ellipse([(x - .455) * k, (2 - .385 - .455) * k, (x + .455) * k, (2 - .385 + .455) * k], fill=GAP)
+    lamp = dict(seal=.010, corner=.014, low=LENS_LOW, high=LENS_HIGH, edge=RIM)
+    lift = lambda u, v: ((2 - v) - 1.00) / .16; shine = lambda u, v: .9 * band((2 - v) - 1.12, .004, .010)
+    glass(im, up([(-.2, 1.00), (.10, 1.00), (.16, 1.03), (.20, 1.16), (-.2, 1.16)]), k, lift, shine, **lamp)
+    im.resize((2000, 800), Image.LANCZOS).save(folder + "/side_suv.png")
+    k = 1600; im = shade(Image.new("RGB", (2 * k, 2 * k), PAINT)); d = ImageDraw.Draw(im)
+    d.rectangle([0, (2 - .54) * k, 2 * k, 2 * k], fill=SILL)
+    d.line([((y + 1) * k, (2 - .62) * k) for y in (-.80, .80)], fill=JOINT, width=14)          # the bumper's top
+    glass(im, [(1 + y, 2 - z) for y, z in [(-.64, 1.20), (.64, 1.20), (.58, 1.52), (-.58, 1.52)]], k, lambda u, v: ((2 - v) - 1.2) / .32,
+          lambda u, v: band((u - 1) - .15 + .8 * ((2 - v) - 1.36), .07, .06) + .6 * band((u - 1) + .30 + .8 * ((2 - v) - 1.36), .03, .05), .018, .035)
+    for s in (1, -1):
+        glass(im, [(1 + s * y, 2 - z) for y, z in [(1.2, 1.00), (.60, 1.00), (.56, 1.06), (.60, 1.16), (1.2, 1.16)]], k, lift, shine, **lamp)
+    im.resize((1600, 1600), Image.LANCZOS).save(folder + "/rear_suv.png")
+    Image.new("RGB", (5 * 800, 2 * 800), PAINT).save(folder + "/top_suv.png")

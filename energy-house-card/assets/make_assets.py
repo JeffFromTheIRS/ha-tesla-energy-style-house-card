@@ -37,6 +37,7 @@ def crop(name, k, q, right=1000):
 
 
 crop("car", 1.9, 62, 414)         # the garage wall hides the rest in every house
+crop("car_suv", 1.9, 62, 414)     # the SUV, the same way
 crop("charger", 2.5, 70)
 
 

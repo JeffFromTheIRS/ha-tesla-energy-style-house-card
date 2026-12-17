@@ -9,6 +9,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 a = sys.argv[sys.argv.index("--") + 1:]
 S, OUT, K = json.load(open(a[0])), a[1], float(a[2]) if len(a) > 2 else 3
+BODY = a[3] if len(a) > 3 else ""          # "suv": only the SUV, as car_suv.png
 scene = bpy.context.scene
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
@@ -76,14 +77,21 @@ SHAPE = [(0.00, .29, .955, .975, .800, .765), (0.055, .265, .955, .980, .872, .8
          (1.65, .21, .95, 1.43, .92, .635), (2.00, .21, .94, 1.455, .92, .635), (2.40, .21, .93, 1.41, .92, .625), (2.80, .21, .92, 1.26, .92, .62), (3.15, .21, .90, 1.04, .915, .65), (3.50, .21, .87, .955, .905, .68),
          (3.95, .23, .80, .87, .87, .64), (4.25, .28, .71, .77, .78, .54), (4.36, .36, .62, .67, .64, .42)]
 LEAN = [(0.0, .12), (.35, .085), (.50, .035), (.62, .008), (.700, .0), (.715, .032), (.82, .046), (.97, .080), (2.0, .080)]       # the tail's own profile: how far each height stands back
+WHEELS = dict(xs=(0.86, 3.44), z=.345, g=1.0, dy=0.0, arch=.392)
+# the SUV: the same plain white car of no make, taller and boxier, with an upright tailgate, a long flat roof and bigger wheels
+SUV_SHAPE = [(0.00, .40, 1.02, 1.50, .845, .70), (0.06, .37, 1.03, 1.60, .895, .755), (0.30, .33, 1.04, 1.665, .935, .775), (0.70, .32, 1.045, 1.69, .945, .78),
+             (1.50, .31, 1.045, 1.705, .95, .78), (2.40, .31, 1.04, 1.70, .95, .78), (2.85, .31, 1.03, 1.655, .95, .775), (3.25, .31, 1.02, 1.42, .945, .75),
+             (3.55, .31, 1.01, 1.18, .94, .74), (4.10, .33, .98, 1.10, .925, .72), (4.42, .37, .90, 1.00, .87, .64), (4.60, .45, .78, .86, .74, .52)]
+SUV_LEAN = [(0.0, .10), (.40, .07), (.55, .02), (.70, .0), (1.00, .0), (1.06, .025), (1.30, .07), (1.55, .12), (2.0, .12)]
+SUV_WHEELS = dict(xs=(0.92, 3.72), z=.378, g=1.11, dy=.035, arch=.43)
 
 
-def body_material():
+def body_material(tag=""):
     """side.png, rear.png and top.png (car_paint.py) projected on it, each where the body faces that way"""
     m = mat("body", "#ffffff", 0.6); nt = m.node_tree; N = lambda k, **kw: [n := nt.nodes.new("ShaderNode" + k), [setattr(n, a, v) for a, v in kw.items()]][0]
     L = nt.links.new; pic = {}
     for k in ("side", "rear", "top"):
-        u = N("UVMap", uv_map=k); pic[k] = N("TexImage", extension="EXTEND"); pic[k].image = bpy.data.images.load(os.path.join(OUT, k + ".png")); L(u.outputs[0], pic[k].inputs[0])
+        u = N("UVMap", uv_map=k); pic[k] = N("TexImage", extension="EXTEND"); pic[k].image = bpy.data.images.load(os.path.join(OUT, k + tag + ".png")); L(u.outputs[0], pic[k].inputs[0])
     xyz = N("SeparateXYZ"); L(N("NewGeometry").outputs["Normal"], xyz.inputs[0])
     ay, ax = N("Math", operation="ABSOLUTE"), N("Math", operation="ABSOLUTE"); L(xyz.outputs[1], ay.inputs[0]); L(xyz.outputs[0], ax.inputs[0])
     most = N("Math", operation="MAXIMUM"); L(ax.outputs[0], most.inputs[0]); L(xyz.outputs[2], most.inputs[1])
@@ -99,15 +107,16 @@ def body_material():
     return m
 
 
-def lathe(name, x, s, z, profile, m, n=96):
+def lathe(name, x, s, z, profile, m, n=96, g=1.0, dy=0.0):
     """a wheel: (radius, y) from the middle of its face outwards and back"""
-    v = [(x + r * math.cos(2 * math.pi * i / n), s * y, z + r * math.sin(2 * math.pi * i / n)) for r, y in profile for i in range(n)]
+    v = [(x + g * r * math.cos(2 * math.pi * i / n), s * (y + dy), z + g * r * math.sin(2 * math.pi * i / n)) for r, y in profile for i in range(n)]
     f = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(profile) - 1) for i in range(n)] + [tuple(range(n)), tuple(range((len(profile) - 1) * n, len(profile) * n))]
     mesh(name, v, f, [m], put).data.set_sharp_from_angle(angle=math.radians(25))
 
 
-def car():
-    xs = np.unique(np.concatenate([np.linspace(0, .12, 30), np.linspace(.12, .6, 60), np.linspace(.6, 4.2, 200), np.linspace(4.2, 4.36, 30)]))
+def car(SHAPE=SHAPE, LEAN=LEAN, WH=WHEELS, tag=""):
+    end = SHAPE[-1][0]
+    xs = np.unique(np.concatenate([np.linspace(0, .12, 30), np.linspace(.12, .6, 60), np.linspace(.6, end - .16, 200), np.linspace(end - .16, end, 30)]))
     stand = smooth_table(LEAN, np.linspace(0, 2, 2001))[:, 0]
     back = lambda x, y, z: (stand[int(round(z * 1000))] + .075 * (abs(y) / .75) ** 2) * (1 - min(1, x / .7)) ** 2       # the tail is bowed as seen from above
     rows = []
@@ -131,30 +140,31 @@ def car():
     for j in range(1, h - 2):
         f += [(grid[j][q], grid[j][q + 1], grid[j + 1][q + 1], grid[j + 1][q]) for q in range(M)]
     f += [(0, grid[1][q], grid[1][q + 1]) for q in range(M)] + [(h - 1, grid[h - 2][q], grid[h - 2][q + 1]) for q in range(M)]
-    b = mesh("body", v, f, [body_material()], put)
+    b = mesh("body", v, f, [body_material(tag)], put)
     for k in ("side", "rear", "top"):
         uv = b.data.uv_layers.new(name=k)
         for l in b.data.loops:
             x, y, z = v[l.vertex_index]; uv.data[l.index].uv = {"side": (x / 5, z / 2), "rear": ((1 - y) / 2, z / 2), "top": (x / 5, (1 - y) / 2)}[k]
     tyre, rim, dish, dark = mat("tyre", "#4b4f54", 0.85), mat("rim", "#e6e7e9", 0.45), mat("dish", "#4a4d52", 0.8), mat("well", "#202226", 0.9)
-    for x in (0.86, 3.44):
+    g, dy, zc = WH["g"], WH["dy"], WH["z"]
+    for x in WH["xs"]:
         for s in (1, -1):
-            hole = cyl("hole", x, s * 0.60, s * 1.2, 0.352, 0.392, dark, put, 0, 128)
+            hole = cyl("hole", x, s * (0.60 + dy), s * 1.2, zc + .007, WH["arch"], dark, put, 0, 128)
             hole.hide_render = hole.hide_viewport = True
             m = b.modifiers.new("arch", "BOOLEAN"); m.operation = "DIFFERENCE"; m.object = hole; m.solver = "EXACT"; m.material_mode = "TRANSFER"
-            cyl("lining", x, s * 0.58, s * 0.62, 0.45, 0.33, dark, put)
-            lathe("tyre", x, s, .345, [(.258, .872), (.262, .893), (.275, .908), (.300, .913), (.322, .905), (.340, .880), (.340, .64)], tyre)
-            lathe("dish", x, s, .345, [(.001, .835), (.250, .835), (.250, .80)], dish)
+            cyl("lining", x, s * (0.58 + dy), s * (0.62 + dy), zc + .105 * g, 0.33 * g, dark, put)
+            lathe("tyre", x, s, zc, [(.258, .872), (.262, .893), (.275, .908), (.300, .913), (.322, .905), (.340, .880), (.340, .64)], tyre, g=g, dy=dy)
+            lathe("dish", x, s, zc, [(.001, .835), (.250, .835), (.250, .80)], dish, g=g, dy=dy)
             ring = [(.236, .838), (.236, .888), (.243, .896), (.258, .896), (.264, .888), (.264, .84)]
-            n = 96; v = [(x + q * math.cos(2 * math.pi * i / n), s * y, .345 + q * math.sin(2 * math.pi * i / n)) for q, y in ring for i in range(n)]
+            n = 96; v = [(x + g * q * math.cos(2 * math.pi * i / n), s * (y + dy), zc + g * q * math.sin(2 * math.pi * i / n)) for q, y in ring for i in range(n)]
             mesh("lip", v, [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(ring) - 1) for i in range(n)], [rim], put).data.set_sharp_from_angle(angle=math.radians(25))
             for q in range(5):                      # five broad spokes, narrower towards the lip, with a raised middle
                 c, d = math.cos(math.pi / 2 + q * 2 * math.pi / 5), math.sin(math.pi / 2 + q * 2 * math.pi / 5)
-                at = lambda u, w, y: (x + u * c - w * d, s * y, .345 + u * d + w * c)
+                at = lambda u, w, y: (x + g * (u * c - w * d), s * (y + dy), zc + g * (u * d + w * c))
                 v = [at(u, w * h, y - drop) for u, h, y in ((.03, .040, .900), (.242, .029, .892)) for w, drop in ((-1, .055), (-1, .008), (-.55, 0), (.55, 0), (1, .008), (1, .055))]
                 o = mesh("spoke", v, [(i, i + 1, i + 7, i + 6) for i in range(5)] + [(0, 5, 11, 6), tuple(range(6)), tuple(range(6, 12))], [rim], put)
                 o.data.polygons.foreach_set("use_smooth", [False] * len(o.data.polygons))
-            lathe("hub", x, s, .345, [(.001, .906), (.040, .906), (.052, .900), (.056, .888), (.056, .84)], rim)
+            lathe("hub", x, s, zc, [(.001, .906), (.040, .906), (.052, .900), (.056, .888), (.056, .84)], rim, g=g, dy=dy)
     bpy.context.view_layer.update()                 # cut the arches for good, so that their edges can be marked sharp
     me = bpy.data.meshes.new_from_object(b.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     b.modifiers.clear(); b.data = me
@@ -200,7 +210,7 @@ w = bpy.data.worlds.new("w"); scene.world = w; w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.42
 light((0.75, 0.25, -0.9), 1.5)                 # from over the street: the tail and the top
 light((0.15, 0.9, -0.45), 0.9, (0.96, 0.98, 1))     # softer, on the near side
-for name, make in (("car", car), ("charger", charger)):
+for name, make in ((("car_suv", lambda: car(SUV_SHAPE, SUV_LEAN, SUV_WHEELS, "_suv")),) if BODY == "suv" else (("car", car), ("charger", charger))):
     before = set(bpy.data.objects)
     make()
     scene.render.filepath = os.path.join(OUT, name + ".png")

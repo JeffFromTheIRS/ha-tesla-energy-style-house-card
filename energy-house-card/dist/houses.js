@@ -1,4 +1,4 @@
-// Energy House card 0.25.5: the houses
+// Energy House card 0.37.1: the houses
 const N = (s) => s.replace(/\[([^|\]]*)\|([^|\]]*)\|?([^\]]*)\]/g, (_, p, f, x) => `<polygon points="${p}" fill="${f}" ${x ? x + '/' : '/'}>`)
   .replace(/\{([^|}]*)\|([^|}]*)\|([^}]*)\}/g, (_, d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" />`);
 const grad = (id, x, a, b) => `<linearGradient id="eh-${id}" ${x}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -35,7 +35,7 @@ back: '[291.3,408.9 97.8,343.4 94.1,146.5 188.1,65.6 289.3,204.3|url(#eh-hf)][80
 pv2: '[306.5,187.8 694.7,113.4 694.6,117.5 306.5,192.2|#0b0b0d][306.5,187.8 222.3,73.0 222.4,77.3 306.5,192.2|#0b0b0d][306.5,187.8 694.7,113.4 610.1,5.6 222.3,73.0|#17181b|stroke="#34353b" stroke-width=".8" stroke-linejoin="round"][307.1,184.3 690.0,111.1 609.7,8.7 227.2,75.4|url(#eh-hp)]{M373.8 171.5 L293.8 63.8|#0a0a0c|1.1}{M439.4 159.0 L359.3 52.4|#0a0a0c|1.1}{M503.7 146.7 L423.6 41.2|#0a0a0c|1.1}{M567.0 134.6 L486.7 30.2|#0a0a0c|1.1}{M629.0 122.7 L548.8 19.3|#0a0a0c|1.1}{M286.9 156.8 L669.8 85.2|#0a0a0c|0.9}{M266.9 129.5 L649.6 59.6|#0a0a0c|0.9}{M247.0 102.4 L629.6 34.1|#0a0a0c|0.9}',
 pv2d: 'M307.1,184.3L690.0,111.1L609.7,8.7L227.2,75.4Z',
 panes2: '<polygon points="212.6,345.7 238.1,354.1 237.2,275.0 211.6,266.9"/><polygon points="169.8,331.5 194.8,339.8 193.7,261.3 168.6,253.4"/><polygon points="127.7,317.6 152.3,325.7 151.0,247.9 126.4,240.2"/><polygon points="210.3,181.3 238.9,189.8 238.6,167.1 210.0,158.8"/><polygon points="174.2,170.7 202.3,179.0 202.0,156.4 173.9,148.3"/><polygon points="138.6,160.1 166.3,168.3 165.9,146.0 138.3,137.9"/>',
-front: '{M225.0 350.0 L223.9 271.0|#17181a|2.0}{M211.7 306.5 L237.3 314.7|#17181a|2.0}{M181.9 335.7 L180.7 257.4|#17181a|2.0}{M168.8 292.6 L193.9 300.7|#17181a|2.0}{M139.6 321.7 L138.3 244.1|#17181a|2.0}{M126.7 279.0 L151.3 287.0|#17181a|2.0}{M224.2 185.6 L223.9 163.0|#17181a|2.0}{M187.8 174.9 L187.5 152.4|#17181a|2.0}{M152.0 164.3 L151.7 142.0|#17181a|2.0}[64.6,334.3 73.1,332.6 70.3,191.9 61.8,193.5|#1b1c1e][55.6,191.6 61.8,193.5 70.3,191.9 64.2,190.0|#3a3b40][58.5,332.2 64.6,334.3 61.8,193.5 55.6,191.6|#3a3b40][25.8,342.3 34.4,340.5 31.3,199.2 22.7,200.8|#1b1c1e][16.5,198.9 22.7,200.8 31.3,199.2 25.2,197.3|#3a3b40][19.7,340.2 25.8,342.3 22.7,200.8 16.5,198.9|#3a3b40][250.5,264.9 4.6,188.4 60.7,154.8 308.0,228.9|url(#eh-hs)][250.5,264.9 4.6,188.4 4.8,199.6 250.7,276.7|#4b4c50]{M250.5 264.9 L4.6 188.4|#5c5e63|1.1}[423.7,498.9 214.1,426.0 212.1,270.2 314.2,188.3 423.1,336.6|url(#eh-hf)][413.3,405.4 419.0,404.1 418.9,382.8 413.2,384.1|#101113][407.2,382.2 413.2,384.1 418.9,382.8 412.9,380.9|#4a4b50][407.3,403.4 413.3,405.4 413.2,384.1 407.2,382.2|#1a1b1d|stroke="#4a4b50" stroke-width=".7"][222.3,342.5 227.9,341.3 227.7,320.8 222.0,322.0|#101113][216.5,320.2 222.0,322.0 227.7,320.8 222.2,319.0|#4a4b50][216.8,340.7 222.3,342.5 222.0,322.0 216.5,320.2|#1a1b1d|stroke="#4a4b50" stroke-width=".7"]',
+front: '{M225.0 350.0 L223.9 271.0|#17181a|2.0}{M211.7 306.5 L237.3 314.7|#17181a|2.0}{M181.9 335.7 L180.7 257.4|#17181a|2.0}{M168.8 292.6 L193.9 300.7|#17181a|2.0}{M139.6 321.7 L138.3 244.1|#17181a|2.0}{M126.7 279.0 L151.3 287.0|#17181a|2.0}{M224.2 185.6 L223.9 163.0|#17181a|2.0}{M187.8 174.9 L187.5 152.4|#17181a|2.0}{M152.0 164.3 L151.7 142.0|#17181a|2.0}[64.6,334.3 73.1,332.6 70.3,191.9 61.8,193.5|#1b1c1e][55.6,191.6 61.8,193.5 70.3,191.9 64.2,190.0|#3a3b40][58.5,332.2 64.6,334.3 61.8,193.5 55.6,191.6|#3a3b40][25.8,342.3 34.4,340.5 31.3,199.2 22.7,200.8|#1b1c1e][16.5,198.9 22.7,200.8 31.3,199.2 25.2,197.3|#3a3b40][19.7,340.2 25.8,342.3 22.7,200.8 16.5,198.9|#3a3b40][250.5,264.9 4.6,188.4 60.7,154.8 308.0,228.9|url(#eh-hs)][250.5,264.9 4.6,188.4 4.8,199.6 250.7,276.7|#4b4c50]{M250.5 264.9 L4.6 188.4|#5c5e63|1.1}[423.7,498.9 214.1,426.0 212.1,270.2 314.2,188.3 423.1,336.6|url(#eh-hf)]',
 side: '[423.7,498.9 865.2,393.5 867.7,248.1 423.1,344.6|url(#eh-hs)][745.2,391.0 785.0,381.7 786.2,291.0 746.2,299.8|#17181a|stroke="#3c3d42" stroke-width=".9"][791.2,380.2 830.5,371.0 831.9,280.9 792.4,289.6|#17181a|stroke="#3c3d42" stroke-width=".9"]',
 refl: '<polygon points="747.1,421.7 825.7,403.0 887.4,421.7 808.6,440.8" fill="url(#eh-refl)" filter="url(#eh-soft2)"',
 frames: '',
@@ -46,6 +46,9 @@ grid: ["M761.7 502.0 L613.3 453.6 L613.5 410.9", "M613.5 410.9 L613.3 453.6 L761
 home: ["M620.6 374.6 L744.3 346.5", "M620.6 381.9 L744.2 353.7", "M620.5 389.3 L744.1 360.9"],
 solar: 'M614.0 318.5 L613.7 363.6',
 meter: '[610.9,413.9 606.5,412.5 606.8,365.2 611.2,366.5|#55575c][611.2,366.5 625.1,363.4 620.7,362.0 606.8,365.2|#b9bbbf][610.9,413.9 624.8,410.7 625.1,363.4 611.2,366.5|url(#eh-meter)|stroke="#8d8f94" stroke-width="1.6" stroke-linejoin="round"]<circle cx="617.9" cy="402.9" r="5.2" fill="#ffffff" opacity=".22" filter="url(#eh-soft3)"/><circle cx="617.9" cy="402.9" r="3.5" fill="#ffffff" stroke="#73757a" stroke-width=".7"/>',
+meterAt: [618.0, 388.7],
+meterG: '<linearGradient id="eh-meter" gradientUnits="userSpaceOnUse" x1="618.1" y1="365.0" x2="617.9" y2="412.3"><stop offset="0" stop-color="#a6a8ad"/><stop offset="1" stop-color="#8d8f94"/></linearGradient>',
+meterShadow: '[607.7,419.2 631.9,413.5 632.2,364.4 607.9,369.9|#000000|opacity=".55" filter="url(#eh-soft3)"]',
 roof: '[302.1,199.8 191.1,288.6 203.2,286.2 314.3,197.4|#0d0e10][420.9,353.0 888.7,251.0 769.4,100.9 302.0,190.7|url(#eh-hr)][302.0,190.7 190.9,279.8 191.1,288.6 302.1,199.8|#333438][420.9,353.0 302.0,190.7 302.1,199.8 420.9,362.2|#4b4c50][420.9,353.0 888.7,251.0 888.6,259.6 420.9,362.2|#26272a]<path d="M190.9 279.8 L302.0 190.7 L769.4 100.9" fill="none" stroke="#5c5e63" stroke-width="1.3" stroke-linejoin="round"/><path d="M302.0 190.7 L420.9 353.0 L888.7 251.0" fill="none" stroke="#5c5e63" stroke-width="1.1" stroke-linejoin="round"/>',
 pv: '<path class="pipe" d="M614.4 319.7 L614.5 309.3 L593.6 280.3"/>[443.1,315.6 839.3,231.0 839.2,235.4 443.1,320.1|#0b0b0d][443.1,315.6 353.2,193.9 353.3,198.4 443.1,320.1|#0b0b0d][443.1,315.6 839.3,231.0 749.2,117.1 353.2,193.9|#17181b|stroke="#34353b" stroke-width=".8" stroke-linejoin="round"][443.6,311.8 834.4,228.6 749.0,120.5 358.4,196.4|url(#eh-hp)]{M511.8 297.3 L426.5 183.2|#0a0a0c|1.1}{M578.8 283.0 L493.5 170.2|#0a0a0c|1.1}{M644.5 269.0 L559.1 157.4|#0a0a0c|1.1}{M709.0 255.3 L623.6 144.9|#0a0a0c|1.1}{M772.3 241.8 L686.8 132.6|#0a0a0c|1.1}{M422.0 282.7 L812.8 201.3|#0a0a0c|0.9}{M400.7 253.7 L791.4 174.2|#0a0a0c|0.9}{M379.4 225.0 L770.1 147.3|#0a0a0c|0.9}',
 pvd: 'M443.6,311.8L834.4,228.6L749.0,120.5L358.4,196.4Z',
@@ -59,15 +62,18 @@ closed: door([253.6, 439.7], [408.4, 493.5], [407.8, 353.8], [252.0, 304.1], 17,
 frame: '[408.4,493.5 253.6,439.7 252.0,304.1 407.8,353.8|none|stroke="#4a4c52" stroke-width="1.4" stroke-linejoin="round"]',
 wc: 'translate(15.0 4.9)',
 cableD: 'M267.8 371.2 C267.9 377.2 267.9 378.9 268.0 382.7 C268.1 386.5 268.2 390.2 268.3 393.9 C268.4 397.6 268.6 401.3 268.8 404.8 C269.0 408.3 269.2 411.7 269.3 414.9 C269.4 418.1 269.4 421.3 269.4 424.2 C269.3 427.1 269.2 429.9 269.0 432.5 C268.8 435.1 268.4 437.4 268.2 439.5 C268.0 441.6 267.6 443.5 267.7 444.9 C267.8 446.3 268.3 447.6 268.7 448.1 C269.1 448.6 269.6 448.4 270.2 447.9 C270.8 447.4 271.5 446.5 272.2 445.3 C272.9 444.1 273.7 442.5 274.5 440.8 C275.3 439.1 276.3 437.0 277.2 434.9 C278.1 432.8 279.0 430.6 279.9 428.3 C280.8 426.1 281.7 423.7 282.6 421.4 C283.5 419.1 284.4 416.8 285.2 414.7 C286.0 412.6 286.7 410.6 287.3 408.9 C287.9 407.2 288.5 405.6 289.0 404.5 C289.5 403.4 289.9 402.4 290.3 402.0 C290.7 401.6 291.2 401.6 291.6 401.8 C292.1 402.0 292.5 402.7 293.0 403.1 C293.5 403.5 294.0 404.0 294.5 404.4 C295.0 404.8 295.5 405.2 296.0 405.7 C296.5 406.1 297.2 406.9 297.5 407.1',
+bay2: 'translate(-131.8 -45.9)',
+closed2: '[121.8,393.8 244.5,436.5 242.9,301.2 119.4,261.8|#2b2c30]{M121.7 388.9 L244.4 431.5|#393a3f|0.6}{M121.6 387.0 L244.4 429.5|#18191b|0.9}{M121.5 382.0 L244.3 424.4|#393a3f|0.6}{M121.5 380.1 L244.3 422.5|#18191b|0.9}{M121.4 375.2 L244.3 417.4|#393a3f|0.6}{M121.4 373.3 L244.2 415.5|#18191b|0.9}{M121.3 368.3 L244.2 410.4|#393a3f|0.6}{M121.3 366.4 L244.1 408.4|#18191b|0.9}{M121.2 361.5 L244.1 403.4|#393a3f|0.6}{M121.1 359.6 L244.1 401.4|#18191b|0.9}{M121.1 354.6 L244.0 396.3|#393a3f|0.6}{M121.0 352.7 L244.0 394.4|#18191b|0.9}{M120.9 347.7 L243.9 389.3|#393a3f|0.6}{M120.9 345.8 L243.9 387.3|#18191b|0.9}{M120.8 340.9 L243.8 382.2|#393a3f|0.6}{M120.8 338.9 L243.8 380.3|#18191b|0.9}{M120.7 334.0 L243.7 375.2|#393a3f|0.6}{M120.7 332.1 L243.7 373.2|#18191b|0.9}{M120.6 327.1 L243.7 368.1|#393a3f|0.6}{M120.5 325.2 L243.6 366.2|#18191b|0.9}{M120.4 320.2 L243.6 361.1|#393a3f|0.6}{M120.4 318.3 L243.6 359.1|#18191b|0.9}{M120.3 313.3 L243.5 354.0|#393a3f|0.6}{M120.3 311.4 L243.5 352.0|#18191b|0.9}{M120.2 306.4 L243.4 346.9|#393a3f|0.6}{M120.2 304.5 L243.4 345.0|#18191b|0.9}{M120.1 299.5 L243.3 339.8|#393a3f|0.6}{M120.0 297.6 L243.3 337.9|#18191b|0.9}{M120.0 292.6 L243.2 332.8|#393a3f|0.6}{M119.9 290.7 L243.2 330.8|#18191b|0.9}{M119.8 285.7 L243.2 325.7|#393a3f|0.6}{M119.8 283.8 L243.1 323.7|#18191b|0.9}{M119.7 278.8 L243.1 318.6|#393a3f|0.6}{M119.7 276.8 L243.0 316.6|#18191b|0.9}[119.6,269.9 243.0,309.5 242.9,301.2 119.4,261.8|#35363b]{M119.6 269.9 L243.0 309.5|#121315|1.3}',
+open2: '[244.5,436.5 121.8,393.8 119.4,261.8 242.9,301.2|#0b0c0d]<g clip-path="url(#eh-door2h)">[244.5,436.5 529.5,372.7 404.3,333.2 121.8,393.8|#1c1d20]<linearGradient id="eh-iw2" gradientUnits="userSpaceOnUse" x1="120.9" y1="346.4" x2="246.1" y2="320.3"><stop offset="0" stop-color="#2b2c31"/><stop offset="1" stop-color="#131417"/></linearGradient>[121.8,393.8 404.3,333.2 403.6,187.3 119.1,242.6|url(#eh-iw2)][529.5,372.7 404.3,333.2 403.6,187.3 529.7,223.3|#101113]</g>',
 bat: 'translate(-677.01 -49.04) scale(0.9628)',
-defs: '<clipPath id="eh-door"><polygon points="408.4,493.5 253.6,439.7 252.0,304.1 407.8,353.8"/></clipPath><linearGradient id="eh-meter" gradientUnits="userSpaceOnUse" x1="-85.3" y1="302.3" x2="-84.0" y2="347.9"><stop offset="0" stop-color="#a6a8ad"/><stop offset="1" stop-color="#8d8f94"/></linearGradient><linearGradient id="eh-refl" gradientUnits="userSpaceOnUse" x1="-354.2" y1="389.1" x2="-430.7" y2="404.5"><stop offset="0" stop-color="#f4ecd6" stop-opacity=".12"/><stop offset="1" stop-color="#f4ecd6" stop-opacity="0"/></linearGradient><linearGradient id="eh-drive" gradientUnits="userSpaceOnUse" x1="329.7" y1="466.2" x2="304.6" y2="538.3"><stop offset="0" stop-color="#ffffff" stop-opacity=".09"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient><clipPath id="eh-pvc"><path d="M-233.1,210.8L40.1,161.3L-57.0,23.5L-329.1,67.4ZM-8.8,91.8L43.4,82.9L-4.8,15.1L-57.0,23.5ZM83.6,189.9L390.4,283.7L511.4,171.7L200.9,86.0Z"/></clipPath>',
+defs: '<clipPath id="eh-door"><polygon points="408.4,493.5 253.6,439.7 252.0,304.1 407.8,353.8"/></clipPath><clipPath id="eh-door2h"><polygon points="244.5,436.5 121.8,393.8 119.4,261.8 242.9,301.2"/></clipPath><clipPath id="eh-door2"><polygon points="383.5,484.9 253.6,439.7 252.0,304.1 382.8,345.8"/></clipPath><linearGradient id="eh-meter" gradientUnits="userSpaceOnUse" x1="-85.3" y1="302.3" x2="-84.0" y2="347.9"><stop offset="0" stop-color="#a6a8ad"/><stop offset="1" stop-color="#8d8f94"/></linearGradient><linearGradient id="eh-refl" gradientUnits="userSpaceOnUse" x1="-354.2" y1="389.1" x2="-430.7" y2="404.5"><stop offset="0" stop-color="#f4ecd6" stop-opacity=".12"/><stop offset="1" stop-color="#f4ecd6" stop-opacity="0"/></linearGradient><linearGradient id="eh-drive" gradientUnits="userSpaceOnUse" x1="329.7" y1="466.2" x2="304.6" y2="538.3"><stop offset="0" stop-color="#ffffff" stop-opacity=".09"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient><clipPath id="eh-pvc"><path d="M-233.1,210.8L40.1,161.3L-57.0,23.5L-329.1,67.4ZM-8.8,91.8L43.4,82.9L-4.8,15.1L-57.0,23.5ZM83.6,189.9L390.4,283.7L511.4,171.7L200.9,86.0Z"/></clipPath>',
 ground: '<ellipse cx="143" cy="476" rx="640" ry="220" fill="url(#eh-floor)"/>[410.2,515.8 768.1,429.7 330.8,293.4 -16.8,365.4|#000000|opacity=".5" filter="url(#eh-soft)"][-282.3,439.9 339.4,309.7 101.7,234.9 -506.1,352.1|#000000|opacity=".5" filter="url(#eh-soft)"][208.8,536.0 424.4,484.9 285.3,437.0 71.9,485.1|url(#eh-drive)|filter="url(#eh-soft)"]',
 back: '[-232.6,418.1 -426.6,343.9 -435.0,151.8 -344.4,60.4 -239.6,217.4|url(#eh-hf)][-289.0,188.4 -391.6,154.2 -343.5,106.4|#17181a|stroke="#4b4c50" stroke-width="1"][-456.2,349.6 -262.9,424.4 -268.5,269.5 -462.9,201.3|url(#eh-hf)][-262.9,424.4 290.0,309.4 288.2,126.3 -239.4,222.7 -268.5,269.5|url(#eh-hs)][-322.5,368.9 -291.4,380.6 -295.2,278.6 -326.4,267.6|#17181a|stroke="#3c3d42" stroke-width=".9"][-294.0,387.6 -288.1,386.4 -288.3,381.1 -294.2,382.3|#242528][-329.0,369.1 -294.2,382.3 -288.3,381.1 -323.1,367.9|#55565b][-328.8,374.3 -294.0,387.6 -294.2,382.3 -329.0,369.1|#3f4045][-371.0,350.5 -340.7,362.0 -344.7,261.1 -375.1,250.3|#17181a|stroke="#3c3d42" stroke-width=".9"][-343.3,368.8 -337.4,367.6 -337.6,362.4 -343.5,363.6|#242528][-377.4,350.7 -343.5,363.6 -337.6,362.4 -371.5,349.5|#55565b][-377.2,355.9 -343.3,368.8 -343.5,363.6 -377.4,350.7|#3f4045][-421.6,331.3 -392.0,342.5 -396.2,242.8 -425.8,232.3|#17181a|stroke="#3c3d42" stroke-width=".9"][-394.6,349.3 -388.7,348.1 -388.9,343.0 -394.8,344.1|#242528][-427.9,331.5 -394.8,344.1 -388.9,343.0 -422.1,330.4|#55565b][-427.7,336.7 -394.6,349.3 -394.8,344.1 -427.9,331.5|#3f4045][-277.5,281.2 -477.9,210.3 -437.5,161.8 -235.9,230.0|url(#eh-hr)][-277.5,281.2 -235.9,230.0 -235.6,237.8 -277.2,289.1|#26272a][-277.5,281.2 -477.9,210.3 -477.5,217.8 -277.2,289.1|#4b4c50]<path d="M-477.9 210.3 L-277.5 281.2 L-235.9 230.0" fill="none" stroke="#5c5e63" stroke-width="1.1" stroke-linejoin="round"/>[-354.2,72.7 -451.2,170.4 -441.2,168.7 -344.0,71.0|#0d0e10][-241.8,231.3 305.2,130.8 190.2,-25.0 -354.6,62.0|url(#eh-hr)][-354.6,62.0 -451.6,160.1 -451.2,170.4 -354.2,72.7|#333438][-241.8,231.3 -354.6,62.0 -354.2,72.7 -241.4,242.1|#4b4c50][-241.8,231.3 305.2,130.8 305.3,140.9 -241.4,242.1|#26272a]<path d="M-451.6 160.1 L-354.6 62.0 L190.2 -25.0" fill="none" stroke="#5c5e63" stroke-width="1.3" stroke-linejoin="round"/><path d="M-354.6 62.0 L-241.8 231.3 L305.2 130.8" fill="none" stroke="#5c5e63" stroke-width="1.1" stroke-linejoin="round"/>',
 pv2: '',
 pv2d: '',
 panes2: '<polygon points="-320.7,365.6 -294.5,375.5 -297.9,282.2 -324.3,272.8"/><polygon points="-369.2,347.2 -343.6,356.9 -347.3,264.6 -373.0,255.5"/><polygon points="-419.9,328.1 -394.9,337.5 -398.7,246.3 -423.8,237.4"/><polygon points="-295.7,186.4 -386.1,156.3 -343.6,114.2"/>',
 front: '{M-308.0 370.6 L-311.6 277.6|#17181a|2.0}{M-322.9 319.4 L-296.6 329.0|#17181a|2.0}{M-356.9 352.1 L-360.6 260.1|#17181a|2.0}{M-371.5 301.5 L-345.9 310.9|#17181a|2.0}{M-407.8 332.8 L-411.7 241.9|#17181a|2.0}{M-422.2 282.9 L-397.2 292.1|#17181a|2.0}{M-342.2 171.3 L-344.7 108.3|#17181a|2}{M-314.1 154.6 L-372.0 135.7|#17181a|2}[32.8,362.9 423.7,498.9 423.0,315.9 29.1,193.6|url(#eh-hf)][59.9,368.1 95.7,380.6 93.5,261.9 57.5,250.3|#17181a|stroke="#45464b" stroke-width="1"][62.3,368.3 92.4,378.7 90.3,267.0 60.1,257.3|#2a2b2f][67.4,357.2 86.0,363.6 84.3,275.2 65.6,269.1|#222327|stroke="#393a3f" stroke-width=".7"]<path d="M86.8 336.6 L86.2 308.2" fill="none" stroke="#8d9096" stroke-width="1.6" stroke-linecap="round"/>[78.5,392.2 102.4,387.1 102.3,381.5 78.4,386.5|#202124][31.2,370.0 78.4,386.5 102.3,381.5 55.0,365.1|#4a4b50][31.4,375.7 78.5,392.2 78.4,386.5 31.2,370.0|#3a3b40][46.7,275.3 52.3,274.2 51.8,254.4 46.3,255.5|#101113][41.2,253.8 46.3,255.5 51.8,254.4 46.7,252.7|#4a4b50][41.6,273.6 46.7,275.3 46.3,255.5 41.2,253.8|#1a1b1d|stroke="#4a4b50" stroke-width=".7"][100.5,292.9 106.1,291.8 105.7,271.8 100.2,272.9|#101113][94.9,271.2 100.2,272.9 105.7,271.8 100.5,270.1|#4a4b50][95.3,291.2 100.5,292.9 100.2,272.9 94.9,271.2|#1a1b1d|stroke="#4a4b50" stroke-width=".7"][121.8,393.8 244.5,436.5 242.9,301.2 119.4,261.8|#2b2c30]{M121.7 388.9 L244.4 431.5|#393a3f|0.6}{M121.6 387.0 L244.4 429.5|#18191b|0.9}{M121.5 382.0 L244.3 424.4|#393a3f|0.6}{M121.5 380.1 L244.3 422.5|#18191b|0.9}{M121.4 375.2 L244.3 417.4|#393a3f|0.6}{M121.4 373.3 L244.2 415.5|#18191b|0.9}{M121.3 368.3 L244.2 410.4|#393a3f|0.6}{M121.3 366.4 L244.1 408.4|#18191b|0.9}{M121.2 361.5 L244.1 403.4|#393a3f|0.6}{M121.1 359.6 L244.1 401.4|#18191b|0.9}{M121.1 354.6 L244.0 396.3|#393a3f|0.6}{M121.0 352.7 L244.0 394.4|#18191b|0.9}{M120.9 347.7 L243.9 389.3|#393a3f|0.6}{M120.9 345.8 L243.9 387.3|#18191b|0.9}{M120.8 340.9 L243.8 382.2|#393a3f|0.6}{M120.8 338.9 L243.8 380.3|#18191b|0.9}{M120.7 334.0 L243.7 375.2|#393a3f|0.6}{M120.7 332.1 L243.7 373.2|#18191b|0.9}{M120.6 327.1 L243.7 368.1|#393a3f|0.6}{M120.5 325.2 L243.6 366.2|#18191b|0.9}{M120.4 320.2 L243.6 361.1|#393a3f|0.6}{M120.4 318.3 L243.6 359.1|#18191b|0.9}{M120.3 313.3 L243.5 354.0|#393a3f|0.6}{M120.3 311.4 L243.5 352.0|#18191b|0.9}{M120.2 306.4 L243.4 346.9|#393a3f|0.6}{M120.2 304.5 L243.4 345.0|#18191b|0.9}{M120.1 299.5 L243.3 339.8|#393a3f|0.6}{M120.0 297.6 L243.3 337.9|#18191b|0.9}{M120.0 292.6 L243.2 332.8|#393a3f|0.6}{M119.9 290.7 L243.2 330.8|#18191b|0.9}{M119.8 285.7 L243.2 325.7|#393a3f|0.6}{M119.8 283.8 L243.1 323.7|#18191b|0.9}{M119.7 278.8 L243.1 318.6|#393a3f|0.6}{M119.7 276.8 L243.0 316.6|#18191b|0.9}[119.6,269.9 243.0,309.5 242.9,301.2 119.4,261.8|#35363b]{M119.6 269.9 L243.0 309.5|#121315|1.3}[121.8,393.8 244.5,436.5 242.9,301.2 119.4,261.8|none|stroke="#4a4c52" stroke-width="1.4"]',
-side: '[423.7,498.9 714.6,429.4 716.4,253.4 574.8,171.6 423.0,315.9|url(#eh-hs)][446.7,395.3 442.0,393.7 442.0,372.5 446.6,374.0|#101113][446.6,374.0 453.9,372.4 449.3,370.9 442.0,372.5|#4a4b50][446.7,395.3 454.0,393.6 453.9,372.4 446.6,374.0|#1a1b1d|stroke="#4a4b50" stroke-width=".7"]',
+side: '[423.7,498.9 714.6,429.4 716.4,253.4 574.8,171.6 423.0,315.9|url(#eh-hs)]',
 refl: '<polygon points="-415.2,365.5 -291.3,413.4 -368.4,429.3 -491.1,380.4" fill="url(#eh-refl)" filter="url(#eh-soft2)"',
 frames: '',
 panes: '',
@@ -83,7 +89,7 @@ pvd: 'M-233.1,210.8L40.1,161.3L-57.0,23.5L-329.1,67.4ZM-8.8,91.8L43.4,82.9L-4.8,
 band: '83.7,194.2 151.2,214.9 329.7,129.8 262.2,109.1',
 slide: [306.7, 94.1],
 view: 'translate(384.5 150.8) scale(0.7)',
-at: {"ev": [642.1, 420.2, 176], "home": [438.8, 353.4, 80], "solar": [269.3, 236.7, 101], "grid": [428.5, 468.1, 576.0], "batt": [237.4, 452.4, 576.0]} }),
+at: {"ev": [642.1, 420.2, 176], "ev2": [544.9, 388.3, 128], "home": [438.8, 353.4, 80], "solar": [269.3, 236.7, 101], "grid": [428.5, 468.1, 576.0], "batt": [237.4, 452.4, 576.0]} }),
 modern: house({
 inside: '[410.2,494.2 251.5,439.0 250.0,312.7 409.6,363.9|#0b0c0d]<g clip-path="url(#eh-door)">[410.2,494.2 698.1,425.8 536.6,374.9 251.5,439.0|#1c1d20]<linearGradient id="eh-iw" gradientUnits="userSpaceOnUse" x1="250.9" y1="390.3" x2="377.3" y2="362.7"><stop offset="0" stop-color="#2b2c31"/><stop offset="1" stop-color="#131417"/></linearGradient>[251.5,439.0 536.6,374.9 536.9,234.2 249.8,293.0|url(#eh-iw)][698.1,425.8 536.6,374.9 536.9,234.2 699.4,280.9|#101113]</g>',
 closed: '[251.5,439.0 410.2,494.2 409.6,363.9 250.0,312.7|#101113][255.1,434.1 290.4,446.4 290.1,420.1 254.8,408.0|#3a3c42][254.7,405.1 290.1,417.1 289.8,390.8 254.4,378.9|#3a3c42][254.4,376.0 289.8,387.8 289.5,361.4 254.1,349.7|#3a3c42][254.0,346.8 289.5,358.4 289.2,331.9 253.7,320.5|#45474d][292.2,447.0 328.1,459.5 327.9,433.0 292.0,420.7|#3a3c42][292.0,417.8 327.9,430.0 327.7,403.4 291.7,391.4|#3a3c42][291.7,388.4 327.6,400.5 327.4,373.8 291.4,362.0|#3a3c42][291.4,359.0 327.4,370.9 327.2,344.1 291.1,332.5|#45474d][330.0,460.1 366.5,472.8 366.3,446.1 329.8,433.6|#3a3c42][329.8,430.7 366.3,443.1 366.1,416.3 329.6,404.1|#3a3c42][329.6,401.1 366.1,413.3 365.9,386.5 329.3,374.5|#3a3c42][329.3,371.5 365.9,383.5 365.7,356.6 329.1,344.8|#45474d][368.4,473.4 405.5,486.3 405.3,459.4 368.3,446.7|#3a3c42][368.2,443.7 405.3,456.4 405.2,429.4 368.1,417.0|#3a3c42][368.1,414.0 405.2,426.4 405.1,399.4 367.9,387.1|#3a3c42][367.9,384.1 405.1,396.3 404.9,369.2 367.7,357.2|#45474d]',
@@ -112,6 +118,9 @@ grid: ["M-102.2 470.4 L170.5 410.8 L169.9 369.1", "M169.9 369.1 L170.5 410.8 L-1
 home: ["M164.0 333.4 L124.3 320.3 L61.1 333.4", "M164.1 340.6 L124.4 327.4 L61.2 340.6", "M164.2 347.7 L124.5 334.5 L61.4 347.7"],
 solar: 'M167.7 230.6 L169.1 322.9',
 meter: '[170.0,372.1 175.2,370.9 174.5,324.7 169.3,325.8|#55575c][158.6,322.2 169.3,325.8 174.5,324.7 163.8,321.2|#b9bbbf][159.3,368.4 170.0,372.1 169.3,325.8 158.6,322.2|url(#eh-meter)|stroke="#8d8f94" stroke-width="1.6" stroke-linejoin="round"]<circle cx="164.5" cy="361.0" r="5.2" fill="#ffffff" opacity=".22" filter="url(#eh-soft3)"/><circle cx="164.5" cy="361.0" r="3.5" fill="#ffffff" stroke="#73757a" stroke-width=".7"/>',
+meterAt: [164.3, 347.1],
+meterG: '<linearGradient id="eh-meter" gradientUnits="userSpaceOnUse" x1="163.9" y1="324.0" x2="164.7" y2="370.2"><stop offset="0" stop-color="#a6a8ad"/><stop offset="1" stop-color="#8d8f94"/></linearGradient>',
+meterShadow: '[165.5,374.3 184.3,380.7 183.6,332.5 164.7,326.3|#000000|opacity=".55" filter="url(#eh-soft3)"]',
 roof: '[417.6,322.7 100.7,177.8 447.0,113.7 770.1,247.3|url(#eh-hr)][417.6,322.7 100.7,177.8 101.0,191.4 417.6,337.0|#141517][770.1,247.3 417.6,322.7 417.6,337.0 770.0,261.0|#1c1d20]<path d="M100.7 177.8 L417.6 322.7 L770.1 247.3" fill="none" stroke="#5c5e63" stroke-width="1.2" stroke-linejoin="round"/>',
 pv: '<path class="pipe" d="M167.9 245.1 L167.5 229.2 Q167.4 225.7 164.2 224.2 L148.4 217.0 Q145.2 215.5 145.2 212.0 L145.0 200.4 Q144.9 196.9 148.3 196.2 L187.2 188.4"/>[418.8,296.0 698.3,237.3 698.3,241.7 418.8,300.5|#0b0b0d][418.8,296.0 161.7,179.8 161.8,184.2 418.8,300.5|#0b0b0d][418.8,296.0 698.3,237.3 437.2,128.3 161.7,179.8|#17181b|stroke="#34353b" stroke-width=".8" stroke-linejoin="round"][419.3,294.3 693.4,236.8 436.7,129.7 166.6,180.3|url(#eh-hp)]{M475.8 282.4 L222.3 169.8|#0a0a0c|1.1}{M531.5 270.8 L277.1 159.6|#0a0a0c|1.1}{M586.3 259.3 L331.1 149.5|#0a0a0c|1.1}{M640.2 248.0 L384.3 139.5|#0a0a0c|1.1}{M381.6 277.3 L655.1 220.9|#0a0a0c|0.9}{M344.4 260.5 L617.4 205.1|#0a0a0c|0.9}{M307.8 244.0 L580.3 189.6|#0a0a0c|0.9}{M271.7 227.7 L543.6 174.3|#0a0a0c|0.9}{M236.2 211.7 L507.5 159.3|#0a0a0c|0.9}{M201.1 195.8 L471.9 144.4|#0a0a0c|0.9}',
 pvd: 'M419.3,294.3L693.4,236.8L436.7,129.7L166.6,180.3Z',
@@ -119,47 +128,120 @@ band: '419.3,298.9 479.6,286.2 281.8,160.4 221.5,173.1',
 slide: [274.0, -57.7],
 view: 'translate(319.3 130.8) scale(0.74)',
 at: {"ev": [539.0, 427.9, 69], "home": [343.4, 380.5, 63], "solar": [773.9, 305.9, 192], "grid": [243.6, 486.9, 576.0], "batt": [476.7, 459.3, 576.0]} })};
-// The Custom house: the user's own picture, with a dot on it for each part and wires between them. It answers the drawing's
+// The Custom house: the user's own picture, with conduits on it between the parts (none to the car). It answers the drawing's
 // questions like the other houses do. c: the card's settings, pics: the loaded pictures { day, night }, dark: 0 by day to 1 at night.
-const SPOTS = { solar: [50, 22], home: [70, 58], battery: [30, 78], grid: [88, 88], car: [14, 62], meter: [50, 68] };
+// Where each charger's plug lands when the car is plugged in: out from the charger on the side it faces, and down from it
+// (percent of the picture), so it turns round with the charger; the car's spot is apart from it
+const PLUG = { charger: [8, 12], charger2: [8, 16] };
+const SPOTS = { solar: [50, 22], home: [70, 58], battery: [30, 78], grid: [88, 88], car: [14, 62], meter: [50, 68], charger: [6, 50], car2: [30, 66], charger2: [22, 50] };
+// Where each label's line touches the picture (across, down: percent of the picture) and how far down the card its text
+// sits (percent of the card): its own settings, apart from the conduits, these when not set. card.js shows the same ones.
+const LABEL_AT = { solar: [50, 22, 14.5], home: [70, 58, 14.5], battery: [30, 78, 80.9], grid: [88, 88, 80.9], car: [14, 62, 14.5], car2: [30, 66, 21.8] };
+// The drawn houses are drawn at about this size, so lines and parts at 100 percent match theirs
+const SIZE = 0.85;
+// the drawn houses' wall charger (its picture is 20 by 39 at 244,330), its cable stowed on it, and its light
+const WC_STOW = 'M251.5 365.8 L251.7 376.2 L252.0 384.3 L252.5 391.5 L253.0 397.9 L253.7 403.4 L254.5 408.2 L255.4 412.1 L256.3 415.1 L257.3 417.2 L258.3 418.4 L259.3 418.6 L260.4 418.0 L261.4 416.3 L262.3 413.8 L263.2 410.4 L263.9 406.1 L264.6 401.0 L265.2 395.2 L265.6 388.6 L265.9 381.3 L266.0 373.1 L265.9 362.7 L265.6 357.0 L263.4 351.9 L258.9 349.3';
 const custom = (c, pics, dark) => {
   const BOX = { x: 60, y: 112, w: 820, h: 412 }, day = pics.day || {}, ok = day.w > 0, ratio = ok ? day.w / day.h : 16 / 9;
   const w = Math.min(BOX.w, BOX.h * ratio), h = w / ratio, x = BOX.x + (BOX.w - w) / 2, y = BOX.y + BOX.h - h;
-  const part = (v, normal) => (v === undefined || v === null || v === '' || isNaN(v) ? normal : Math.max(0, Math.min(100, Number(v)))) / 100;
+  const blank = (v) => v === undefined || v === null || v === '' || isNaN(v);
+  const part = (v, normal) => (blank(v) ? normal : Math.max(0, Math.min(100, Number(v)))) / 100;
   const spot = (k) => [x + w * part(c[`spot_${k}_x`], SPOTS[k][0]), y + h * part(c[`spot_${k}_y`], SPOTS[k][1])].map((v) => +v.toFixed(1));
   const at = Object.fromEntries(Object.keys(SPOTS).map((k) => [k, spot(k)])), has = { solar: c.solar_power, battery: c.battery_power || c.battery_level };
-  const wire = (p, q, off = 0) => {
-    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, n = [-(q[1] - p[1]) / l * off, (q[0] - p[0]) / l * off];
-    return `M${[p, q].map((e) => e.map((v, i) => (v + n[i]).toFixed(1)).join(' ')).join(' L')}`;
+  const size = (k) => SIZE * Math.max(10, Math.min(400, Number(c[k]) || 100)) / 100;
+  const f1 = (v) => v.toFixed(1);
+  // The card's battery on the picture, if asked for: the chosen product, facing either wall, with its wire's end on the battery's spot
+  const batOn = !!c.battery_show && !c.battery_none && !!has.battery, street = c.battery_facing === 'left', batK = size('battery_size');
+  const modern = (window.__energyHouse.houses || {}).modern || {};
+  const batAt = (svg, out, normal) => {
+    if (!batOn) return '';
+    const n = String(out || (street ? modern.pwOut : normal) || 'M0 0').match(/-?[0-9]+(?:[.][0-9]+)?/g).map(Number);
+    const k = batK;
+    return `<g transform="translate(${at.battery.join(' ')}) scale(${k.toFixed(4)}) translate(${-n[0]} ${-n[1]})">${svg}</g>`;
   };
-  const pipe = (p, off) => `<path d="${wire(p, at.meter, off)}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="9" stroke-linecap="round"/><path class="pipe" d="${wire(p, at.meter, off)}"/>`;
-  const dot = (p, color, r = 9) => `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="#1b1c1f" stroke="${color}" stroke-width="3.5"/>`;
-  const meter = dot(at.meter, '#8d8f94', 6);
-  // the labels' lines: side by side they step down to the right, so that no line runs through another label
-  const lines = {}, row = (keys, top) => {
-    const s = keys.sort((a, b) => at[a[1]][0] - at[b[1]][0]);
-    for (let i = 0, j; i < s.length; i = j) {
-      for (j = i + 1; j < s.length && at[s[j][1]][0] - at[s[j - 1][1]][0] < 165;) j++;
-      for (let k = i; k < j; k++) lines[s[k][0]] = [...at[s[k][1]], top < 300 ? Math.max(14, top - (j - 1 - i) * 48) + (k - i) * 48 : top + (j - 1 - k) * 48];
-    }
+  // Each conduit runs from its part to the meter through the bends set for it (conduit_<part>: "across,down" pairs in
+  // percent of the picture, in order from the part). off: a parallel wire that far to the side.
+  const bends = (k) => {
+    const n = String(c[`conduit_${k}`] || '').match(/-?\d+(?:\.\d+)?/g) || [], out = [];
+    for (let i = 0; i + 1 < n.length; i += 2) out.push([x + w * part(n[i], 0), y + h * part(n[i + 1], 0)]);
+    return out;
   };
-  row([['home', 'home'], ...(has.solar ? [['solar', 'solar']] : []), ...(c.car_plugged_in || c.car_location ? [['ev', 'car']] : [])], 96);
-  row([['grid', 'grid'], ...(has.battery ? [['batt', 'battery']] : [])], 576);
+  const route = (k, toMeter, off = 0) => {
+    let q = [at[k], ...bends(k), at.meter].filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.5);
+    if (!toMeter) q = q.reverse();
+    if (q.length < 2) q = [q[0], q[0]];
+    const nrm = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+    // the side wire: each corner moved out along the two segments' mean normal, far enough to keep the wire parallel
+    const p = off ? q.map((v, i) => {
+      const n0 = nrm(q[Math.max(0, i - 1)], q[Math.max(1, i)]), n1 = nrm(q[Math.min(i, q.length - 2)], q[Math.min(i + 1, q.length - 1)]);
+      const m = [n0[0] + n1[0], n0[1] + n1[1]], l = Math.hypot(...m) || 1, k2 = Math.max(0.35, (m[0] * n1[0] + m[1] * n1[1]) / l);
+      return [v[0] + m[0] / l * off / k2, v[1] + m[1] / l * off / k2];
+    }) : q;
+    const f = (v) => v.map(f1).join(' ');
+    return `M${f(p[0])}` + p.slice(1).map((v) => ` L${f(v)}`).join('');          // straight runs, like the drawn houses' conduits
+  };
+  // the conduits look like the drawn houses': one plain line each, as wide as theirs, no shadow under it and no dots on the parts
+  const pipe = (k, off) => `<path class="pipe" d="${route(k, true, off)}"/>`;
+  // The card's wall charger on the picture, if asked for: centred on its spot, facing either wall (the left one turns it
+  // round). It needs no conduit: when the car is plugged in, its cable hangs from it and the charge runs along it.
+  // n: '' for the first car and its charger, '2' for the second.
+  const bay = (n) => {
+    const car = 'car' + n, ch = 'charger' + n, spotC = at[car], spotW = at[ch];
+    const wcOn = !!c[ch + '_show'] && (n ? !!c.charger2_add : !c.charger_none && c.car !== 'none'), wcK = size(ch + '_size'), wcF = c[ch + '_facing'] === 'left' ? -1 : 1;
+    const wcG = `translate(${spotW.join(' ')}) scale(${(wcF * wcK).toFixed(3)} ${wcK.toFixed(3)}) translate(-254 -349.5)`;
+    const wcPt = (u, v) => [spotW[0] + wcF * wcK * (u - 254), spotW[1] + wcK * (v - 349.5)];
+    // plugged in, the cable hangs from the charger to its plug (Plug Out, Plug Down), which turns round with the charger
+    const plugAt = (k, i) => (blank(c[`${ch}_plug_${k}`]) ? PLUG[ch][i] : Math.max(-100, Math.min(100, Number(c[`${ch}_plug_${k}`])))) / 100;
+    const plug = [spotW[0] + wcF * w * plugAt('out', 0), spotW[1] + h * plugAt('down', 1)];
+    const cableD = (() => {
+      const a = wcPt(252.8, 366.2), b = plug, low = Math.max(a[1], b[1]) + 26 * wcK;
+      return `M${f1(a[0])} ${f1(a[1])} C${f1(a[0])} ${f1(low + 12 * wcK)} ${f1(b[0])} ${f1(low + 12 * wcK)} ${f1(b[0])} ${f1(b[1])}`;
+    })();
+    const charger = (plugged, led) => !wcOn ? '' : (plugged
+      ? `<path d="${cableD}" fill="none" stroke="#000000" stroke-opacity=".6" stroke-width="${f1(6.1 * wcK)}" stroke-linecap="round" transform="translate(0.8 1.6)" filter="url(#eh-soft3)"/>`
+        + `<path d="${cableD}" fill="none" stroke="#3f4146" stroke-width="${f1(3.6 * wcK)}" stroke-linecap="round"/>`
+        + `<path d="M${f1(plug[0])} ${f1(plug[1] + 9 * wcK)} L${f1(plug[0])} ${f1(plug[1])}" fill="none" stroke="#0d0e10" stroke-width="${f1(5.4 * wcK)}" stroke-linecap="round"/>`
+      : `<g transform="${wcG}"><path d="${WC_STOW}" fill="none" stroke="#000000" stroke-opacity=".55" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(2.5 1.5)" filter="url(#eh-soft3)"/>`
+        + `<path d="${WC_STOW}" fill="none" stroke="#3f4146" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g>`)
+      + `<g transform="${wcG}"><image filter="url(#eh-wcsh)" href="@@ART5@@" x="244" y="330" width="20" height="39" preserveAspectRatio="none"/>`
+      + `<path d="M256.2 363.1 L256.1 355.3" fill="none" stroke="${led}" stroke-width="1.5" stroke-linecap="round"/></g>`;
+    // the car has no conduit: with the charger on the picture it charges through the charger's cable, without it the
+    // charging shows in its label and the status column only
+    return { carD: wcOn ? cableD : 'M0 0',
+      car: (here, plugged, flow, led, pic) => charger(here && plugged, led)
+        + (here && plugged && wcOn ? flow.replace(/style="--o:/g, `style="stroke-width:${f1(3.6 * wcK)}px;--o:`) : '') + (here && pic ? pic(...spotC, true) : '') };
+  };
+  const thin = `<style>.pipe { stroke-width: ${f1(5 * SIZE)}; } .flow path { stroke-width: ${f1(5 * SIZE)}px; }</style>`;
+  // the labels' lines, each from its own point up (or down) to its text, and the side of the line the text sits on (1 = left)
+  const LABEL = { home: 'home', solar: 'solar', ev: 'car', ev2: 'car2', batt: 'battery', grid: 'grid' };
+  const shown = ['home', 'grid', ...(has.solar ? ['solar'] : []), ...(has.battery ? ['batt'] : []), ...(c.car_plugged_in || c.car_location ? ['ev'] : []),
+    ...(c.car2_add && (c.car2_plugged_in || c.car2_location) ? ['ev2'] : [])];
+  const lines = Object.fromEntries(shown.map((k) => {
+    const n = LABEL[k], d = LABEL_AT[n], down = k === 'grid' || k === 'batt' ? 42 : 0;
+    return [k, [+(x + w * part(c[`label_${n}_x`], d[0])).toFixed(1), +(y + h * part(c[`label_${n}_y`], d[1])).toFixed(1), +(Math.min(618, 660 * part(c[`label_${n}_text`], d[2])) + down).toFixed(1), c[`label_${n}_side`] === 'left' ? 1 : 0]];
+  }));
   const image = (p, style) => `<image href="${p.url}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet" style="${style}"/>`;
   const night = pics.night && pics.night.w > 0 ? pics.night : null;
+  const pic = () => image(day, night ? '' : `filter:brightness(${(1 - 0.55 * dark).toFixed(2)})`) + (night && dark > 0 ? image(night, `opacity:${dark.toFixed(2)}`) : '');
+  // The meter box: the drawn houses' own, on a wall facing right (the Classic's) or left (the Modern's), its face centred on
+  // the meter's spot and drawn over the conduits, its shadow under them
+  const mk = (window.__energyHouse.houses || {})[c.meter_facing === 'left' ? 'modern' : 'classic'] || {}, mK = size('meter_size');
+  const meterAt = (svg) => (mk.meterAt && svg ? `<g transform="translate(${at.meter.join(' ')}) scale(${mK.toFixed(4)}) translate(${-mk.meterAt[0]} ${-mk.meterAt[1]})">${svg}</g>` : '');
   const note = ok || day.loading ? '' : day.url ? 'This picture could not be loaded' : 'Add a picture of your house in the card settings';
   const none = { view: '', bat: '', back: '', pv2: '', panes2: '', front: '', inside: '', closed: '', frame: '', side: '', frames: '', panes: '', bars: '', roof: '', pv: '', band: '', pvd: '', slide: [0, 0], refl: '<g' };
-  return { ...none, bare: true,
-    defs: `<filter id="eh-cf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter><mask id="eh-cm" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x + 14}" y="${y + 14}" width="${w - 28}" height="${h - 28}" rx="10" fill="#fff" filter="url(#eh-cf)"/></mask>`,
-    ground: ok ? `<g mask="url(#eh-cm)">${image(day, night ? '' : `filter:brightness(${(1 - 0.55 * dark).toFixed(2)})`)}${night && dark > 0 ? image(night, `opacity:${dark.toFixed(2)}`) : ''}</g>`
+  return { ...none, bare: true, street: street ? 1 : 0,
+    defs: thin + `<filter id="eh-cf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter><mask id="eh-cm" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x + 14}" y="${y + 14}" width="${w - 28}" height="${h - 28}" rx="10" fill="#fff" filter="url(#eh-cf)"/></mask>`
+      + (mk.meterG || ''),
+    ground: ok ? `<g mask="url(#eh-cm)">${pic()}</g>`
       : note ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="#000" fill-opacity=".25" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="10 8"/><text x="${x + w / 2 + 40}" y="${y + h * 0.92}" text-anchor="middle" fill="#fff" font-size="18" font-weight="500">${note}</text>` : '',
-    pipes: pipe(at.grid) + pipe(at.home) + (has.solar ? pipe(at.solar) : '') + (has.battery ? pipe(at.battery) : ''),
-    pwOut: has.battery ? wire(at.battery, at.meter) : 'M0 0', pwIn: has.battery ? wire(at.meter, at.battery) : 'M0 0',
-    // the battery's dot has its charge as a ring
-    pw3: (level) => has.battery ? dot(at.battery, '#4a4c52', 12) + (level > 0 ? `<circle cx="${at.battery[0]}" cy="${at.battery[1]}" r="12" fill="none" stroke="#00E286" stroke-width="3.5" pathLength="100" stroke-dasharray="${(level * 100).toFixed(1)} 100" transform="rotate(-90 ${at.battery.join(' ')})"/>` : '') : '',
-    grid: [wire(at.grid, at.meter), wire(at.meter, at.grid)], home: [0, 7, -7].map((o) => wire(at.meter, at.home, o)), solar: wire(at.solar, at.meter),
-    meter: dot(at.grid, '#aaaaaa') + dot(at.home, '#f4ecd6') + (has.solar ? dot(at.solar, '#ffc107') : '') + meter,
-    carD: wire(at.meter, at.car), car: (plugged, flow, led, pic) => (plugged ? pipe(at.car) + flow + meter : '') + (pic ? pic(...at.car, true) : dot(at.car, led)),
+    pipes: meterAt(mk.meterShadow) + pipe('grid') + pipe('home') + (has.solar ? pipe('solar') : '') + (has.battery ? pipe('battery') : ''),
+    pwOut: has.battery ? route('battery', true) : 'M0 0', pwIn: has.battery ? route('battery', false) : 'M0 0',
+    // the battery: drawn by the card as on the drawn houses, then moved onto the picture (batAt), or not drawn at all
+    pw3: street && batOn ? modern.pw3 : null, batAt,
+    grid: [route('grid', true), route('grid', false)], home: [0, 6, -6].map((o) => route('home', false, o)), solar: route('solar', true),
+    meter: meterAt(mk.meter),
+    // the cars, each with its charger
+    ...(({ car, carD }, b2) => ({ car, carD, car2: b2.car, carD2: b2.carD }))(bay(''), bay('2')),
     at: lines };
 };
 window.__energyHouse.houses.custom = custom;

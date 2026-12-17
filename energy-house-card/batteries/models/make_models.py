@@ -19,7 +19,8 @@ Tesla Powerwall 2
   Looks: the datasheet's drawings and picture: a white sleeve round the front, top, back and bottom, open at both ends,
   with a black ribbed panel set into each. The lettering and the feet are measured from the front drawing.
 Plain battery, no brand
-  A white cabinet of the same size with soft edges; place.icon draws the charge level on its front.
+  The Powerwall 2's width and height, deeper (240 mm), with a thin graphite back (30 mm), drawn from what the others share: one white front cover on a graphite frame (Powerwall 2,
+  Ocean Pro), a dark plinth, and one light strip (Franklin, SigenStor) that place.icon fills with the charge level.
 """
 import json, math, os, sys
 import bmesh, bpy
@@ -276,12 +277,30 @@ def powerwall_2():
 
 
 def battery():
-    W, H, D, FOOT = 0.753, 1.150, 0.147, 0.012
-    box("Body", -W / 2, W / 2, -D / 2, D / 2, FOOT, H)
-    bmesh.ops.bevel(g["Body"], geom=g["Body"].edges[:], offset=0.010, segments=5, profile=0.5, affect="EDGES")
-    for s in (1, -1):
-        box("Foot", *sorted((s * (W / 2 - 0.044), s * (W / 2 - 0.074))), -D / 2 + 0.020, D / 2 - 0.020, 0, FOOT + 0.001)
-    return (W, D, H), {"Body": ("rubber_shiny", (0.93, 0.93, 0.92)), "Foot": ("plastic_matte", (0.06, 0.06, 0.065))}
+    """No brand, drawn from what the others share: one white front cover with soft corners on a graphite back frame, over
+    a dark plinth. place.icon draws the light strip that fills with the charge, and a small battery mark."""
+    W, H, D, FOOT = 0.753, 1.150, 0.240, 0.030
+    R, r, BACK, GAP, SEAM = 0.050, 0.006, 0.030, 0.005, 0.007     # outer and seam corner radii; the frame's depth; the grooves
+    CUTS = (FOOT, H)                                              # one piece
+
+    def outline(y, inset, z0, z1, rb, rt):
+        """The front view's rounded rectangle from z0 to z1, `inset` in, corners rb at the bottom and rt at the top, at depth y."""
+        x0, x1, za, zb = -W / 2 + inset, W / 2 - inset, z0 + inset, z1 - inset
+        rb, rt = max(0.002, rb - inset), max(0.002, rt - inset)
+        corners = ((x1 - rt, zb - rt, 0, rt), (x0 + rt, zb - rt, 90, rt), (x0 + rb, za + rb, 180, rb), (x1 - rb, za + rb, 270, rb))
+        return [(cx + q * math.cos(math.radians(a0 + 90 * i / 8)), y, cz + q * math.sin(math.radians(a0 + 90 * i / 8)))
+                for cx, cz, a0, q in corners for i in range(9)]
+    y0, y1 = -D / 2, D / 2
+    for i, (za, zb) in enumerate(zip(CUTS, CUTS[1:])):
+        za, zb = za + (SEAM / 2 if i else 0), zb - (SEAM / 2 if zb < H else 0)
+        rb, rt = (R if i == 0 else r), (R if zb > H - 0.01 else r)
+        o = lambda y, inset: outline(y, inset, za, zb, rb, rt)
+        loft("Cover", [o(y0 + BACK + GAP, 0), o(y1 - 0.007, 0), o(y1 - 0.002, 0.002), o(y1, 0.006)])
+    loft("Frame", [outline(y0, 0.004, FOOT, H, R, R), outline(y0 + BACK - 0.004, 0.004, FOOT, H, R, R), outline(y0 + BACK, 0.010, FOOT, H, R, R)])
+    loft("Dark", [outline(y0 + BACK - 0.002, 0.010, FOOT, H, R, R), outline(y1 - 0.006, 0.010, FOOT, H, R, R)])
+    box("Foot", -W / 2 + 0.050, W / 2 - 0.050, y0 + 0.015, y1 - 0.030, 0, FOOT + 0.002)
+    return (W, D, H), {"Cover": ("rubber_shiny", (0.93, 0.93, 0.92)), "Frame": ("plastic_matte", (0.20, 0.205, 0.215)),
+                       "Dark": ("plastic_matte", (0.03, 0.03, 0.033)), "Foot": ("plastic_matte", (0.05, 0.05, 0.055))}
 
 
 for make in (sigenstor, iq_battery_5p, powerwall_2, battery):

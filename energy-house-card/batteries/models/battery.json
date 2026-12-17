@@ -1,7 +1,7 @@
 {
  "blend": "battery.blend",
  "pieces": {
-  "Body": {
+  "Cover": {
    "surface": "rubber_shiny",
    "colour": [
     0.93,
@@ -9,12 +9,28 @@
     0.92
    ]
   },
+  "Frame": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.2,
+    0.205,
+    0.215
+   ]
+  },
+  "Dark": {
+   "surface": "plastic_matte",
+   "colour": [
+    0.03,
+    0.03,
+    0.033
+   ]
+  },
   "Foot": {
    "surface": "plastic_matte",
    "colour": [
-    0.06,
-    0.06,
-    0.065
+    0.05,
+    0.05,
+    0.055
    ]
   }
  }
