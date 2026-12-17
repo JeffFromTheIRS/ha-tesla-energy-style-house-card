@@ -19,6 +19,67 @@ GRADS = (
 LIGHTGLOW = 'stroke-linejoin="round"'
 
 
+def seg(p, a, b):
+    """Distance from point p to the segment a-b (2D)."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1)))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+def inside(p, q):
+    """Is point p inside the polygon q (2D)?"""
+    o = False
+    for a, b in zip(q, q[1:] + q[:1]):
+        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]):
+            o = not o
+    return o
+
+
+def grid_x(tops, sides):
+    """The grid X's svg from its tops and sides: a soft glow of the tops, then the sides, then the tops."""
+    return ('<g style="fill:var(--gxt)" opacity=".5" filter="url(#eh-soft2)">%s</g><g style="fill:var(--gxs)">%s</g><g style="fill:var(--gxt)">%s</g>'
+            % (tops, sides, tops))
+
+
+def grid_cross(e, g, out=0.4):
+    """Grid Status (0.42): while the grid is down the grid line is broken by an X, as in Tesla's app: two small bars lying
+    on the ground across the line's run from the wall to the street, `out` of the way out from the wall, each at 45 degrees
+    to the line, with a top and sides (coloured by the card: --gxt the top, --gxs the sides) and a soft glow.
+    g: the line's scene points [meter, wall foot, street, ...], z up: the X is on the run from the wall foot.
+    Only the sides facing the viewer are drawn (the others are hidden under the top).
+    -> (the X's tops, its sides, the line's path whole, the line in two pieces with the X between them)"""
+    P, line, pts = e.P, e.line, e.pts
+    (fx, fy, _), (sx, sy, _) = g[1], g[2]
+    n = math.hypot(sx - fx, sy - fy)
+    ux, uy = (sx - fx) / n, (sy - fy) / n
+    cx, cy = fx + out * (sx - fx), fy + out * (sy - fy)
+    A, T, H, G = 0.42, 0.1, 0.06, 0.62           # half an arm, its width and height; half the break in the line (metres)
+    R = 6.5                                      # each piece's end stays this far from the X on the picture (its cap is 2.5)
+    area = lambda q: sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(q, q[1:] + q[:1]))
+    shapes = []
+    r = math.sqrt(0.5)
+    sides, tops = [], []
+    for dx, dy in (((ux - uy) * r, (uy + ux) * r), ((ux + uy) * r, (uy - ux) * r)):      # u + v and u - v, v square to u
+        nx, ny = -dy, dx
+        c = [(cx + s * dx * A + q * nx * T / 2, cy + s * dy * A + q * ny * T / 2) for s, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        up = area([P(x, y, H) for x, y in c])
+        for (ax, ay), (bx, by) in zip(c, c[1:] + c[:1]):
+            q = [(ax, ay, 0), (bx, by, 0), (bx, by, H), (ax, ay, H)]
+            if area([P(*p) for p in q]) * up > 0:
+                sides.append('<polygon points="%s"/>' % pts(q)); shapes.append([P(*p) for p in q])
+        tops.append('<polygon points="%s"/>' % pts([(x, y, H) for x, y in c])); shapes.append([P(x, y, H) for x, y in c])
+
+    def clear(d):                                # the line's point d metres out from the X: clear of it on the picture?
+        p = P(cx + ux * d, cy + uy * d, 0)
+        return all(not inside(p, q) and all(seg(p, a, b) >= R for a, b in zip(q, q[1:] + q[:1])) for q in shapes)
+    near, far = G, G                             # the break is at least G each way, more where the X reaches further
+    while near < out * n and not clear(-near): near += 0.02
+    while far < (1 - out) * n and not clear(far): far += 0.02
+    whole = '<path class="pipe" d="%s"/>' % line(g)
+    pieces = '<path class="pipe" d="%s"/><path class="pipe" d="%s"/>' % (line([g[0], g[1], (cx - ux * near, cy - uy * near, 0)]), line([(cx + ux * far, cy + uy * far, 0)] + list(g[2:])))
+    return "".join(tops), "".join(sides), whole, pieces
+
+
 def build(e, place):
     P, poly, stroke, line, pts = e.P, e.poly, e.stroke, e.line, e.pts
 
@@ -245,6 +306,12 @@ def build(e, place):
         if "ev2" in at and abs(at["ev2"][0] - at["ev"][0]) < 165:    # the two cars' labels one above the other, the left one higher
             at["ev2"][2] = at["ev"][2] + (-48 if at["ev2"][0] < at["ev"][0] else 48)
         h["view"] = "translate(%.1f %.1f) scale(%s)" % (tx, ty, k)
+        g = h.pop("gridG", None)
+        if g:                                       # Grid Status: the X, and the grid line broken under it
+            tops, sides, whole, pieces = grid_cross(e, g)
+            h["gridX"] = grid_x(tops, sides)
+            assert h["pipes"].count(whole) == 1
+            h["pipesX"] = h["pipes"].replace(whole, pieces)
         h["at"] = at
         return h
 
@@ -272,7 +339,7 @@ def build(e, place):
         home_ = [line([w(home[0], MZC - i * dz)] + [q(u, MZC - i * dz) for q, u in home[1:]]) for i in range(3)]
         g = [w(0, MZ0), w(0, 0)] + grid
         sol = line([w(0, solar_top), w(0, MZ1)])
-        return {"grid": [line(g[::-1]), line(g)], "home": home_, "solar": sol, "gridfoot": "".join('<path class="pipe" d="%s"/>' % d for d in (line(g), home_[0], sol))}
+        return {"gridG": g, "grid": [line(g[::-1]), line(g)], "home": home_, "solar": sol, "gridfoot": "".join('<path class="pipe" d="%s"/>' % d for d in (line(g), home_[0], sol))}
 
     def band(corners):
         """The glint's strip and how far it slides: across the array given by its four corners (eave first)."""
@@ -328,7 +395,7 @@ def build(e, place):
         "back": back, "pv2": pv2, "pv2d": pv2d, "panes2": "".join(w[1] for w in wins + small),
         "front": "".join(w[2] for w in wins + small) + porch + poly(ga["wall"](0), WF),
         "side": poly(sw.rect(0, D, 0, e.H), WS) + w1[0] + w2[0],
-        "refl": lp, "frames": "", "panes": w1[1] + w2[1], "bars": w1[2] + w2[2], "pipes": msh + wi["gridfoot"], "grid": wi["grid"], "home": wi["home"],
+        "refl": lp, "frames": "", "panes": w1[1] + w2[1], "bars": w1[2] + w2[2], "pipes": msh + wi["gridfoot"], "gridG": wi["gridG"], "grid": wi["grid"], "home": wi["home"],
         "solar": wi["solar"], "meter": ms, "meterAt": [round(v, 1) for v in P(*mw(0, (MZ0 + MZ1) / 2, MD))], "meterG": mg, "meterShadow": msh, "roof": ga["roof"], "pv": pipe + pv, "pvd": pvd, "band": b, "slide": s_,
     }, ga["planes"] + ho["planes"] + [[(px, py, pz0), (px, hy0, pz0), (hx, py, pz1)]],
         {"ev": e.car_pt(e.CAR_REAR + 0.75, e.Y0 + 0.55, 1.2), "home": (10.05, 0, 1.6), "solar": (8.4, 1.65, ga["near"](0, 1.65)), "grid": (e.MX, -4.3, 0),
@@ -412,7 +479,7 @@ def build(e, place):
         "ground": ground([foot(0, X(2.21), 0, ly), foot(lx, lb, ly, Y(-1.68))], [(da, db)]),
         "back": back, "pv2": "", "pv2d": "", "panes2": "".join(w[1] for w in tall) + '<polygon points="%s"/>' % pts(tri(1.72, 0.03)),
         "front": front, "side": poly(gab, WS), "refl": lp, "frames": "", "panes": "", "bars": "",
-        "pipes": msh + wi["gridfoot"], "grid": wi["grid"], "home": wi["home"], "solar": wi["solar"], "meter": ms,
+        "pipes": msh + wi["gridfoot"], "gridG": wi["gridG"], "grid": wi["grid"], "home": wi["home"], "solar": wi["solar"], "meter": ms,
         "roof": rf, "pv": pipe + pva + pvb, "pvd": pad + pbd, "band": b, "slide": s_,
     }, lo["planes"] + [wroof, wfar, hood],
         {"ev": e.car_pt(e.CAR_REAR + 0.75, e.Y0 + 0.55, 1.2), "ev2": tuple(a + b for a, b in zip(e.car_pt(e.CAR_REAR + 0.75, e.Y0 + 0.55, 1.2), (0, db2 - db, 0))), "home": (0, Y(0.48), 1.9), "solar": ((ax0 + ax1) / 2 - 1.2, (ay0 + ay1) / 2, lo["near"](0, (ay0 + ay1) / 2)),
@@ -551,7 +618,7 @@ def build(e, place):
                  + poly(gf.rect(-ys, -ys + 1.1, 0, rL(ys) - t), "#000000", 'opacity=".3" filter="url(#eh-soft3)"'),   # the corner by the house
         "side": poly([(0, 0, 0), (D, 0, 0), (D, 0, rL(0) - t), (0, 0, rL(0) - t)], WS)
                 + poly([(0, 0, rL(0) - t - 0.5), (D, 0, rL(0) - t - 0.5), (D, 0, rL(0) - t), (0, 0, rL(0) - t)], "#000000", 'opacity=".35" filter="url(#eh-soft3)"'), "refl": lp, "frames": "", "panes": "", "bars": "",
-        "pipes": msh + "".join('<path class="pipe" d="%s"/>' % d for d in (line(gp), home[0], sol)), "grid": [line(gp[::-1]), line(gp)], "home": home, "solar": sol, "meter": ms, "meterAt": [round(v, 1) for v in P(*mw(0, (MZ0 + MZ1) / 2, MD))], "meterG": mg, "meterShadow": msh,
+        "pipes": msh + "".join('<path class="pipe" d="%s"/>' % d for d in (line(gp), home[0], sol)), "grid": [line(gp[::-1]), line(gp)], "gridG": gp, "home": home, "solar": sol, "meter": ms, "meterAt": [round(v, 1) for v in P(*mw(0, (MZ0 + MZ1) / 2, MD))], "meterG": mg, "meterShadow": msh,
         "roof": low_roof, "pv": pipe + pv, "pvd": pvd, "band": b, "slide": s_,
     }, [top, low],
         {"ev": (-0.9, 2.75, 1.5), "home": ue((dL + dR) / 2, 1.6), "solar": (ax1 - 1.2, ay0 + 1.0, rL(ay0 + 1.0)), "grid": (gx, my, 0), "batt": (-0.3, yb, 0.04)}, 0.74, 40)

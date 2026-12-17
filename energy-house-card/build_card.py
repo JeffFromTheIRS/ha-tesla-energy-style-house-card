@@ -15,11 +15,11 @@ import houses as H
 import pack_houses
 import energy_scene5 as e, energy_merged as m, energy_flow_stops as f, energy_status as st
 
-VERSION = "0.41.1"         # card.js
-DRAW_VERSION = "0.21.1"    # draw.js, raised only when it changes
+VERSION = "0.42.2"         # card.js
+DRAW_VERSION = "0.22.2"    # draw.js, raised only when it changes
 ART_VERSION = "0.18.0"      # art.js, the same
 UNITS_VERSION = "0.9.3"    # units.js, the same
-HOUSES_VERSION = "0.37.1"   # houses.js, the same
+HOUSES_VERSION = "0.38.2"   # houses.js, the same
 # The sensor names written into the drawing code, and the config key each one becomes. They belong to one home, so they
 # are kept in my-names.json beside this file, which Git ignores:
 #   {"sensors": {"sensor.my_home_meter": "home_meter", ...}, "car_label": "MY CAR", "never": ["words that must not be left"]}
@@ -47,7 +47,8 @@ def keyed(t):
     t = once(t, "const solarId = siteSensor('',", "const solarId = look.noSolar === true ? '' : siteSensor('solar_power',")   # no solar, no battery: not looked for
     t = once(t, "const pwSocId = (() => {", "const pwSocId = look.noBattery === true ? '' : (() => {")
     t = once(t, "const loadId = siteSensor('',", "const loadId = siteSensor('home_power',")
-    t = once(t, "const gridW = useW - solarW - battS;", "const gridW = isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');")
+    # (0.42) while the grid is down (Grid Status) its power counts as nothing: see below
+    t = once(t, "const gridW = useW - solarW - battS;", "const gridW = look.gridDown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');")
     t = t.replace("'%s'" % MINE["car_label"], "look.car")
     assert not re.search(r"'(?!sensor\.demo_moon_phase)(sensor|binary_sensor|number|device_tracker|update|input_text)\.[a-z0-9_]+'", t), "a fixed sensor name is left"
     assert not any(w in t for w in MINE["never"] + [a for a in MINE["sensors"]]), "a name from my-names.json is left"
@@ -262,6 +263,51 @@ scene = once(scene, LED_END + '<clipPath id="eh-front">', LED_END + '`}<clipPath
 scene = once(scene, "</clipPath>${ghost || !look.carPic ?", "</clipPath>${!here ? '' : ghost || !look.carPic ?")
 # with No Car the garage stands open, empty, so the charger is seen inside it rather than on the closed door
 scene = once(scene, "${here ? hs ? hs.inside :", "${here || wcOnly ? hs ? hs.inside :")
+# (0.42) Grid Status: while the grid is down (look.gridDown: 'outage' or 'off'; '' while it is connected) the grid line has
+# no pulses and is broken by an X, as in Tesla's app: red for an outage, amber when off-grid by choice. Each house draws its
+# X (hs.gridX, coloured through --gxt for the tops and --gxs for the sides) and its grid line broken under it (hs.pipesX);
+# the Energy page's own house (hip_roof) gets the same from its scene points.
+# (The drawing piece is close to Home Assistant's 128,000-byte cap for one resource, so the hip roof's X is written short:
+# its tops once, passed to the same three layers the houses use.)
+HIP_TOPS, HIP_SIDES, _, HIP_PIECES = H.grid_cross(e, [(e.MX, 0, e.MZ0), (e.MX, 0, 0), e.GRID_END])
+HIP_PIPE = '<path class="pipe" d="%s"/>' % e.PATH_GRID
+assert "'" not in HIP_TOPS + HIP_SIDES + HIP_PIECES and "`" not in HIP_TOPS + HIP_SIDES + HIP_PIECES
+HIP_X = ("((t) => '<g style=\"fill:var(--gxt)\" opacity=\".5\" filter=\"url(#eh-soft2)\">' + t + '</g><g style=\"fill:var(--gxs)\">%s</g>"
+         "<g style=\"fill:var(--gxt)\">' + t + '</g>')('%s')" % (HIP_SIDES, HIP_TOPS))
+scene = once(scene, HIP_PIPE, "${look.gridDown ? '%s' : '%s'}" % (HIP_PIECES, HIP_PIPE))
+scene = once(scene, "${hs ? (noSol ? hs.pipes.replace(", "${hs ? (noSol ? (look.gridDown && hs.pipesX || hs.pipes).replace(")
+scene = once(scene, ", '') : hs.pipes) + `<g transform", ", '') : (look.gridDown && hs.pipesX || hs.pipes)) + `<g transform")
+scene = once(scene, "${gridW >= 0 ? flow((hs ? hs.grid[0] :",
+             "${look.gridDown ? `<g style=\"${look.gridDown === 'off' ? '--gxt:#ffb020;--gxs:#9c6400' : '--gxt:#ff453a;--gxs:#9e141b'}\">"
+             "${hs ? hs.gridX : %s}</g>` : gridW >= 0 ? flow((hs ? hs.grid[0] :" % HIP_X)
+# While the grid is down its power counts as nothing (keyed() does it: without a grid power sensor it is what the other
+# readings leave over, which cannot be the grid's while it is cut off), the GRID label goes, as in Tesla's app, and the
+# status column's headline says so: Grid Outage, or Off-Grid when it was by choice.
+labels = once(labels, "${lbl(...at('grid', ", "${look.gridDown ? '' : lbl(...at('grid', ")
+# and the GRID label's line with it (drawn with the house: the drawn houses' and Custom's from hs.at, the hip roof's fixed)
+scene = once(scene, "batt: pwSocId }[k] ?? true)", "batt: pwSocId, grid: !look.gridDown }[k] ?? true)")
+_GL = '<path d="M%s %s V%s"/>' % (e.GRID_X, 510.0, e.GRID_BOTTOM)
+scene = once(scene, _GL, "${look.gridDown ? '' : '%s'}" % _GL)
+# What the readings leave the car uncovered is put on the grid (its pulses on the car's cable in the grid's colour); while
+# the grid is down it goes to the battery instead, or to the solar panels when there is no battery, or nowhere (part 3,
+# which there is not) when there is neither.
+scene = once(scene, "const evParts = take(lv(ev));", "const evRest = !look.gridDown ? 2 : !noBat ? 1 : noSol ? 3 : 0, evParts = take(lv(ev));")
+scene = once(scene, "evParts[2].w += Math.max(0, lv(ev) - ", "(evParts[evRest] || {}).w += Math.max(0, lv(ev) - ")
+panel = once(panel, "const headline = fedBy.length ?", "const headline = look.gridDown ? (look.gridDown === 'off' ? 'Off-Grid' : 'Grid Outage') : fedBy.length ?")
+# With nothing flowing, the idle supplier kept above the home is the battery (or else solar) while the grid is down, not the grid
+panel = once(panel, "If none has, the grid alone stays, idle,", "If none has, the grid (while it is down: the battery, else solar) alone stays, idle,")
+panel = once(panel, ": fitted.filter((s) => s.id === 'grid');", ": [fitted[fitted.length - (look.gridDown && fitted.length > 1 ? 2 : 1)]];")
+# (Room in the drawing piece, which is close to Home Assistant's 128,000-byte cap for one resource: the house and its
+# labels carry the status column's headline and what it is worked out from without using it, so those lines go there.)
+def unused(t, start):
+    i = t.index(start); j = t.index("\n", i) + 1
+    assert t.count(start) == 1
+    return t[:i] + t[j:]
+for _start in ("const battW = ", "const fromSolar = ", "const fedBy = ", "const headline = "):
+    scene, labels = unused(scene, _start), unused(labels, _start)
+for _w in ("battW", "fromSolar", "fromBatt", "fromGrid", "fedBy", "headline"):
+    assert not re.search(r"\b%s\b" % _w, scene + labels), _w
+
 # A second car and a second charger (look.car2, look.charger2: only on the houses that have room, Compound's second bay
 # and Custom). The car's own readings are car2_*. It is drawn by the same code as the first car, with its readings in place
 # of the first's, in the second bay (hs.bay2 moves it there) and before the first car, which stands nearer.
@@ -278,9 +324,9 @@ def second_car(scene, labels, panel):
     scene = once(scene, "const mine = plugged && st('car_cable') === 'on' && st('car_location') === 'home';\n",
                  "const mine = plugged && st('car_cable') === 'on' && st('car_location') === 'home';\n" + CAR2)
     scene = once(scene, "const homeW = Math.max(0, useW - ev);", "const homeW = Math.max(0, useW - ev - ev2);")
-    scene = once(scene, "evParts[2].w += Math.max(0, lv(ev) - evParts.reduce((s, q) => s + q.w, 0));\n",
-                 "evParts[2].w += Math.max(0, lv(ev) - evParts.reduce((s, q) => s + q.w, 0));\n"
-                 "const evParts2 = take(lv(ev2));\nevParts2[2].w += Math.max(0, lv(ev2) - evParts2.reduce((s, q) => s + q.w, 0));\n")
+    scene = once(scene, "(evParts[evRest] || {}).w += Math.max(0, lv(ev) - evParts.reduce((s, q) => s + q.w, 0));\n",
+                 "(evParts[evRest] || {}).w += Math.max(0, lv(ev) - evParts.reduce((s, q) => s + q.w, 0));\n"
+                 "const evParts2 = take(lv(ev2));\n(evParts2[evRest] || {}).w += Math.max(0, lv(ev2) - evParts2.reduce((s, q) => s + q.w, 0));\n")
     scene = once(scene, "const led = charging ?", "const led2 = charging2 ? '#35d07f' : plugged2 ? '#3e8cff' : '#c9ccd1';\nconst led = charging ?")
     c0 = scene.index("${hs && hs.bare ? hs.car("); c1 = scene.index("</g>${skyFront}")
     section = scene[c0:c1].rstrip()
@@ -291,7 +337,7 @@ def second_car(scene, labels, panel):
              "ghost2, led2, evParts2, { ...look, carPic: look.carPic2, body: look.body2 }, wcOnly2, noWc2).replace(/eh-(door|front)/g, (m) => m + '2')}</g>` : ''}"
              "${carPart(hs, here, plugged, ghost, led, evParts, look, wcOnly, noWc)}`)((hs, here, plugged, ghost, led, evParts, look, wcOnly, noWc) => `"
              + section + "`)}" + scene[c0 + len(section):])
-    scene = once(scene, "({ ev: here, solar: solarId, batt: pwSocId }[k] ?? true)", "({ ev: here, ev2: here2, solar: solarId, batt: pwSocId }[k] ?? true)")
+    scene = once(scene, "({ ev: here, solar: solarId,", "({ ev: here, ev2: here2, solar: solarId,")
     # the second bay stands open while its car is home, or for its charger alone
     scene = once(scene, "${hs ? hs.front :", "${hs ? (hs.closed2 && (here2 || wcOnly2) ? hs.front.replace(hs.closed2, hs.open2) : hs.front) :")
     # its label, made like the first car's; the HOME label leaves out what the second car takes too, as the status column does
@@ -371,4 +417,4 @@ os.makedirs(OUT, exist_ok=True)
 for name, t in js.items():
     open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n").write(t)
     print(name, len(t.encode("utf-8")), "bytes")
-    assert len(t.encode("utf-8")) < 128 * 1024, name + " is over the limit for one stored resource"
+    assert len(t.encode("utf-8")) <= 128000, name + " is over Home Assistant's limit for one stored resource (128,000 bytes)"

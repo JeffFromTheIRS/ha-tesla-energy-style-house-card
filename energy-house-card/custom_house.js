@@ -97,6 +97,76 @@ const custom = (c, pics, dark) => {
   // the meter's spot and drawn over the conduits, its shadow under them
   const mk = (window.__energyHouse.houses || {})[c.meter_facing === 'left' ? 'modern' : 'classic'] || {}, mK = size('meter_size');
   const meterAt = (svg) => (mk.meterAt && svg ? `<g transform="translate(${at.meter.join(' ')}) scale(${mK.toFixed(4)}) translate(${-mk.meterAt[0]} ${-mk.meterAt[1]})">${svg}</g>` : '');
+  // Grid Status: while the grid is down an X breaks the grid conduit on its first run, 60 percent of the way from the grid's
+  // spot, or nearer the spot where that would put it on the meter (none where it cannot get clear of the meter). The
+  // picture's own ground is not known, so the X lies on a stand-in ground seen as the drawn houses see theirs (from about
+  // 20 degrees up), turned so that the conduit runs along it, with the drawn houses' sizes (metres): two bars at 45
+  // degrees to the conduit, their tops (--gxt) and the sides that face the viewer (--gxs).
+  const gq = route('grid', true).match(/-?[0-9]+([.][0-9]+)?/g).map(Number), gL = Math.hypot(gq[2] - gq[0], gq[3] - gq[1]);
+  const gd = gq[2] < gq[0] ? -1 : 1, GS = 0.34, GK = 52 * SIZE, th = Math.atan2(gd * (gq[3] - gq[1]) / GS, gd * (gq[2] - gq[0]));
+  const GU = [GK * Math.cos(th), GK * GS * Math.sin(th)], GV = [GK * Math.sin(th), -GK * GS * Math.cos(th)], GUP = GK * Math.sqrt(1 - GS * GS);
+  const gPoly = (q) => `<polygon points="${q.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ')}"/>`;
+  const gArea = (q) => q.reduce((t, p, i) => t + p[0] * q[(i + 1) % q.length][1] - q[(i + 1) % q.length][0] * p[1], 0);
+  const [XA, XT, XH, XG] = [0.42, 0.1, 0.06, 0.62], XR = Math.SQRT1_2, GB = XG * Math.hypot(GU[0], GU[1]), GR = 6.5 * SIZE;
+  const xAt = (t) => {             // the X t of the way along the first run: its tops, its sides, and all its shapes
+    const X0 = gq[0] + (gq[2] - gq[0]) * t, Y0 = gq[1] + (gq[3] - gq[1]) * t, x = { top: '', side: '', shapes: [] };
+    const gAt = (a, b, z) => [X0 + a * GU[0] + b * GV[0], Y0 + a * GU[1] + b * GV[1] - z * GUP];
+    for (const [ax, ay] of [[XR, XR], [XR, -XR]]) {
+      const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [p * ax * XA - q * ay * XT / 2, p * ay * XA + q * ax * XT / 2]);
+      const top = c.map(([p, q]) => gAt(p, q, XH)), up = gArea(top);
+      c.forEach(([p0, q0], i) => {
+        const [p1, q1] = c[(i + 1) % 4], side = [gAt(p0, q0, 0), gAt(p1, q1, 0), gAt(p1, q1, XH), gAt(p0, q0, XH)];
+        if (gArea(side) * up > 0) { x.side += gPoly(side); x.shapes.push(side); }
+      });
+      x.top += gPoly(top); x.shapes.push(top);
+    }
+    return x;
+  };
+  // the meter's box on the picture (it is drawn over the X), from its drawing's corners
+  const mPts = (String(mk.meter || '').match(/points="[^"]*"/g) || []).flatMap((p) => (p.match(/-?[0-9]+([.][0-9]+)?/g) || []).map(Number));
+  const mXs = mPts.filter((_, i) => i % 2 === 0).map((v) => at.meter[0] + (v - mk.meterAt[0]) * mK);
+  const mYs = mPts.filter((_, i) => i % 2 === 1).map((v) => at.meter[1] + (v - mk.meterAt[1]) * mK);
+  const mBox = mXs.length && mk.meterAt ? [Math.min(...mXs) - GR, Math.min(...mYs) - GR, Math.max(...mXs) + GR, Math.max(...mYs) + GR] : null;
+  const offMeter = (x) => {
+    if (!mBox) return true;
+    const xs = x.shapes.flat().map((p) => p[0]), ys = x.shapes.flat().map((p) => p[1]);
+    return Math.max(...xs) < mBox[0] || Math.min(...xs) > mBox[2] || Math.max(...ys) < mBox[1] || Math.min(...ys) > mBox[3];
+  };
+  let gT = 0.6;
+  while (gT > 0.05 && !offMeter(xAt(gT))) gT -= 0.05;
+  const { top: xTop, side: xSide, shapes: xShapes } = xAt(gT), xFree = offMeter(xAt(gT));
+  // the grid line in two pieces, each ending clear of the X (GR from it, its round end included): at least GB each way
+  // from the X's middle, further where the X reaches further, past a bend if need be
+  const gPts = [];
+  for (let i = 0; i + 1 < gq.length; i += 2) gPts.push([gq[i], gq[i + 1]]);
+  const gCum = gPts.map((p, i) => (i ? Math.hypot(p[0] - gPts[i - 1][0], p[1] - gPts[i - 1][1]) : 0));
+  gCum.forEach((v, i) => { if (i) gCum[i] += gCum[i - 1]; });
+  const gTot = gCum[gCum.length - 1], gMid = gT * gL;
+  const gAtLen = (d) => {
+    let i = 1;
+    while (i < gPts.length - 1 && gCum[i] < d) i++;
+    const p = gPts[i - 1], q = gPts[i], t = Math.max(0, Math.min(1, (d - gCum[i - 1]) / (gCum[i] - gCum[i - 1] || 1)));
+    return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  };
+  const gSeg = (p, a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  };
+  const gIn = (p, q) => q.reduce((o, a, i) => {
+    const b = q[(i + 1) % q.length];
+    return (a[1] > p[1]) !== (b[1] > p[1]) && p[0] < a[0] + (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) ? !o : o;
+  }, false);
+  const gClear = (d) => { const p = gAtLen(d); return xShapes.every((q) => !gIn(p, q) && q.every((a, i) => gSeg(p, a, q[(i + 1) % q.length]) >= GR)); };
+  let gNear = gMid - GB, gFar = gMid + GB;
+  while (gNear > 0 && !gClear(gNear)) gNear -= 1;
+  while (gFar < gTot && !gClear(gFar)) gFar += 1;
+  const gCut = (d0, d1) => {
+    const p = [gAtLen(d0), ...gPts.filter((_, i) => gCum[i] > d0 && gCum[i] < d1), gAtLen(d1)];
+    return d1 - d0 < 1 ? '' : `<path class="pipe" d="M${p.map((v) => f1(v[0]) + ' ' + f1(v[1])).join(' L')}"/>`;
+  };
+  // (with the grid spot on the meter there is no line to break: no X either)
+  const gHas = gTot >= 1 && xFree, gridBroken = gHas ? gCut(0, gNear) + gCut(gFar, gTot) : pipe('grid');
+  const pipesOf = (gridPipe) => meterAt(mk.meterShadow) + gridPipe + pipe('home') + (has.solar ? pipe('solar') : '') + (has.battery ? pipe('battery') : '');
   const note = ok || day.loading ? '' : day.url ? 'This picture could not be loaded' : 'Add a picture of your house in the card settings';
   const none = { view: '', bat: '', back: '', pv2: '', panes2: '', front: '', inside: '', closed: '', frame: '', side: '', frames: '', panes: '', bars: '', roof: '', pv: '', band: '', pvd: '', slide: [0, 0], refl: '<g' };
   return { ...none, bare: true, street: street ? 1 : 0,
@@ -104,7 +174,8 @@ const custom = (c, pics, dark) => {
       + (mk.meterG || ''),
     ground: ok ? `<g mask="url(#eh-cm)">${pic()}</g>`
       : note ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="#000" fill-opacity=".25" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="10 8"/><text x="${x + w / 2 + 40}" y="${y + h * 0.92}" text-anchor="middle" fill="#fff" font-size="18" font-weight="500">${note}</text>` : '',
-    pipes: meterAt(mk.meterShadow) + pipe('grid') + pipe('home') + (has.solar ? pipe('solar') : '') + (has.battery ? pipe('battery') : ''),
+    pipes: pipesOf(pipe('grid')), pipesX: pipesOf(gridBroken),
+    gridX: gHas ? `<g style="fill:var(--gxt)" opacity=".5" filter="url(#eh-soft2)">${xTop}</g><g style="fill:var(--gxs)">${xSide}</g><g style="fill:var(--gxt)">${xTop}</g>` : '',
     pwOut: has.battery ? route('battery', true) : 'M0 0', pwIn: has.battery ? route('battery', false) : 'M0 0',
     // the battery: drawn by the card as on the drawn houses, then moved onto the picture (batAt), or not drawn at all
     pw3: street && batOn ? modern.pw3 : null, batAt,

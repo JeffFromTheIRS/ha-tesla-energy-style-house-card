@@ -26,14 +26,14 @@ const BAR_CSS = `
 
 // config key -> what it is. The drawing reads its sensors under these keys.
 const POWER = ['solar_power', 'battery_power', 'grid_power', 'home_power', 'car_power', 'car2_power'];
-const KEYS = [...POWER, 'battery_level', 'battery_reserve', 'month_energy', 'bill_cost', 'bill_forecast', 'car_plugged_in', 'car_cable',
+const KEYS = [...POWER, 'battery_level', 'battery_reserve', 'month_energy', 'bill_cost', 'bill_forecast', 'grid_status', 'car_plugged_in', 'car_cable',
   'car_location', 'car_battery', 'car_range', 'car_charge_limit', 'car2_plugged_in', 'car2_cable', 'car2_location', 'car2_battery', 'car2_range', 'car2_charge_limit', 'sun', 'weather'];
 const LABELS = {
   house: 'House', house_picture: 'Your Picture', house_picture_night: 'Night Picture',
   ...Object.fromEntries(['Solar', 'Home', 'Battery', 'Grid', 'Car', 'Meter'].flatMap((n) => [[`spot_${n.toLowerCase()}_x`, `${n} Across`], [`spot_${n.toLowerCase()}_y`, `${n} Down`]])),
   spot_car2_x: 'Second Car Across', spot_car2_y: 'Second Car Down', meter_facing: 'Meter Box Faces', meter_size: 'Meter Box Size',
   ...Object.fromEntries(['Solar', 'Home', 'Battery', 'Grid'].map((n) => [`conduit_${n.toLowerCase()}`, `${n} Conduit Bends`])),
-  solar_none: 'No Solar', battery_none: 'No Battery', car_none: 'No Car', charger_none: 'No Charger', solar_power: 'Solar Power', battery_name: 'Battery Product', battery_power: 'Battery Power', battery_level: 'Battery Charge', grid_power: 'Grid Power',
+  solar_none: 'No Solar', battery_none: 'No Battery', car_none: 'No Car', charger_none: 'No Charger', solar_power: 'Solar Power', battery_name: 'Battery Product', battery_power: 'Battery Power', battery_level: 'Battery Charge', grid_power: 'Grid Power', grid_status: 'Grid Status',
   bar_hide: 'Hide Charge Bar', bar_low: 'Low Below', bar_low_color: 'Low Color', bar_middle: 'Middle Below', bar_middle_color: 'Middle Color', bar_high_color: 'High Color',
   bar_reserve: 'Reserve Line', battery_reserve: 'Reserve Sensor',
   bar_charging: 'Charging Animation', bar_discharging: 'Discharging Animation',
@@ -74,6 +74,17 @@ const BATTERIES = [
 // The battery to draw: Powerwall 3 is part of the house drawing, the rest are in PARTS.units, any other name gets the plain one.
 // None: a home without a battery, drawn without one.
 const noBattery = (c) => !!c.battery_none || /^none$/i.test(String(c.battery_name || '').trim());
+// The grid from Grid Status: 'outage' (marked red) or 'off' (amber: off-grid by choice), '' while it is connected or not known.
+// An on/off sensor is off while the grid is down (on, for a problem sensor); an island status reads on_grid, off_grid,
+// off_grid_intentional or off_grid_unintentional.
+const gridDownOf = (c, hass) => {
+  const s = c.grid_status && hass.states[c.grid_status];
+  if (!s) return '';
+  const v = String(s.state).toLowerCase();
+  if (String(c.grid_status).startsWith('binary_sensor.')) return (s.attributes && s.attributes.device_class === 'problem' ? v === 'on' : v === 'off') ? 'outage' : '';
+  if (/(^|_)intentional/.test(v)) return 'off';
+  return /off.grid|island|outage|disconnected|^down$|^off$/.test(v) && !/^island_status_unknown$/.test(v) ? 'outage' : '';
+};
 const unitFor = (name) => (/^(tesla )?powerwall( 3)?$/i.test(name) ? undefined : PARTS.units[name.toLowerCase()] || PARTS.units.battery);
 const HELP = {
   house: 'Optional - The house drawn on the card.',
@@ -97,6 +108,7 @@ const HELP = {
   bar_charging: 'Optional - How the bar moves while the battery charges.',
   bar_discharging: 'Optional - How the bar moves while the battery discharges.',
   grid_power: 'Optional - Leave empty to work it out from Home Power.',
+  grid_status: 'Optional - While the grid is down: crosses out the grid line (red for an outage, amber when off-grid by choice), hides the Grid label and says so in System Status.',
   home_power: 'Optional - Everything the house uses, the car included. Leave empty to work it out from Grid Power.',
   car: 'Optional - The car drawn at the house.',
   car_none: 'Optional - For a home without an electric car: hides the car and its readings, keeps the charger.',
@@ -183,9 +195,12 @@ const view = (hass, config) => {
     else if (key === 'month_energy' && unitOf(s) === 'Wh') out[key] = { state: String(numOf(s) / 1000), attributes: {} };
     else out[key] = s;
   }
-  // no home reading: what the sources put in is what the home uses
-  if (isNaN(numOf(out.home_power)) && !isNaN(numOf(out.grid_power))) {
-    const sum = ['solar_power', 'battery_power', 'grid_power'].reduce((t, k) => t + (numOf(out[k]) || 0), 0);
+  // no home reading: what the sources put in is what the home uses (while the grid is down, without the grid's reading,
+  // which need not be there)
+  const down = gridDownOf(config, hass);
+  if (isNaN(numOf(out.home_power)) && (down || !isNaN(numOf(out.grid_power)))) {
+    const from = ['solar_power', 'battery_power', ...(down ? [] : ['grid_power'])];
+    const sum = from.reduce((t, k) => t + (numOf(out[k]) || 0), 0);
     out.home_power = { state: String(Math.max(0, sum)), attributes: { unit_of_measurement: 'W' } };
   }
   return out;
@@ -316,7 +331,7 @@ class EnergyHouseCard extends HTMLElement {
           group('Battery Animation', 'mdi:battery-charging', [move('bar_charging', {}), move('bar_discharging', { sweep: 'Drain Down' })])]
             .map((f) => ({ ...f, when: (d) => !noBattery(d) })),
         ]),
-        group('Grid', 'mdi:transmission-tower', [power('grid_power')]),
+        group('Grid', 'mdi:transmission-tower', [power('grid_power'), entity('grid_status', { domain: ['binary_sensor', 'sensor'] })]),
         group('Car and Charger', 'mdi:car-electric', [
           { name: 'car_none', selector: { boolean: {} } }, { name: 'charger_none', selector: { boolean: {} } },
           ...[{ name: 'car2_add', selector: { boolean: {} } }, { name: 'charger2_add', selector: { boolean: {} } }].map((f) => ({ ...f, when: two })),
@@ -436,7 +451,7 @@ class EnergyHouseCard extends HTMLElement {
     const battery = String(c.battery_name || '').trim().replace(/^generic$/i, '') || 'Battery';  // Generic reads "Battery" on the card
     const look = { house: houseOf(c, this._hass), carPic: carOf(c, this._hass), unit: unitFor(battery), car: esc(String(c.car_name || 'Car').toUpperCase()), battery: esc(battery), batteryCaps: esc(battery.toUpperCase()), links: links ? `<div class="es-links"${c.bar_hide || noBattery(c) ? ' style="margin-top:auto;padding-top:26px"' : ''}>${links}</div>` : '',
       car2, charger2, carPic2: carOf(c, this._hass, '2'), body2: c.car2 === 'suv' ? 'suv' : 'sedan', car2Name: esc(String(c.car2_name || 'Car 2').toUpperCase()),
-      body: c.car === 'suv' ? 'suv' : 'sedan', noCar: carGone, noCharger: chargerGone, noSolar: !!c.solar_none, noBattery: noBattery(c), bar: !c.bar_hide && !noBattery(c), barColor: barColor(c), barMove: barMove(c), reserve: reserveOf(c, this._hass) };
+      body: c.car === 'suv' ? 'suv' : 'sedan', noCar: carGone, noCharger: chargerGone, noSolar: !!c.solar_none, noBattery: noBattery(c), gridDown: gridDownOf(c, this._hass), bar: !c.bar_hide && !noBattery(c), barColor: barColor(c), barMove: barMove(c), reserve: reserveOf(c, this._hass) };
     const states = view(this._hass, c);
     for (const part of ['scene', 'labels', 'panel']) {
       const html = PARTS.draw[part](states, look);
