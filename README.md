@@ -57,17 +57,15 @@ The card is drawn for desktop widths. When you add it, it looks for Tesla's sens
 
 After updating to a new version, reload the page with Ctrl+F5.
 
-## Setting It Up
-
-Everything can be set in the card's editor, grouped in tabs:
+## Options
 
 | Tab | Settings |
 |---|---|
-| House | Classic, Compound, Modern or Custom (your own day and night pictures, and where each label sits on them) |
-| Solar | Solar power |
-| Battery | Battery product, battery power, battery charge; level bar colours, reserve line and reserve sensor |
-| Battery Animation | How the level bar moves while charging and discharging: Fill Up, Flow, Stripes, Glow, Drain Down or None |
-| Grid/Home | Grid power, home power (either one can be worked out from the other) |
+| House | Classic, Compound, Modern or Custom and the house consumption entity|
+| Solar | Solar production |
+| Battery | Battery product, battery power, battery charge; charge level bar colors, reserve line and reserve sensor |
+| Battery Animation | Animates the charge level bar: Fill Up, Flow, Stripes, Glow, Drain Down or None |
+| Grid | Grid power |
 | Car and Charger | Generic or Custom car (your own picture, its size and position), the car's name, charging power, charger and cable sensors, car location, battery, range and charge limit |
 | Energy and Bill | Energy this month, bill so far, bill forecast |
 | Buttons | Up to two buttons, each with its text and the page it opens |
