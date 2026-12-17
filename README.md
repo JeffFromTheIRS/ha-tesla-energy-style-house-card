@@ -18,12 +18,12 @@ A Home Assistant dashboard card that draws your home with its power flowing live
 
 ## What It Shows
 
-- **The house:** solar, battery, grid, home and car, joined by wires. Pulses run along each wire in the colour of where the power comes from: yellow for solar, green for the battery, grey for the grid.
-- **Three houses to choose from**, Classic, Compound and Modern, or a picture of your own home.
-- **Your battery:** pick from Tesla Powerwall 2 and 3, EcoFlow Ocean Pro, FranklinWH aPower 2, Enphase IQ Battery 5P and 10C, SolarEdge Nexis, Anker Solix X1, Sigenergy SigenStor, or a generic one. Any other name can be typed in.
-- **Your car:** a generic sedan or SUV at the charger, or a picture of your own. It shows when the car is home, plugged in and charging. A home without an electric car or without a charger can hide either one.
-- **The sky:** day, dusk and night follow Home Assistant's sun, and clouds, rain and snow follow your weather. Both can be changed in the Sun and Weather tab.
-- **System Status:** what powers the home right now, each source with its power and what it is doing, and the battery's charge bar with an optional reserve line.
+- **System:** your whole energy system and what's powering your home - solar, battery, and/or grid. The power source is color coded like Tesla's app: yellow for solar, green for battery, grey for grid.
+- **House:**, Classic, Compound, Modern, or a picture of your own home.
+- **Battery:** pick from Tesla Powerwalls 2 and 3, EcoFlow Ocean Pro, FranklinWH aPower 2, Enphase IQ Battery 5P and 10C, SolarEdge Nexis, Anker Solix X1, Sigenergy SigenStor, or a generic one.
+- **Car:** a generic sedan or SUV, or a picture of your own. Use the entity options to show when the car is home, plugged in and/or charging.
+- **Weather:** track time of day and your local weather using Home Assistant's sun and weather entities.
+- **System Status:** what powers the home right now, each source with its power and what it is doing, and the battery's current state of charge with an optional reserve limit line.
 - **Extras:** energy used this month, the bill so far and its forecast, and up to two buttons that open other dashboard pages.
 
 ## Previews
@@ -38,10 +38,11 @@ A Home Assistant dashboard card that draws your home with its power flowing live
 
 ## Customizable
 
-Create your own house by importing your own home picture and adjust the conduits as needed.
+Create your own house by importing your own home picture and adjust the conduits as needed. Add your own car to the garage
 
 <img width="1508" height="609" alt="msedge_qbTCLHjH5x" src="https://github.com/user-attachments/assets/d68b852f-42c2-4e30-a546-3ad483ccc8de" />
-<br> *Example 1: personalized house and vehicle*
+
+*Example 1: personalized house and vehicle*
 
 ## Installing
 
@@ -73,8 +74,8 @@ After updating to a new version, reload the page with Ctrl+F5.
 | Home | Classic, Compound, Modern or Custom and the house consumption entity |
 | Solar | No Solar, solar production |
 | Battery | No Battery, battery product, battery power, battery charge |
-| Charge Bar | Charge level bar colors, reserve line and reserve sensor |
-| Battery Animation | Animates the charge level bar: Fill Up, Flow, Stripes, Glow, Drain Down or None |
+| Charge Bar | State of charge bar colors, reserve limit line and reserve sensor |
+| Battery Animation | Animates the battery level bar: Fill Up, Flow, Stripes, Glow, Drain Down or None |
 | Grid | Grid power |
 | Car and Charger | No Car , No Charger, Generic Sedan, Generic SUV or Custom image, the car's name, charging power, charger and cable sensors, car location, battery, range and charge limit |
 | Energy and Bill | Energy this month, bill so far, bill forecast |
