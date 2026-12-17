@@ -1,8 +1,9 @@
-# Only the README and the card folder are published. Everything else in this
+# Only the README, the license and the card folder are published. Everything else in this
 # folder (screenshots, notes, other projects) stays on this computer.
 /*
 !/.gitignore
 !/README.md
+!/LICENSE
 !/energy-house-card/
 
 # Kept local inside the card folder: personal names and settings, old copies,
