@@ -40,7 +40,7 @@ A Home Assistant dashboard card that draws your home with its power flowing live
 
 Create your own house by importing your own home picture and adjust the conduits as needed. Add your own car to the garage
 
-<img width="1508" height="609" alt="msedge_qbTCLHjH5x" src="https://github.com/user-attachments/assets/d68b852f-42c2-4e30-a546-3ad483ccc8de" />
+<img width="3060" height="1250" alt="image" src="https://github.com/user-attachments/assets/a90130a1-46fb-4ed2-b8a3-a13ebd995308" />
 
 *Example 1: personalized house and vehicle*
 
