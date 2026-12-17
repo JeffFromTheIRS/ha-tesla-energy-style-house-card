@@ -76,7 +76,7 @@ After updating to a new version, reload the page with Ctrl+F5.
 | Battery | No Battery, battery product, battery power, battery charge |
 | Charge Bar | State of charge bar colors, reserve limit line and reserve sensor |
 | Battery Animation | Animates the battery level bar: Fill Up, Flow, Stripes, Glow, Drain Down or None |
-| Grid | Grid power |
+| Grid | Grid power, and Grid Status (an on/off grid sensor or an island status sensor): while the grid is down, an X crosses out the grid line, red for an outage or amber when off-grid by choice |
 | Car and Charger | No Car , No Charger, Generic Sedan, Generic SUV or Custom image, the car's name, charging power, charger and cable sensors, car location, battery, range and charge limit |
 | Energy and Bill | Energy this month, bill so far, bill forecast |
 | Sun and Weather | The sun the sky follows for day, dusk and night (default `sun.sun`), and the weather it follows for clouds, rain and snow (default `weather.forecast_home`, or the first weather entity) |
