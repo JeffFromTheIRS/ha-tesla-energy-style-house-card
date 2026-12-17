@@ -44,6 +44,8 @@ Create your own house by importing your own home picture and adjust the conduits
 
 *Example 1: personalized house and vehicle*
 
+To make your own house and car pictures, follow the [design guide](energy-house-card/docs/custom-pictures.md): the camera angle, framing, where to put the spots and conduits, and tips for the Tesla-app look. Asking an AI tool to make them? Give it the [design brief for AI](energy-house-card/docs/ai-design-brief.md).
+
 ## Installing
 
 ### HACS/Marketplace
