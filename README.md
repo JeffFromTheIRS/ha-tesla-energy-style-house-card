@@ -5,6 +5,12 @@
   Track your system at a glance - solar, battery, usage, and EV charging.
 </p>
 
+<p align="center">
+  <a href="https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/JeffFromTheIRS/ha-tesla-energy-style-house-card"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
+</p>
+
+
 
 A Home Assistant dashboard card that draws your home with its power flowing live along the wires, and a System Status column beside it, in the style of the Tesla app's Energy screen. It works with any solar, battery and grid sensors, not only Tesla's.
 
@@ -25,7 +31,8 @@ A Home Assistant dashboard card that draws your home with its power flowing live
 Create your own house by importing your own home picture and adjust the conduits as needed.
 
 <img width="1508" height="609" alt="msedge_qbTCLHjH5x" src="https://github.com/user-attachments/assets/d68b852f-42c2-4e30-a546-3ad483ccc8de" />
-*Example 1: personalized house and vehicle*
+
+<br> *Example 1: personalized house and vehicle*
 
 ## Installing
 
