@@ -10,7 +10,7 @@
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
 </p>
 
-
+<img width="3060" height="1242" alt="image" src="https://github.com/user-attachments/assets/a38c6794-af06-425e-83a0-4168e82bff7f" />
 
 A Home Assistant dashboard card that draws your home with its power flowing live along the wires, and a System Status column beside it, in the style of the Tesla app's Energy screen. It works with any solar, battery and grid sensors, not only Tesla's.
 
@@ -30,26 +30,17 @@ A Home Assistant dashboard card that draws your home with its power flowing live
 
 <img alt="The Classic, Compound and Modern houses by day and by night" src="energy-house-card/previews/houses.webp" />
 
-<br> *The Classic, Compound and Modern houses, by day and by night*
-
 <img alt="The Generic Sedan and the Generic SUV in the garage" src="energy-house-card/previews/cars.webp" />
-
-<br> *The Generic Sedan and the Generic SUV*
 
 <img alt="The ten batteries the card can draw" src="energy-house-card/previews/batteries.webp" />
 
-<br> *The batteries to choose from*
-
 <img width="300" alt="The card on a narrow screen" src="energy-house-card/previews/narrow.webp" />
-
-<br> *On a narrow screen, the status column moves below the house*
 
 ## Customizable
 
 Create your own house by importing your own home picture and adjust the conduits as needed.
 
 <img width="1508" height="609" alt="msedge_qbTCLHjH5x" src="https://github.com/user-attachments/assets/d68b852f-42c2-4e30-a546-3ad483ccc8de" />
-
 <br> *Example 1: personalized house and vehicle*
 
 ## Installing
@@ -79,13 +70,13 @@ After updating to a new version, reload the page with Ctrl+F5.
 
 | Tab | Settings |
 |---|---|
-| Home | Classic, Compound, Modern or Custom (with bends for the conduits on your own picture) and the house consumption entity |
-| Solar | No Solar (for a home without solar panels), solar production |
-| Battery | No Battery (for a home without a battery), battery product, battery power, battery charge |
+| Home | Classic, Compound, Modern or Custom and the house consumption entity |
+| Solar | No Solar, solar production |
+| Battery | No Battery, battery product, battery power, battery charge |
 | Charge Bar | Charge level bar colors, reserve line and reserve sensor |
 | Battery Animation | Animates the charge level bar: Fill Up, Flow, Stripes, Glow, Drain Down or None |
 | Grid | Grid power |
-| Car and Charger | No Car (the charger stays, in an empty garage), No Charger (the car still shows parked at home), Generic Sedan, Generic SUV or Custom car (your own picture, its size and position), the car's name, charging power, charger and cable sensors, car location, battery, range and charge limit |
+| Car and Charger | No Car , No Charger, Generic Sedan, Generic SUV or Custom image, the car's name, charging power, charger and cable sensors, car location, battery, range and charge limit |
 | Energy and Bill | Energy this month, bill so far, bill forecast |
 | Sun and Weather | The sun the sky follows for day, dusk and night (default `sun.sun`), and the weather it follows for clouds, rain and snow (default `weather.forecast_home`, or the first weather entity) |
 | Buttons | Up to two buttons, each with its text and the page it opens |
