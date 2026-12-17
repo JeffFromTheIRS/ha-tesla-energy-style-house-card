@@ -1,9 +1,14 @@
-# Tesla Energy-style House Card
+<h1 align="center">Tesla Energy-styled House Card</h1>
 
-Import a piece of the Tesla app to your Home Assistant dashboard. Track your consumption at a glance - solar, battery, usage, and EV charging.
+<p align="center">
+  <strong>Import a piece of the Tesla app to your Home Assistant dashboard.</strong><br>
+  Track your system at a glance - solar, battery, usage, and EV charging.
+</p>
+
+
 A Home Assistant dashboard card that draws your home with its power flowing live along the wires, and a System Status column beside it, in the style of the Tesla app's Energy screen. It works with any solar, battery and grid sensors, not only Tesla's.
 
-Not made by, affiliated with or endorsed by Tesla. All pictures on the card are its own.
+*Not made by, affiliated with or endorsed by Tesla.*
 
 ## What It Shows
 
@@ -15,10 +20,19 @@ Not made by, affiliated with or endorsed by Tesla. All pictures on the card are 
 - **System Status:** what powers the home right now, each source with its power and what it is doing, and the battery's level bar with an optional reserve line.
 - **Extras:** energy used this month, the bill so far and its forecast, and up to two buttons that open other dashboard pages.
 
+## Customizable
+
+Create your own house by importing your own home picture and adjust the conduits as needed.
+
+*Example 1: personalized house and vehicle*
+
 ## Installing
 
-The card is not in HACS yet; install it by hand.
+### HACS/Marketplace
 
+Currently not in HACS/marketplace. TBD
+
+### Manual
 1. Copy the five files from [`energy-house-card/dist`](energy-house-card/dist) (`art.js`, `units.js`, `houses.js`, `draw.js` and `card.js`) into `/config/www/energy-house-card/` on your Home Assistant.
 2. In **Settings → Dashboards**, open the menu (top right) and choose **Resources**. Add each of the five files as a **JavaScript module**:
    ```
@@ -79,7 +93,4 @@ car_battery: sensor.my_car_battery_level
 | `sun: sun.sun` | The sun entity the sky follows (default `sun.sun`) |
 | `weather: weather.home` | The weather entity the sky follows (default `weather.forecast_home`, or the first weather entity) |
 
-## Files
-
-- `energy-house-card/dist/`: the five files to install.
-- `energy-house-card/`: the card's code (`card.js`), the houses (`houses.py`, `pack_houses.py`, `custom_house.js`), the battery models and the card's own pictures, and `build_card.py`, which builds `dist/`. The build also needs drawing code that is not in this repository, so use the files in `dist/`.
+*Generated with Claude Opus 5.5 and Fable 5.2*
