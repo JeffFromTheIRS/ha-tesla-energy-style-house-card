@@ -10,7 +10,7 @@
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
 </p>
 
-<img width="3060" height="1242" alt="image" src="https://github.com/user-attachments/assets/a38c6794-af06-425e-83a0-4168e82bff7f" />
+<img width="3060" height="1242" alt="The card on a desktop, by day" src="energy-house-card/previews/desktop-day.webp" />
 
 A Home Assistant dashboard card that draws your home with its power flowing live along the wires, and a System Status column beside it, in the style of the Tesla app's Energy screen. It works with any solar, battery and grid sensors, not only Tesla's.
 
