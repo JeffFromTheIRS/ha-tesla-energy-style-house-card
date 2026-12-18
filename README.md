@@ -73,7 +73,7 @@ After updating to a new version, reload the page with Ctrl+F5.
 
 | Tab | Settings |
 |---|---|
-| Home | Classic, Compound, Modern or Custom and the house consumption entity |
+| Home | Classic, Compound, Modern or Custom and the house consumption entity. Garage Door Style: Roller, Glass, Raised Panel, Flush, Carriage or a picture of your own door. On Custom, the Garage Door's corners: while the car is home, the card opens the door and parks the car inside |
 | Solar | No Solar, solar production |
 | Battery | No Battery, battery product, battery power, battery charge |
 | Charge Bar | State of charge bar colors, reserve limit line and reserve sensor |

@@ -56,7 +56,11 @@ The card draws these itself, so keep them out of your picture, or they'll show t
 
 Your solar panels stay in the picture: the card doesn't draw panels on a Custom house.
 
-**The garage door:** a Custom picture doesn't change while the card runs, so the garage looks however you drew it. When the car is home, the card draws your car picture on top of your house at the car spot. When the car is away, it leaves that spot empty. So park the car on the driveway in front of the garage, and draw the door the way you want it to look all the time (closed is usually best).
+**The garage door:** draw it closed, with straight sides and a flat top. Then give the card its four corners under **Garage Door** (section 4). While the car is home, the card opens the door, darkens the garage behind it and parks the car inside, tail out, as on the built-in houses. While the car is away, your picture shows as drawn, with the door closed. A door on the front wall or on the side wall both work. If the card's wall charger hangs inside the garage (its spot inside the door), it shows only while the door is open. Put it high, on the side of the door where its bottom edge sits higher in the picture, as on the built-in houses: the parked car covers the other side, and up high its cable clears the floor.
+
+**Garage Door Style** (in the Home settings) can draw the shut door over the one in your picture: Roller, Glass, Raised Panel, Flush or Carriage, or **Custom** for a picture of your own door. **Default** leaves your picture's door as you drew it. The style needs **Garage Door** set, and it fills exactly the four corners you give, so measure the opening itself, not its trim. For **Custom**, use a picture of the door seen straight on (not at an angle), shut, and cut right at its edges: the card stretches it onto the door's corners and darkens it at night. With **No Car**, a garage with the charger inside stays open, so no style shows on it.
+
+Without **Garage Door**, the card lays your car picture over the house at the car spot while the car is home, so put that spot on the driveway in front of the garage.
 
 ## 4. Placing the spots
 
@@ -74,7 +78,8 @@ To read a spot, open the picture in any image editor and hover over the point. N
 | **Home** | Where the house's own line goes into the wall, level with the meter | Starts the home conduit |
 | **Battery** | Where the battery's wire leaves it: on its side toward the meter, about meter height | Starts the battery conduit. With **Battery on Your Picture**, the card stands its battery here. Set **Battery Faces**. |
 | **Grid** | Where the grid comes in: out on the ground towards the street or the pole | Starts the grid conduit |
-| **Car** (and **Second Car**) | The middle of the parking space, on the driveway | Centres your car picture here |
+| **Car** (and **Second Car**) | The middle of the parking space, on the driveway | Centres your car picture here (not used with **Garage Door**) |
+| **Garage Door** (and **Second Garage Door**) | The door's four corners as `across,down` pairs, in any order, for example `21,65 32,71 32,49 21,42` | Opens the door and parks the car inside while it is home. The car's label line points at the door unless you set it |
 | **Charger** (and **Second Charger**) | The middle of the charger, on its wall (under **Car and Charger → Charger**) | Draws its wall charger here. Set **Charger Faces**. **Plug Horizontal** and **Plug Vertical** say where the plug lands while the car is plugged in. |
 
 ## 5. Running the conduits
@@ -143,14 +148,14 @@ Labels in the same row need room: keep their lines about 15% of the picture apar
 *The card's own cars, made to the same angle as its houses.*
 
 - **Same camera as the house:** turned 40°, looking down 15–20°, with a long lens. A car shot from another angle looks pasted on.
-- **On Classic, Compound and Modern** the car parks nose-first in the garage, so it is seen **from behind**: the tail points to the lower left and the right side runs back up to the right. The card puts your picture's lower-left corner at the garage door and cuts it to the door opening, so only the back half shows.
-- **On a Custom house**, match how the car stands on your picture: nose in or nose out (turn the car round). The card centres the picture on the car spot.
+- **In a garage** (on Classic, Compound and Modern, or on a Custom house with **Garage Door** set) the car parks nose-first, so it is seen **from behind**: the tail points to the lower left and the right side runs back up to the right. The card puts your picture's lower-left corner at the garage door and cuts it to the door opening, so only the back half shows.
+- **On a Custom house without Garage Door**, match how the car stands on your picture: nose in or nose out (turn the car round). The card centres the picture on the car spot.
 - **Crop tight** to the car, with no empty margins: the card sizes the picture by its edges. A long, low picture of about 2:1 to 2.3:1 works well.
 - **Transparent background**, with no ground and no shadow around it. A soft dark patch right under the tyres is fine.
 - **Matte, without reflections** of trees or sky. They give away a photo and don't match the card.
 - Fine-tune with **Size**, **Move Across** and **Move Down** under **Car and Charger → Car**.
 
-The Generic Sedan and Generic SUV are drawn only inside the built-in houses' garages, so with a Custom house, use a car picture of your own.
+The Generic Sedan and Generic SUV are drawn only inside a garage: on the built-in houses, or on a Custom house with **Garage Door** set (there, the car's **Size** sizes them too). On a Custom house without it, use a car picture of your own.
 
 ## 8. Tips for the Tesla-app look
 
@@ -187,6 +192,7 @@ The look to aim for is a softly lit scale model on a dark background, not a phot
 - [ ] 2:1, at least 1600 × 800, house 60–75% of the width, ground to the bottom edge
 - [ ] Outer 3% plain, everything sharp, transparent background (or plain dark)
 - [ ] No meter box, conduits, charger, battery, car or text in the picture (when the card draws them)
+- [ ] Garage door drawn closed with a flat top, and its four corners set in **Garage Door**
 - [ ] No house numbers, licence plates or people
 - [ ] Night picture (if any) lines up exactly with the day picture
 - [ ] Spots set, Meter Box Faces set, conduits run along walls and ground, grid's first run at least 10% long

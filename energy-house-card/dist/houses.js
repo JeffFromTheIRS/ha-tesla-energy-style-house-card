@@ -1,4 +1,4 @@
-// Energy House card 0.38.2: the houses
+// Energy House card 0.40.2: the houses
 const N = (s) => s.replace(/\[([^|\]]*)\|([^|\]]*)\|?([^\]]*)\]/g, (_, p, f, x) => `<polygon points="${p}" fill="${f}" ${x ? x + '/' : '/'}>`)
   .replace(/\{([^|}]*)\|([^|}]*)\|([^}]*)\}/g, (_, d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" />`);
 const grad = (id, x, a, b) => `<linearGradient id="eh-${id}" ${x}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -134,8 +134,109 @@ view: 'translate(319.3 130.8) scale(0.74)',
 gridX: '<g style="fill:var(--gxt)" opacity=".5" filter="url(#eh-soft2)"><polygon points="64.6,425.3 57.8,437.0 62.8,437.1 69.6,425.5"/><polygon points="85.1,431.0 43.2,430.0 42.4,431.4 84.3,432.4"/></g><g style="fill:var(--gxs)"><polygon points="57.9,439.9 62.9,440.0 62.8,437.1 57.8,437.0"/><polygon points="62.9,440.0 69.7,428.4 69.6,425.5 62.8,437.1"/><polygon points="42.4,434.3 84.4,435.3 84.3,432.4 42.4,431.4"/><polygon points="84.4,435.3 85.2,433.9 85.1,431.0 84.3,432.4"/></g><g style="fill:var(--gxt)"><polygon points="64.6,425.3 57.8,437.0 62.8,437.1 69.6,425.5"/><polygon points="85.1,431.0 43.2,430.0 42.4,431.4 84.3,432.4"/></g>',
 pipesX: '[165.5,374.3 184.3,380.7 183.6,332.5 164.7,326.3|#000000|opacity=".55" filter="url(#eh-soft3)"]<path class="pipe" d="M169.9 369.1 L170.5 410.8 L91.6 428.0"/><path class="pipe" d="M38.3 439.7 L-102.2 470.4"/><path class="pipe" d="M164.0 333.4 L124.3 320.3 L61.1 333.4"/><path class="pipe" d="M167.7 230.6 L169.1 322.9"/>',
 at: {"ev": [539.0, 427.9, 69], "home": [343.4, 380.5, 63], "solar": [773.9, 305.9, 192], "grid": [243.6, 486.9, 576.0], "batt": [476.7, 459.3, 576.0]} })};
+// Garage Door Style (0.44): the shut garage door in a style of the card's own, or the user's own picture of it, drawn from
+// the door's four corners on the screen. q: the foot of the left jamb, the foot of the right one, the top of the right
+// jamb, the top of the left one; w, h: the door's width and height in metres, which size its parts; id: a name for its own
+// clips; pic: Custom's picture (the door seen straight on, cut to its edges), stretched over the door.
+const DOOR_STYLES = ['roller', 'glass', 'panel', 'flush', 'carriage', 'custom'];
+// each drawn house's own door, which it keeps when that style (or Default) is chosen
+const DOOR_OWN = { classic: 'roller', compound: 'roller', modern: 'glass' };
+// The drawn houses are coloured as at night and lit up to this many times as bright by full day (draw.js's eh-b10), so
+// a door picture on them is dimmed by as much (it shows as it is by day, darker at night), and the drawn doors on a
+// Custom house, which has no such light, are lit as much by day
+const DOOR_DAY = 1.844;
+// pic: the picture, gain: how bright to draw it (1: as it is)
+const doorStyle = (style, q, w, h, id, pic, gain = 1) => {
+  const [a, b, c, d] = q, f1 = (v) => v.toFixed(1);
+  const P = (u, v) => {
+    const lo = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], hi = [d[0] + (c[0] - d[0]) * u, d[1] + (c[1] - d[1]) * u];
+    return [lo[0] + (hi[0] - lo[0]) * v, lo[1] + (hi[1] - lo[1]) * v];
+  };
+  const pts = (r) => r.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+  const quad = (u0, u1, v0, v1, fill, more = '') => `<polygon points="${pts([P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)])}" fill="${fill}"${more}/>`;
+  const line = (u0, v0, u1, v1, col, sw) => `<path d="M${P(u0, v0).map(f1).join(' ')} L${P(u1, v1).map(f1).join(' ')}" fill="none" stroke="${col}" stroke-width="${sw}"/>`;
+  const mu = (m) => m / w, mv = (m) => m / h, count = (m, least) => Math.max(least, Math.round(w / m));
+  // parts set in metres shrink on a door much smaller than a real one (as on a Custom house drawn small), so they stay
+  // inside it and in order; on a door of a usual size they are as given
+  const lo = Math.min(w, h);
+  let s = '';
+  if (style === 'roller') {          // the Classic's: fine slats under a plain header
+    const r = q.map((p) => p.map((v) => +v.toFixed(1))), head = Math.min(0.17, h / 8), step = (h - head) / 18, seam = Math.min(0.04, 0.45 * step);
+    return door(...r, 17, (step - seam) / h, step / h, seam / h, (h - head) / h);
+  }
+  if (style === 'glass') {           // the Modern's: frosted glass in a black frame
+    const f = Math.min(0.1, 0.06 * lo), gap = Math.min(0.06, 0.04 * lo), cols = count(1.25, 2), rows = 4, cw = (1 - 2 * mu(f)) / cols, rh = (1 - 2 * mv(f)) / rows;
+    s += quad(0, 1, 0, 1, '#101113');
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      s += quad(mu(f) + i * cw + mu(gap / 2), mu(f) + (i + 1) * cw - mu(gap / 2), mv(f) + j * rh + mv(gap / 2), mv(f) + (j + 1) * rh - mv(gap / 2), j < rows - 1 ? '#3a3c42' : '#45474d');
+    }
+  } else if (style === 'panel') {    // raised panels: four sections of short panels
+    const rows = 4, cols = count(0.67, 2);
+    s += quad(0, 1, 0, 1, '#2d2e33');
+    for (let j = 0; j < rows; j++) {
+      const v0 = j / rows, v1 = (j + 1) / rows;
+      const lip = Math.min(0.03, 0.05 * h), inU = Math.min(0.07, 0.25 * w / cols), inV = Math.min(0.12, 0.3 * h / rows);
+      if (j) s += line(0, v0, 1, v0, '#17181a', 1) + line(0, v0 - mv(lip), 1, v0 - mv(lip), '#3c3d42', 0.6);
+      for (let i = 0; i < cols; i++) {
+        const u0 = i / cols + mu(inU), u1 = (i + 1) / cols - mu(inU), t0 = v0 + mv(inV), t1 = v1 - mv(inV);
+        s += quad(u0, u1, t0, t1, '#35363b') + line(u0, t1, u1, t1, '#1d1e21', 0.7) + line(u0, t0, u0, t1, '#1d1e21', 0.6) + line(u0, t0, u1, t0, '#47484d', 0.6);
+      }
+    }
+  } else if (style === 'flush') {    // flush: smooth sections with fine grooves between them
+    s += quad(0, 1, 0, 1, '#303136');
+    const lip = Math.min(0.025, 0.05 * h);
+    for (const v of [0.25, 0.5, 0.75]) s += line(0, v, 1, v, '#18191c', 1.1) + line(0, v - mv(lip), 1, v - mv(lip), '#3d3e43', 0.5);
+  } else if (style === 'carriage') { // carriage house: boards, two leaves, a row of windows, two handles
+    const leaf = count(1.34, 1), boards = 2 * count(0.67, 1);
+    s += quad(0, 1, 0, 1, '#2e2f34');
+    for (let i = 1; i < boards; i++) if (2 * i !== boards) s += line(i / boards, 0, i / boards, 1, '#24252a', 0.6);
+    s += line(0.5, 0, 0.5, 1, '#141517', 1.3) + line(0, 0.64, 1, 0.64, '#3a3b40', 0.8);
+    const pane = w / (2 * leaf), edge = Math.min(0.09, 0.2 * pane), sash = Math.min(0.04, 0.1 * pane), hand = Math.min(0.16, 0.15 * w), grip = Math.min(0.015, 0.02 * w);
+    for (let i = 0; i < 2 * leaf; i++) {
+      const u0 = i / (2 * leaf) + mu(edge), u1 = (i + 1) / (2 * leaf) - mu(edge);
+      s += quad(u0, u1, 0.71, 0.89, '#3b3d43') + quad(u0 + mu(sash), u1 - mu(sash), 0.73, 0.87, '#1c1e22');
+    }
+    for (const u of [0.5 - mu(hand), 0.5 + mu(hand)]) s += quad(u - mu(grip), u + mu(grip), 0.38, 0.52, '#111214');
+  } else if (style === 'custom' && pic && pic.w > 0) {
+    // the picture on the door, its corners on the door's: in two halves, each with three of them exactly (one stretch
+    // cannot fit a door that is not quite a parallelogram), the top-left half over all the door and the other over its
+    // own half, so no seam shows between them; over the door's own dark, cut to the door
+    const sub = (p, r) => [p[0] - r[0], p[1] - r[1]];
+    const img = (u, v, o, clip) => `<g clip-path="url(#${clip})"><image href="${pic.url}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform="matrix(${[...u, ...v].map((x) => x.toFixed(4)).join(' ')} ${o.map((x) => x.toFixed(2)).join(' ')})"/></g>`;
+    s += `<clipPath id="${id}p"><polygon points="${pts(q)}"/></clipPath><clipPath id="${id}q"><polygon points="${pts([a, b, c])}"/></clipPath>` + quad(0, 1, 0, 1, '#2b2c30')
+      + (gain !== 1 ? `<g style="filter:brightness(${gain.toFixed(2)})">` : '<g>')
+      + img(sub(c, d), sub(a, d), d, id + 'p') + img(sub(b, a), sub(b, c), [a[0] - b[0] + c[0], a[1] - b[1] + c[1]], id + 'q') + '</g>';
+  }
+  return s;
+};
+// The door's width and height in metres from its corners: on a wall facing left (the drawn houses' doors) or right, at k
+// times the drawn houses' size (49 pixels a metre, turned 40 degrees, from 15 degrees up)
+const doorSize = (q, k, right) => {
+  const len = (p, r) => Math.hypot(r[0] - p[0], r[1] - p[1]);
+  return [len(q[0], q[1]) / ((right ? 38.41 : 32.97) * k), (len(q[0], q[3]) + len(q[1], q[2])) / 2 / (47.33 * k)];
+};
+// A drawn house with its door (and Compound's second door) in the chosen style, kept for the next time; the house itself
+// when it is its own style, Default or none, and for Custom without its picture loaded. The door's corners are its own
+// first outline.
+const RESTYLED = new WeakMap();
+const restyle = (hs, key, style, pic) => {
+  if (!hs || !DOOR_STYLES.includes(style) || style === DOOR_OWN[key] || (style === 'custom' && !(pic && pic.w > 0))) return hs;
+  const tag = style === 'custom' ? 'custom ' + pic.url : style, seen = RESTYLED.get(hs) || new Map();
+  RESTYLED.set(hs, seen);
+  if (!seen.has(tag)) {
+    const one = (s, n) => {
+      const m = /points="([^"]*)"/.exec(s || ''), q = m ? m[1].trim().split(' ').map((p) => p.split(',').map(Number)) : [];
+      return q.length === 4 && q.every((p) => p.length === 2 && p.every(isFinite)) ? doorStyle(style, q, ...doorSize(q, 1, false), 'eh-gs' + n, pic, 1 / DOOR_DAY) || s : s;
+    };
+    const closed = one(hs.closed, ''), closed2 = hs.closed2 ? one(hs.closed2, '2') : '';
+    seen.set(tag, { ...hs, closed, ...(hs.closed2 ? { closed2, front: hs.front.replace(hs.closed2, () => closed2) } : {}) });
+  }
+  return seen.get(tag);
+};
+(window.__energyHouse = window.__energyHouse || {}).doors = { restyle };
 // The Custom house: the user's own picture, with conduits on it between the parts (none to the car). It answers the drawing's
-// questions like the other houses do. c: the card's settings, pics: the loaded pictures { day, night }, dark: 0 by day to 1 at night.
+// questions like the other houses do. c: the card's settings, pics: the loaded pictures { day, night, and door: the Custom
+// garage door's }, dark: 0 by day to 1 at night.
 // Where each charger's plug lands when the car is plugged in: out from the charger on the side it faces, and down from it
 // (percent of the picture), so it turns round with the charger; the car's spot is apart from it
 const PLUG = { charger: [8, 12], charger2: [8, 16] };
@@ -188,6 +289,92 @@ const custom = (c, pics, dark) => {
   };
   // the conduits look like the drawn houses': one plain line each, as wide as theirs, no shadow under it and no dots on the parts
   const pipe = (k, off) => `<path class="pipe" d="${route(k, true, off)}"/>`;
+  // Garage Door (garage_door, and garage_door_2 for the second car): the door's four corners on the picture, across,down
+  // pairs in percent, in any order. While its car is home the card opens it as the drawn houses open theirs: the dark bay
+  // behind it, and the car parked in it tail out (the generic car, or the car's own picture), cut to the opening and the
+  // ground under it, its shade in front; while the car is away the picture shows the door as drawn. A door whose bottom
+  // edge climbs to the left is on a wall facing left, like the drawn houses' doors; one climbing to the right is on a wall
+  // facing right, and is drawn mirrored. Sizes are the drawn houses' (the Classic's door), at the Custom house's size.
+  const doorNums = (n) => {
+    const v = (String(c[n ? 'garage_door_2' : 'garage_door'] || '').match(/-?[0-9]+(?:[.][0-9]+)?/g) || []).slice(0, 8).map((s) => Math.max(0, Math.min(100, Number(s))));
+    return v.length < 8 ? null : v;
+  };
+  // its corners in percent: the two furthest left are the left jamb, the lower of each jamb its foot (so the corners read
+  // the same in any order, however wide the door or steep the picture); none unless it is at least 1 percent wide and high
+  // (card.js the same)
+  const doorQuad = (n) => {
+    const v = doorNums(n);
+    if (!v) return null;
+    const s = [0, 2, 4, 6].map((i) => [v[i], v[i + 1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const [tl, bl] = s.slice(0, 2).sort((a, b) => a[1] - b[1]), [tr, br] = s.slice(2).sort((a, b) => a[1] - b[1]);
+    return br[0] - bl[0] < 1 || Math.min(bl[1] - tl[1], br[1] - tr[1]) < 1 ? null : { bl, br, tl, tr, v };
+  };
+  // the door's middle (percent of the picture): where the car's label points unless told otherwise (card.js the same)
+  const doorMid = (n) => { const q = doorQuad(n); return q && [0, 1].map((i) => Math.round((q.v[i] + q.v[i + 2] + q.v[i + 4] + q.v[i + 6]) / 4)); };
+  const doorOf = (n) => {
+    const q = doorQuad(n), px = ([u, v]) => [x + w * u / 100, y + h * v / 100];
+    return q && { bl: px(q.bl), br: px(q.br), tl: px(q.tl), tr: px(q.tr), mirror: q.br[1] < q.bl[1] };
+  };
+  // whether point p is inside polygon q
+  const inside = (p, q) => q.reduce((o, a, i) => {
+    const b = q[(i + 1) % q.length];
+    return (a[1] > p[1]) !== (b[1] > p[1]) && p[0] < a[0] + (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) ? !o : o;
+  }, false);
+  // the open garage: withCar, its car parked in it; without (No Car), empty, for the charger in it. inner: the charger
+  // hung in it, drawn over the bay and under the car
+  const garage = (n, withCar, pic, body, inner = '') => {
+    const d = doorOf(n);
+    if (!d) return '';
+    const cx = (d.bl[0] + d.br[0]) / 2, mx = (p) => [2 * cx - p[0], p[1]];
+    const [bl, br, tl, tr] = d.mirror ? [mx(d.br), mx(d.bl), mx(d.tr), mx(d.tl)] : [d.bl, d.br, d.tl, d.tr];
+    const k = SIZE, add = (p, v, t = 1) => [p[0] + v[0] * t, p[1] + v[1] * t], P = (q) => q.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+    // a metre into the house as the drawn houses see it (turned 40 degrees, from 15 degrees up): through a wall facing left,
+    // or (mirrored) through one facing right; and up the jambs
+    const deep = d.mirror ? [0.6428 * 49 * k, -0.1983 * 49 * k] : [0.766 * 49 * k, -0.1664 * 49 * k], far = (p) => add(p, deep, 7.4), upL = [(tl[0] - bl[0]) * 1.6, (tl[1] - bl[1]) * 1.6], upR = [(tr[0] - br[0]) * 1.6, (tr[1] - br[1]) * 1.6];
+    const id = `eh-gd${n}`, door = P([bl, br, tr, tl]), g0 = add(bl, [tl[0] - bl[0], tl[1] - bl[1]], 0.4), g1 = add(g0, deep, 3.2);
+    const inside = `<clipPath id="${id}"><polygon points="${door}"/></clipPath><polygon points="${door}" fill="#0b0c0d"/><g clip-path="url(#${id})">`
+      + `<polygon points="${P([bl, br, far(br), far(bl)])}" fill="#1c1d20"/>`
+      + `<linearGradient id="${id}w" gradientUnits="userSpaceOnUse" x1="${f1(g0[0])}" y1="${f1(g0[1])}" x2="${f1(g1[0])}" y2="${f1(g1[1])}"><stop offset="0" stop-color="#2b2c31"/><stop offset="1" stop-color="#131417"/></linearGradient>`
+      + `<polygon points="${P([bl, far(bl), add(far(bl), upL), add(bl, upL)])}" fill="url(#${id}w)"/>`
+      + `<polygon points="${P([far(bl), far(br), add(far(br), upR), add(far(bl), upL)])}" fill="#101113"/></g>`;
+    // the bay and its frame darken at night as the picture does (the car as the car picture does); the frame is under the car
+    const dim = (s) => `<g style="filter:brightness(${(1 - 0.55 * dark).toFixed(2)})">${s}</g>`;
+    const frame = dim(`<polygon points="${door}" fill="none" stroke="#4a4c52" stroke-width="1.4" stroke-linejoin="round"/>`);
+    const wrap = (s) => `<g${d.mirror ? ` transform="translate(${f1(2 * cx)} 0) scale(-1 1)"` : ''}>${s}</g>`;
+    if (!withCar) return wrap(dim(inside) + frame) + inner;
+    // the car, placed from the door's bottom middle as on the Classic (its door's at 323.7,464.1), at the car's Size (the
+    // generic car standing in for the car's own picture at its normal size). The generic car keeps its tail where the
+    // Classic's is and its far rear tyre on the floor (414,488 on the Classic at its normal size; the floor falls 0.348 a
+    // pixel to the right there). The car's tail follows this door's sill: sheared to it about the door's foot. Its picture
+    // is cut off just behind the Classic's far jamb, so where that cut would show in this door it moves along the floor to
+    // keep the cut just behind the far jamb, all the way up the car (worked out where the moved car stands: a few rounds,
+    // each moving it by what the last one left). An own picture is then moved by its Move Across, straight across the way
+    // it says.
+    const pct = (v, normal) => (blank(v) ? normal : Number(v)), size = Math.max(10, Math.min(400, pct(c[`car${n}_picture_size`], 100))) / 100;
+    const s = !pic && c[`car${n}`] === 'custom' ? 1 : size;
+    const slope = (br[1] - bl[1]) / (br[0] - bl[0]), bm0 = [(bl[0] + br[0]) / 2, (bl[1] + br[1]) / 2];
+    const G = body === 'suv' ? ['@@ART7@@', 271, 143, 178] : ['@@ART6@@', 272, 142, 152], ur = G[1] + G[2] * s;
+    const sk = Math.max(-0.25, Math.min(0.25, slope - 0.348));
+    // where the picture's cut stands before moving: across, and down at the far rear tyre; and the far side of the cut at
+    // height y (the jamb, and straight down below its foot)
+    const xr = bm0[0] + (ur - 323.7) * k, yr = bm0[1] + (23.9 + (ur - 414) * 0.348 + sk * (ur - 323.7)) * k, tall = G[3] * k * s;
+    const jamb = (y) => (y >= br[1] ? br[0] : br[0] + (tr[0] - br[0]) * (br[1] - Math.max(y, tr[1])) / (br[1] - tr[1]));
+    let slide = 0;
+    for (let i = 0; i < 6 && !pic; i++) { const y = yr + slide * slope; slide = Math.max(0, 5.2 * k * s + Math.max(jamb(y - tall), jamb(y)) - xr); }
+    const bm = [bm0[0] + slide, bm0[1] + slide * slope], onDoor = (u, v) => [bm[0] + (u - 323.7) * k, bm[1] + (v - 464.1) * k];
+    const g = onDoor(G[1], 488 + (ur - 414) * 0.348 - G[3] * s), own = onDoor(271.5, 486.4);
+    const across = pic ? pct(c[`car${n}_picture_x`], 0) : 0, mv = d.mirror ? -across : across;
+    const car = (mv ? `<g transform="translate(${f1(mv)} 0)">` : '<g>') + (Math.abs(sk) < 0.005 ? '<g>' : `<g transform="matrix(1 ${sk.toFixed(4)} 0 1 0 ${f1(-sk * bm[0])})">`)
+      + (pic ? pic(own[0] - across, own[1], false, k)
+        : `<image href="${G[0]}" x="${f1(g[0])}" y="${f1(g[1])}" width="${f1(G[2] * k * s)}" height="${f1(G[3] * k * s)}" preserveAspectRatio="none" style="filter:brightness(${(1 - 0.45 * dark).toFixed(2)})"/>`) + '</g></g>';
+    // its shade on the ground in front, under the car's part of the sill, thrown out from a wall facing left (or right)
+    const sill = (u) => { const t = Math.max(0, Math.min(1, (u - bl[0]) / (br[0] - bl[0]))); return add(bl, [br[0] - bl[0], br[1] - bl[1]], t); };
+    const left = pic ? own[0] + mv : g[0], sa = sill(left + 16.9 * k * s), sb = sill(left + 137.8 * k * s);
+    const out = d.mirror ? [-53.9 * k, 18.1 * k] : [-64.2 * k, 15.2 * k];
+    const shade = `<polygon points="${P([add(sb, out), sb, sa, add(sa, out)])}" fill="#000000" opacity=".55" filter="url(#eh-soft2)"/>`;
+    return wrap(dim(inside + shade) + frame) + inner
+      + wrap(`<clipPath id="${id}c"><polygon points="${P([tl, tr, br, [br[0], br[1] + 400], [bl[0], bl[1] + 400], bl])}"/></clipPath><g clip-path="url(#${id}c)">${car}</g>`);
+  };
   // The card's wall charger on the picture, if asked for: centred on its spot, facing either wall (the left one turns it
   // round). It needs no conduit: when the car is plugged in, its cable hangs from it and the charge runs along it.
   // n: '' for the first car and its charger, '2' for the second.
@@ -203,19 +390,42 @@ const custom = (c, pics, dark) => {
       const a = wcPt(252.8, 366.2), b = plug, low = Math.max(a[1], b[1]) + 26 * wcK;
       return `M${f1(a[0])} ${f1(a[1])} C${f1(a[0])} ${f1(low + 12 * wcK)} ${f1(b[0])} ${f1(low + 12 * wcK)} ${f1(b[0])} ${f1(b[1])}`;
     })();
-    const charger = (plugged, led) => !wcOn ? '' : (plugged
+    const cable = (plugged) => (plugged
       ? `<path d="${cableD}" fill="none" stroke="#000000" stroke-opacity=".6" stroke-width="${f1(6.1 * wcK)}" stroke-linecap="round" transform="translate(0.8 1.6)" filter="url(#eh-soft3)"/>`
         + `<path d="${cableD}" fill="none" stroke="#3f4146" stroke-width="${f1(3.6 * wcK)}" stroke-linecap="round"/>`
         + `<path d="M${f1(plug[0])} ${f1(plug[1] + 9 * wcK)} L${f1(plug[0])} ${f1(plug[1])}" fill="none" stroke="#0d0e10" stroke-width="${f1(5.4 * wcK)}" stroke-linecap="round"/>`
       : `<g transform="${wcG}"><path d="${WC_STOW}" fill="none" stroke="#000000" stroke-opacity=".55" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(2.5 1.5)" filter="url(#eh-soft3)"/>`
-        + `<path d="${WC_STOW}" fill="none" stroke="#3f4146" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g>`)
-      + `<g transform="${wcG}"><image filter="url(#eh-wcsh)" href="@@ART5@@" x="244" y="330" width="20" height="39" preserveAspectRatio="none"/>`
+        + `<path d="${WC_STOW}" fill="none" stroke="#3f4146" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g>`);
+    const unit = (led) => `<g transform="${wcG}"><image filter="url(#eh-wcsh)" href="@@ART5@@" x="244" y="330" width="20" height="39" preserveAspectRatio="none"/>`
       + `<path d="M256.2 363.1 L256.1 355.3" fill="none" stroke="${led}" stroke-width="1.5" stroke-linecap="round"/></g>`;
+    const charger = (plugged, led) => !wcOn ? '' : cable(plugged) + unit(led);
+    const flowed = (flow) => flow.replace(/style="--o:/g, `style="stroke-width:${f1(3.6 * wcK)}px;--o:`);
     // the car has no conduit: with the charger on the picture it charges through the charger's cable, without it the
-    // charging shows in its label and the status column only
+    // charging shows in its label and the status column only. With a garage door it parks in the garage (bay: drawn under
+    // the conduits, the meter and the charger, as the drawn houses' garages are), otherwise its own picture stands at its
+    // spot. A charger whose spot is inside the door's opening hangs in the garage: it shows only while the door is open,
+    // that is while the car is home, or with No Car (wcOnly) the garage stands open and empty, as on the drawn houses.
+    // Such a charger is drawn with the garage, as the drawn houses draw theirs: over the bay and under the car, the charger
+    // and its stowed cable cut to the opening, the plugged cable and its charge running to the car.
+    const d = doorOf(n), inGarage = !!d, wcIn = inGarage && wcOn && inside(spotW, [d.bl, d.br, d.tr, d.tl]);
+    const open = (here, wcOnly) => inGarage && (here || (!!wcOnly && wcIn));
+    // while it is shut, a Garage Door Style other than Default draws the door on the picture's, darkened at night as the
+    // picture is (the picture's own door shows for Default); the card's own doors lit by day as on the drawn houses. The
+    // second door only while the second car or charger is on, as the editor shows its corners only then
+    const shut = () => {
+      if (!inGarage || !DOOR_STYLES.includes(c.garage_door_style) || (n && !c.car2_add && !c.charger2_add)) return '';
+      const q = [d.bl, d.br, d.tr, d.tl], s = doorStyle(c.garage_door_style, q, ...doorSize(q, SIZE, d.mirror), `eh-gs${n}`, pics.door);
+      return s && `<g style="filter:brightness(${((c.garage_door_style === 'custom' ? 1 : DOOR_DAY) * (1 - 0.55 * dark)).toFixed(2)})">${s}</g>`;
+    };
+    const cut = (s) => `<clipPath id="eh-gd${n}o"><polygon points="${[d.bl, d.br, d.tr, d.tl].map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ')}"/></clipPath><g clip-path="url(#eh-gd${n}o)">${s}</g>`;
+    const inner = (plugged, flow, led) => (plugged ? cable(true) + flowed(flow) + cut(unit(led)) : cut(cable(false) + unit(led)));
     return { carD: wcOn ? cableD : 'M0 0',
-      car: (here, plugged, flow, led, pic) => charger(here && plugged, led)
-        + (here && plugged && wcOn ? flow.replace(/style="--o:/g, `style="stroke-width:${f1(3.6 * wcK)}px;--o:`) : '') + (here && pic ? pic(...spotC, true) : '') };
+      // a shut door and an open garage apart: every shut door is drawn before any open garage, so a door the two cars
+      // share (or one that overlaps the other) shows open while either car is in
+      shut: (here, pic, body, wcOnly) => (open(here, wcOnly) ? '' : shut()),
+      bay: (here, pic, body, wcOnly, plugged, flow, led) => (open(here, wcOnly) ? garage(n, here, pic, body, wcIn ? inner(here && plugged, flow, led) : '') : ''),
+      car: (here, plugged, flow, led, pic, body) => (wcIn ? '' : charger(here && plugged, led) + (here && plugged && wcOn ? flowed(flow) : ''))
+        + (here && pic && !inGarage ? pic(...spotC, true) : '') };
   };
   const thin = `<style>.pipe { stroke-width: ${f1(5 * SIZE)}; } .flow path { stroke-width: ${f1(5 * SIZE)}px; }</style>`;
   // the labels' lines, each from its own point up (or down) to its text, and the side of the line the text sits on (1 = left)
@@ -223,7 +433,7 @@ const custom = (c, pics, dark) => {
   const shown = ['home', 'grid', ...(has.solar ? ['solar'] : []), ...(has.battery ? ['batt'] : []), ...(c.car_plugged_in || c.car_location ? ['ev'] : []),
     ...(c.car2_add && (c.car2_plugged_in || c.car2_location) ? ['ev2'] : [])];
   const lines = Object.fromEntries(shown.map((k) => {
-    const n = LABEL[k], d = LABEL_AT[n], down = k === 'grid' || k === 'batt' ? 42 : 0;
+    const n = LABEL[k], mid = k === 'ev' ? doorMid('') : k === 'ev2' ? doorMid('2') : null, d = mid ? [...mid, LABEL_AT[n][2]] : LABEL_AT[n], down = k === 'grid' || k === 'batt' ? 42 : 0;
     return [k, [+(x + w * part(c[`label_${n}_x`], d[0])).toFixed(1), +(y + h * part(c[`label_${n}_y`], d[1])).toFixed(1), +(Math.min(618, 660 * part(c[`label_${n}_text`], d[2])) + down).toFixed(1), c[`label_${n}_side`] === 'left' ? 1 : 0]];
   }));
   const image = (p, style) => `<image href="${p.url}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet" style="${style}"/>`;
@@ -288,10 +498,7 @@ const custom = (c, pics, dark) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
     return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
   };
-  const gIn = (p, q) => q.reduce((o, a, i) => {
-    const b = q[(i + 1) % q.length];
-    return (a[1] > p[1]) !== (b[1] > p[1]) && p[0] < a[0] + (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) ? !o : o;
-  }, false);
+  const gIn = inside;
   const gClear = (d) => { const p = gAtLen(d); return xShapes.every((q) => !gIn(p, q) && q.every((a, i) => gSeg(p, a, q[(i + 1) % q.length]) >= GR)); };
   let gNear = gMid - GB, gFar = gMid + GB;
   while (gNear > 0 && !gClear(gNear)) gNear -= 1;
@@ -317,8 +524,9 @@ const custom = (c, pics, dark) => {
     pw3: street && batOn ? modern.pw3 : null, batAt,
     grid: [route('grid', true), route('grid', false)], home: [0, 6, -6].map((o) => route('home', false, o)), solar: route('solar', true),
     meter: meterAt(mk.meter),
-    // the cars, each with its charger
-    ...(({ car, carD }, b2) => ({ car, carD, car2: b2.car, carD2: b2.carD }))(bay(''), bay('2')),
+    // the cars, each with its charger, and their open garages ([here, its picture, its body, wcOnly, plugged, its charge, its
+    // charger's light] for each car)
+    ...(({ car, carD, bay: b1, shut: s1 }, b2) => ({ car, carD, car2: b2.car, carD2: b2.carD, bays: (a, b) => s1(...a) + b2.shut(...b) + b1(...a) + b2.bay(...b) }))(bay(''), bay('2')),
     at: lines };
 };
 window.__energyHouse.houses.custom = custom;

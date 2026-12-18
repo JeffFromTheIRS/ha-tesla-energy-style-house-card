@@ -15,11 +15,11 @@ import houses as H
 import pack_houses
 import energy_scene5 as e, energy_merged as m, energy_flow_stops as f, energy_status as st
 
-VERSION = "0.42.2"         # card.js
-DRAW_VERSION = "0.22.2"    # draw.js, raised only when it changes
+VERSION = "0.44.2"         # card.js
+DRAW_VERSION = "0.23.0"    # draw.js, raised only when it changes
 ART_VERSION = "0.18.0"      # art.js, the same
 UNITS_VERSION = "0.9.3"    # units.js, the same
-HOUSES_VERSION = "0.38.2"   # houses.js, the same
+HOUSES_VERSION = "0.40.2"   # houses.js, the same
 # The sensor names written into the drawing code, and the config key each one becomes. They belong to one home, so they
 # are kept in my-names.json beside this file, which Git ignores:
 #   {"sensors": {"sensor.my_home_meter": "home_meter", ...}, "car_label": "MY CAR", "never": ["words that must not be left"]}
@@ -194,7 +194,7 @@ LBL2 = LBL2.replace('x="${x + %s}"' % G, 'x="${x + (a ? -%s : %s)}"${a ? \' text
 assert LBL2.count('text-anchor') == 2 and LBL2.endswith("</text>`;")
 labels = labels[:l0] + LBL2[:-1] + ")(...[].concat(p));" + labels[l1:]
 # the Custom house (custom_house.js) is a picture: it draws the car, and the charger if asked for, itself
-slot('${here ? `<polygon points="', "${hs && hs.bare ? hs.car(here, plugged, flowMix(hs.carD, evParts), led, !ghost && look.carPic) : here ? `<polygon points=\"")
+slot('${here ? `<polygon points="', "${hs && hs.bare ? hs.car(here, plugged, flowMix(hs.carD, evParts), led, !ghost && look.carPic, look.body) : here ? `<polygon points=\"")
 # The card's own pictures (assets/make_assets.py) in place of the Energy page's
 import base64
 ASSETS = os.path.join(HERE, "assets", "")
@@ -338,6 +338,12 @@ def second_car(scene, labels, panel):
              "${carPart(hs, here, plugged, ghost, led, evParts, look, wcOnly, noWc)}`)((hs, here, plugged, ghost, led, evParts, look, wcOnly, noWc) => `"
              + section + "`)}" + scene[c0 + len(section):])
     scene = once(scene, "({ ev: here, solar: solarId,", "({ ev: here, ev2: here2, solar: solarId,")
+    # (0.43) a Custom house's open garages, under its conduits and the meter as on the drawn houses, each with the charger
+    # hung in it (one hung outside is drawn with its car)
+    scene = once(scene, "${hs ? (noSol ? (look.gridDown && hs.pipesX || hs.pipes).replace(",
+                 "${hs && hs.bays ? hs.bays([here, !ghost && look.carPic, look.body, wcOnly, plugged, flowMix(hs.carD, evParts), led], "
+                 "[here2, !ghost2 && look.carPic2, look.body2, wcOnly2, plugged2, flowMix(hs.carD2, evParts2), led2]) : ''}"
+                 "${hs ? (noSol ? (look.gridDown && hs.pipesX || hs.pipes).replace(")
     # the second bay stands open while its car is home, or for its charger alone
     scene = once(scene, "${hs ? hs.front :", "${hs ? (hs.closed2 && (here2 || wcOnly2) ? hs.front.replace(hs.closed2, hs.open2) : hs.front) :")
     # its label, made like the first car's; the HOME label leaves out what the second car takes too, as the status column does
@@ -379,8 +385,12 @@ def second_car(scene, labels, panel):
 houses = {k: h for k, h in HOUSES.items() if k != "current"}
 parts = "// Energy House card %s: "
 done = "window.dispatchEvent(new Event('energy-house-part'));\n"
-own = open(os.path.join(HERE, "custom_house.js"), encoding="utf-8").read() + "window.__energyHouse.houses.custom = custom;\n"
+# (0.44) the garage door styles (door_styles.js) go in first: the Custom house draws its doors with them too
+own = (open(os.path.join(HERE, "door_styles.js"), encoding="utf-8").read() + open(os.path.join(HERE, "custom_house.js"), encoding="utf-8").read()
+       + "window.__energyHouse.houses.custom = custom;\n")
 own = once(own, "@@CHARGER@@", "@@ART%d@@" % art.index(uri("charger")))   # the card's own charger picture, from art.js
+own = once(own, "@@SEDAN@@", "@@ART%d@@" % art.index(uri("car")))         # (0.43) and its cars, for a Custom house's garage
+own = once(own, "@@SUV@@", "@@ART%d@@" % art.index(uri("car_suv")))
 js = {
     "art.js": parts % ART_VERSION + "the pictures\n(window.__energyHouse = window.__energyHouse || {}).art = " + json.dumps(art, indent=0) + ";\n" + done,
     "units.js": parts % UNITS_VERSION + "the batteries\n(window.__energyHouse = window.__energyHouse || {}).units = {\n" + ",\n".join(units) + "};\n" + done,

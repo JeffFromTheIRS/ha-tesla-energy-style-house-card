@@ -1,7 +1,7 @@
 // Energy House card: the house with its live power flows, and the status column beside it.
 // Built by build_card.py from the Energy page's own drawing code. The pictures and the drawing are separate resources
 // (Home Assistant limits how much one stored resource holds); this one waits for them.
-const VERSION = '0.42.2';
+const VERSION = '0.44.2';
 const PARTS = (window.__energyHouse = window.__energyHouse || {});
 const CSS = `:host { display: block; }
 ha-card { display: flex; flex-direction: column; justify-content: center; text-align: center; position: relative; box-sizing: border-box; line-height: normal; font-family: var(--ha-font-family-body, Roboto, 'Helvetica Neue', Arial, sans-serif); }
@@ -125,6 +125,7 @@ const LABELS = {
   house: 'House', house_picture: 'Your Picture', house_picture_night: 'Night Picture',
   ...Object.fromEntries(['Solar', 'Home', 'Battery', 'Grid', 'Car', 'Meter'].flatMap((n) => [[`spot_${n.toLowerCase()}_x`, `${n} Across`], [`spot_${n.toLowerCase()}_y`, `${n} Down`]])),
   spot_car2_x: 'Second Car Across', spot_car2_y: 'Second Car Down', meter_facing: 'Meter Box Faces', meter_size: 'Meter Box Size',
+  garage_door: 'Garage Door', garage_door_2: 'Second Garage Door', garage_door_style: 'Garage Door Style', garage_door_picture: 'Your Garage Door Picture',
   ...Object.fromEntries(['Solar', 'Home', 'Battery', 'Grid'].map((n) => [`conduit_${n.toLowerCase()}`, `${n} Conduit Bends`])),
   solar_none: 'No Solar', battery_none: 'No Battery', car_none: 'No Car', charger_none: 'No Charger', solar_power: 'Solar Power', battery_name: 'Battery Product', battery_power: 'Battery Power', battery_level: 'Battery Charge', grid_power: 'Grid Power', grid_status: 'Grid Status',
   bar_hide: 'Hide Charge Bar', bar_low: 'Low Below', bar_low_color: 'Low Color', bar_middle: 'Middle Below', bar_middle_color: 'Middle Color', bar_high_color: 'High Color',
@@ -148,6 +149,9 @@ const LABELS = {
 // but hip_roof: the drawing's own house. It is not offered in the list; a card can have it in its settings.
 const HOUSES = [['classic', 'Classic'], ['compound', 'Compound'], ['modern', 'Modern'], ['custom', 'Custom']].map(([value, label]) => ({ value, label }));
 const CARS = [{ value: 'generic', label: 'Generic Sedan' }, { value: 'suv', label: 'Generic SUV' }, { value: 'custom', label: 'Custom' }];
+// Garage Door Style: Default keeps each house's own door (door_styles.js draws the others); Custom is the user's picture
+const DOOR_LOOKS = [['default', 'Default'], ['roller', 'Roller'], ['glass', 'Glass'], ['panel', 'Raised Panel'], ['flush', 'Flush'], ['carriage', 'Carriage'], ['custom', 'Custom']]
+  .map(([value, label]) => ({ value, label }));
 // No Car: the card draws as if it had no car sensors (no car, no car in the status column) but keeps the charger on its
 // wall, its cable stowed. No Charger: no charger and no charging; the car is still drawn parked when it is home. Car: None
 // (older settings) is both.
@@ -186,6 +190,10 @@ const HELP = {
   ...Object.fromEntries(['solar', 'home', 'battery', 'grid', 'car', 'meter'].flatMap((n) => [[`spot_${n}_x`, 'Optional - From the left.'], [`spot_${n}_y`, 'Optional - From the top.']])),
   meter_facing: "Optional - The wall the meter box hangs on: the one facing left or the one facing right. The card draws it at the meter's spot, over the conduits.",
   meter_size: "Optional - The meter box's size.",
+  garage_door: "Optional - The garage door's four corners: across,down in percent, like 21,65 32,71 32,49 21,42. While the car is home, the card opens the door and parks the car inside.",
+  garage_door_2: "Optional - The second car's garage door, the same way.",
+  garage_door_style: "Optional - How the garage door looks while it is shut. Default: the house's own (on Custom, the door in your picture). On a Custom house, the others need Garage Door set. With No Car, a garage with the charger in it stays open.",
+  garage_door_picture: 'Needed for Custom. Your garage door seen straight on, shut, cut to its edges. The card fits it into the door.',
   ...Object.fromEntries(['solar', 'home', 'battery', 'grid'].map((n) => [`conduit_${n}`, 'Optional - Points the conduit bends at on its way to the meter, in order: across,down in percent, like 40,30 45,60. Empty runs it straight.'])),
   battery_name: 'Optional - Sets the name and the battery drawn on the house. Pick one or type your own name.',
   solar_none: 'Optional - For a home without solar panels: hides the panels, their wires and readings.',
@@ -325,11 +333,12 @@ const darkOf = (c, hass) => {
   return isNaN(up) ? 1 : Math.max(0, Math.min(1, (-1 - Math.round(up * 2) / 2) / 6));
 };
 // The Custom car, drawn from its lower left corner, or smaller and around a spot on the Custom house; none: the generic car.
+// k: a size to draw it at (a Custom house's garage draws it at that house's size).
 const carOf = (c, hass, n = '') => {
   const p = c['car' + n] === 'custom' && pictureOf(c[`car${n}_picture`], hass);
   if (!p || !p.w) return null;
-  return (x, y, around) => {
-    const k = Math.min(360 / p.w, 160 / p.h) * Math.max(10, Math.min(400, percentOf(c[`car${n}_picture_size`], 100))) / 100 * (around ? 0.6 : 1), w = p.w * k, h = p.h * k;
+  return (x, y, around, size = 1) => {
+    const k = Math.min(360 / p.w, 160 / p.h) * Math.max(10, Math.min(400, percentOf(c[`car${n}_picture_size`], 100))) / 100 * (around ? 0.6 : 1) * size, w = p.w * k, h = p.h * k;
     const left = x - (around ? w / 2 : 0) + percentOf(c[`car${n}_picture_x`], 0), top = y - h / (around ? 2 : 1) + percentOf(c[`car${n}_picture_y`], 0);
     return `<image href="${p.url}" x="${left.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" style="filter:brightness(${(1 - 0.45 * darkOf(c, hass)).toFixed(2)})"/>`;
   };
@@ -337,16 +346,30 @@ const carOf = (c, hass, n = '') => {
 const houseOf = (c, hass) => {
   const H = PARTS.houses || {};
   if (c.house === 'hip_roof') return undefined;
-  if (c.house !== 'custom') return H[c.house] || H.classic;
-  return H.custom(c, { day: pictureOf(c.house_picture, hass), night: pictureOf(c.house_picture_night, hass) }, darkOf(c, hass));
+  // its garage door in the chosen style (none chosen, Default or its own: the house as drawn)
+  const door = c.garage_door_style === 'custom' ? pictureOf(c.garage_door_picture, hass) : null;
+  if (c.house !== 'custom') { const key = H[c.house] ? c.house : 'classic'; return PARTS.doors ? PARTS.doors.restyle(H[key], key, c.garage_door_style, door) : H[key]; }
+  return H.custom(c, { day: pictureOf(c.house_picture, hass), night: pictureOf(c.house_picture_night, hass), door }, darkOf(c, hass));
 };
 
 // What the card uses for a setting left out: the editor shows these as chosen.
 const SPOTS = { solar: [50, 22], home: [70, 58], battery: [30, 78], grid: [88, 88], car: [14, 62], meter: [50, 68], charger: [6, 50], car2: [30, 66], charger2: [22, 50] };
 // the labels' own spots (across, down, text down), apart from the conduits: the same as LABEL_AT in custom_house.js
 const LABEL_AT = { solar: [50, 22, 14.5], home: [70, 58, 14.5], battery: [30, 78, 80.9], grid: [88, 88, 80.9], car: [14, 62, 14.5], car2: [30, 66, 21.8] };
+// The middle of a Custom house's garage door (percent of the picture), where its car's label points unless set (the same
+// as doorMid in custom_house.js: none for a door under 1 percent wide or high), as the label settings it stands for
+const doorMid = (c, n) => {
+  const v = (String(c[n ? 'garage_door_2' : 'garage_door'] || '').match(/-?[0-9]+(?:[.][0-9]+)?/g) || []).slice(0, 8).map((s) => Math.max(0, Math.min(100, Number(s))));
+  if (v.length < 8) return null;
+  const s = [0, 2, 4, 6].map((i) => [v[i], v[i + 1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const [tl, bl] = s.slice(0, 2).sort((a, b) => a[1] - b[1]), [tr, br] = s.slice(2).sort((a, b) => a[1] - b[1]);
+  return br[0] - bl[0] < 1 || Math.min(bl[1] - tl[1], br[1] - tr[1]) < 1 ? null : [0, 1].map((i) => Math.round((v[i] + v[i + 2] + v[i + 4] + v[i + 6]) / 4));
+};
+// a Custom house with this car's garage door set: its generic car parks in the garage, at the car's Size
+const inGarage = (c, n) => (c.house || 'classic') === 'custom' && !!doorMid(c, n);
+const doorLabels = (c) => Object.fromEntries(['', '2'].flatMap((n) => { const m = doorMid(c, n); return m ? [[`label_car${n}_x`, m[0]], [`label_car${n}_y`, m[1]]] : []; }));
 const defaultsFor = (hass) => ({
-  house: 'classic', battery_name: 'Generic', bar_low: 20, bar_middle: 50, bar_charging: 'sweep', bar_discharging: 'flow',
+  house: 'classic', garage_door_style: 'default', battery_name: 'Generic', bar_low: 20, bar_middle: 50, bar_charging: 'sweep', bar_discharging: 'flow',
   car: 'generic', car_picture_size: 100, car_picture_x: 0, car_picture_y: 0, charger_size: 100, battery_size: 100,
   car2: 'generic', car2_picture_size: 100, car2_picture_x: 0, car2_picture_y: 0, charger2_size: 100,
   car_name: 'Car', car2_name: 'Car 2', charger_facing: 'right', charger2_facing: 'right', charger_plug_out: 8, charger_plug_down: 12, charger2_plug_out: 8, charger2_plug_down: 16, battery_facing: 'right', meter_facing: 'right', meter_size: 100,
@@ -368,12 +391,13 @@ class EnergyHouseCardEditor extends HTMLElement {
       this._form.addEventListener('value-changed', (ev) => {
         ev.stopPropagation();
         const config = { ...ev.detail.value };
-        for (const [k, v] of Object.entries(defaultsFor(this._hass))) if (config[k] === v && !(k in this._config)) delete config[k];
+        // what the card uses for each setting left out (with a garage door, the car's label points at its middle)
+        for (const [k, v] of Object.entries({ ...defaultsFor(this._hass), ...doorLabels(this._config) })) if (config[k] === v && !(k in this._config)) delete config[k];
         this.dispatchEvent(new CustomEvent('config-changed', { detail: { config }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
-    const data = { ...defaultsFor(this._hass), ...this._config };
+    const data = { ...defaultsFor(this._hass), ...doorLabels(this._config), ...this._config };
     // a field with `when` shows only while it holds (Solar's sensor without solar, and so on); the form is given a new
     // schema only when that changes
     const holds = [], keep = (schema) => schema.filter((x) => { if (!x.when) return true; holds.push(!!x.when(data)); return holds[holds.length - 1]; })
@@ -405,9 +429,12 @@ class EnergyHouseCard extends HTMLElement {
       schema: [
         group('Home', 'mdi:home', [
           { name: 'house', selector: { select: { mode: 'dropdown', options: HOUSES } } },
+          { name: 'garage_door_style', selector: { select: { mode: 'dropdown', options: DOOR_LOOKS } }, when: (d) => d.house !== 'hip_roof' },
+          { ...picture('garage_door_picture'), visible: { field: 'garage_door_style', value: 'custom' }, when: (d) => d.house !== 'hip_roof' },
           { ...picture('house_picture'), ...forCustom }, { ...picture('house_picture_night'), ...forCustom },
           power('home_power'),
-          group('Spots on Your Picture', 'mdi:map-marker', ['solar', 'home', 'battery', 'grid', 'car', 'car2', 'meter'].map((k) => ({ type: 'grid', name: '', schema: [percent(`spot_${k}_x`), percent(`spot_${k}_y`)], ...(k === 'car2' ? { when: car2On } : {}) })).concat([{ type: 'grid', name: '', schema: [facing('meter_facing'), box('meter_size', 10, 400, '%')] }]), { name: 'spots', ...forCustom }),
+          group('Spots on Your Picture', 'mdi:map-marker', ['solar', 'home', 'battery', 'grid', 'car', 'car2', 'meter'].map((k) => ({ type: 'grid', name: '', schema: [percent(`spot_${k}_x`), percent(`spot_${k}_y`)], ...(k === 'car2' ? { when: car2On } : {}) })).concat([{ type: 'grid', name: '', schema: [facing('meter_facing'), box('meter_size', 10, 400, '%')] },
+            { name: 'garage_door', selector: { text: {} } }, { name: 'garage_door_2', selector: { text: {} }, when: (d) => car2On(d) || charger2On(d) }]), { name: 'spots', ...forCustom }),
           group('Conduits on Your Picture', 'mdi:vector-polyline', ['solar', 'home', 'battery', 'grid'].map((k) => ({ name: `conduit_${k}`, selector: { text: {} } })), { name: 'conduits', ...forCustom }),
           group('Labels on Your Picture', 'mdi:label-outline', ['solar', 'home', 'battery', 'grid', 'car', 'car2'].map((k) => ({ type: 'grid', name: '', column_min_width: '90px', schema: [percent(`label_${k}_x`), percent(`label_${k}_y`), percent(`label_${k}_text`), facing(`label_${k}_side`)], ...(k === 'car2' ? { when: car2On } : {}) })), { name: 'labels', ...forCustom }),
         ]),
@@ -430,7 +457,8 @@ class EnergyHouseCard extends HTMLElement {
           ...[{ name: 'car2_add', selector: { boolean: {} } }, { name: 'charger2_add', selector: { boolean: {} } }].map((f) => ({ ...f, when: two })),
           { ...group('Car', 'mdi:car', [
             { name: 'car', selector: { select: { mode: 'dropdown', options: CARS } } },
-            ...[picture('car_picture'), box('car_picture_size', 10, 400, '%'), box('car_picture_x', -300, 300), box('car_picture_y', -300, 300)].map((f) => ({ ...f, ...forCustomCar })),
+            { ...picture('car_picture'), ...forCustomCar }, { ...box('car_picture_size', 10, 400, '%'), when: (d) => d.car === 'custom' || inGarage(d, '') },
+            ...[box('car_picture_x', -300, 300), box('car_picture_y', -300, 300)].map((f) => ({ ...f, ...forCustomCar })),
             { name: 'car_name', selector: { text: {} } },
             entity('car_location', { domain: 'device_tracker' }), entity('car_battery', { domain: 'sensor', device_class: 'battery' }),
             entity('car_range', { domain: 'sensor' }), entity('car_charge_limit', { domain: ['number', 'sensor'] }),
@@ -445,7 +473,8 @@ class EnergyHouseCard extends HTMLElement {
           // the second car and its charger, laid out like the first's
           { ...group('Second Car', 'mdi:car-multiple', [
             { name: 'car2', selector: { select: { mode: 'dropdown', options: CARS } } },
-            ...[picture('car2_picture'), box('car2_picture_size', 10, 400, '%'), box('car2_picture_x', -300, 300), box('car2_picture_y', -300, 300)].map((f) => ({ ...f, when: (d) => d.car2 === 'custom' })),
+            ...[picture('car2_picture'), box('car2_picture_size', 10, 400, '%'), box('car2_picture_x', -300, 300), box('car2_picture_y', -300, 300)]
+              .map((f) => ({ ...f, when: (d) => d.car2 === 'custom' || (f.name === 'car2_picture_size' && inGarage(d, '2')) })),
             { name: 'car2_name', selector: { text: {} } },
             entity('car2_location', { domain: 'device_tracker' }), entity('car2_battery', { domain: 'sensor', device_class: 'battery' }),
             entity('car2_range', { domain: 'sensor' }), entity('car2_charge_limit', { domain: ['number', 'sensor'] }),
