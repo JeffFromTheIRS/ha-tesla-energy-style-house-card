@@ -5,7 +5,7 @@ This file is for an AI assistant (an image model, a 3D or coding agent, or a cha
 ## What the card does with the pictures
 
 - **House: Custom** shows one picture of the user's home. On top of it the card draws the conduits with the power flowing along them, a meter box, labels, and optionally its own wall charger and home battery. All of these are drawn from one fixed camera. **The picture must be made from that same camera, or nothing will line up.**
-- **Car: Custom** shows one cutout picture of the user's car, at the same camera angle. It is a separate picture: the card lays it over the house at the car spot while the car is home and leaves the spot empty while it is away. **Always render the car on its own, never in the house picture** (see "The car picture").
+- **Car: Custom** shows one cutout picture of the user's car, at the same camera angle. It is a separate picture: while the car is home, the card parks it inside the garage (when the garage door's corners are set) or lays it over the house at the car spot. While the car is away, nothing is drawn. **Always render the car on its own, never in the house picture** (see "The car picture").
 - Never copy pictures, icons or logos from Tesla's app or any other product. Make original art.
 
 ## Deliverables
@@ -95,7 +95,9 @@ The card draws these, so they must not be in the picture:
 - the car and its shadow (leave its parking space on the driveway empty: the car is its own picture). If you start from a photo with the user's car in it, take the car out and fill in the driveway behind it;
 - text, labels, arrows, watermarks.
 
-A Custom picture never changes while the card runs, so draw the garage door the way it should always look (closed is usual). The card draws the car on top of the picture at the car spot while it is home.
+Draw the garage door **closed**, with straight sides and a flat top, and return its four corners as `garage_door`. While the car is home, the card opens the door, darkens the garage behind it and parks the car inside, tail out. While the car is away, the picture shows as drawn. A door on the front wall or on the side wall both work. A charger hung inside the garage (`spot_charger_x/y` inside the door) shows only while the door is open. Place it high, beside the jamb whose foot is higher in the picture (the parked car covers the other jamb), so the car does not hide it and its cable clears the floor.
+
+The card can also draw the shut door itself over the picture's (`garage_door_style`: `roller`, `glass`, `panel`, `flush` or `carriage`), or lay a straight-on picture of the user's own door on it (`garage_door_style: custom` with `garage_door_picture`). Either way it fills exactly the four corners in `garage_door`, so they must be the opening's. If asked for that door picture, make it seen straight on, shut, cut right at the door's edges, with no frame, wall or shadow around it.
 
 **Privacy:** if you start from a photo of a real home, remove house numbers, licence plates, people and anything else that identifies the place.
 
@@ -104,8 +106,8 @@ A Custom picture never changes while the card runs, so draw the garage door the 
 Render the car **on its own, as a separate picture**: never inside the house picture, and never cut out of a house render. The card lays the car over the house only while it is home, so the house picture needs an empty parking space, and the car picture holds nothing but the car and its soft shadow.
 
 - The same camera as the house (yaw 40°, pitch 15°, orthographic or a 10° field of view).
-- **For the built-in houses (Classic, Compound, Modern):** the car is parked nose-first in the garage, so it is seen **from behind**. The tail points down-left and the car's right side runs back up to the right. In the Blender frame above, the car's nose points **+Y**. The card puts the picture's lower-left corner at the garage door and cuts it to the door opening.
-- **For a Custom house:** match the parking space in the user's picture, nose in (nose +Y) or nose out (turned 180°, nose −Y). The card centres the picture on the car spot.
+- **For a garage (Classic, Compound, Modern, or a Custom house with `garage_door`):** the car is parked nose-first, so it is seen **from behind**. The tail points down-left and the car's right side runs back up to the right. In the Blender frame above, the car's nose points **+Y**. The card puts the picture's lower-left corner at the garage door and cuts it to the door opening.
+- **For a Custom house without `garage_door`:** match the parking space in the user's picture, nose in (nose +Y) or nose out (turned 180°, nose −Y). The card centres the picture on the car spot.
 - **Crop to the car's own edges:** find the bounding box of the alpha channel and crop to it, with no margin. The card sizes the picture to fit a 360 × 160 box (then by `car_picture_size`), so empty margins make the car small and off-centre.
 - Transparent background, with no ground showing (a shadow-catcher ground, which leaves only the shadow, is fine). A soft dark contact shadow under the tyres only.
 - Paint as the user asks. If they don't say, use white or light grey (the card's own cars are white with dark red tail lights and smoky glass). Use matte paint: no environment reflections.
@@ -178,7 +180,9 @@ Measure every spot on **your finished picture** in percent: `across = x / width 
 | `spot_home_x/y` | Where the house's own line enters the wall, on the meter's wall, level with the meter. |
 | `spot_battery_x/y` | Where the battery's wire leaves it, on its side toward the meter, level with the meter. Also `battery_facing`. |
 | `spot_grid_x/y` | On the ground where the grid comes in, toward the street or the pole, 3–5 m out from the wall. |
-| `spot_car_x/y` | The middle of the parking space. |
+| `spot_car_x/y` | The middle of the parking space. Not used with `garage_door`. |
+| `garage_door_style` | Optional. `default` (the picture's own door), `roller`, `glass`, `panel`, `flush`, `carriage`, or `custom` with `garage_door_picture`: the shut door drawn over the picture's. Needs `garage_door`. |
+| `garage_door` | The garage door's four corners, as `"across,down across,down across,down across,down"`, in any order. Measure the opening itself, not its trim. For a second car's door, `garage_door_2`. |
 | `spot_charger_x/y` | The middle of where the charger hangs, on a wall beside the parking space. Also `charger_facing`. |
 | `conduit_<solar|home|battery|grid>` | Bend points, in order from the part, as `"across,down across,down"`. Leave it out for a straight run. |
 | `label_<part>_x/y` | Where each label's thin line touches the picture: on the panels, the battery, the grid line near the street, a wall, the car. Labels in one row (Solar, Home, Car on top; Battery, Grid below) need their lines about 15% apart across; otherwise set one's `label_<part>_side: left`. |
@@ -206,6 +210,7 @@ spot_grid_y: 91
 conduit_grid: "66,82"
 spot_car_x: 15
 spot_car_y: 66
+garage_door: "21,65 32,71 32,49 21,42"
 label_solar_x: 52
 label_solar_y: 40
 label_home_x: 86
@@ -225,7 +230,7 @@ Tell the user to copy the files into Home Assistant's `/config/www/` folder (or 
 
 1. The slants pass: front foot 17° ± 3° climbing left, side foot 12° ± 3° climbing right, verticals vertical.
 2. 2:1, at least 1600 × 800, transparent, everything sharp, outer 3% plain.
-3. No meter box, conduits, charger, battery, car, text or logos in the house picture.
+3. No meter box, conduits, charger, battery, car, text or logos in the house picture. The garage door is drawn closed and its corners are returned.
 4. The night picture (if made) matches the day picture exactly, apart from the lighting.
 5. The car is its own picture, rendered on its own (not in or cut out of the house picture), at the same angle, cropped to its edges, transparent and matte.
 6. Every spot is on the right feature of *this* picture, the conduits follow walls and ground, and the grid's first run is at least 10% long.
