@@ -16,7 +16,15 @@ A Home Assistant dashboard card that draws your home with its power flowing live
 
 *Not made by, affiliated with or endorsed by Tesla.*
 
-## What It Shows
+# Table of Contents
+1. [Overview](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card#tesla-energy-styled-house-card)
+2. [Features](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card#features)
+3. [Previews](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card#previews)
+4. [Customizable](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card#customizable)
+5. [Installing](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card#installing)
+6. [Options](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card#options)
+
+## Features
 
 - **System:** your whole energy system and what's powering your home - solar, battery, and/or grid. The power source is color coded like Tesla's app: yellow for solar, green for battery, grey for grid.
 - **House:**, Classic, Compound, Modern, or a picture of your own home.
