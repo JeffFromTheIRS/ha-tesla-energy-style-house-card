@@ -15,12 +15,18 @@ const door = (a, b, c, d, n, first, step, seam, head) => {
   for (let i = 0; i < n; i++) s += line(first + i * step, '#393a3f', 0.6) + line(first + i * step + seam, '#18191b', 0.9);
   return N(s + `[${[at(a, d, head), at(b, c, head), c, d].join(' ')}|#35363b]` + line(head, '#121315', 1.3));
 };
+// The charger's cable: how wide, and its shades from the edge to the light along it (color, share of the width, how far over)
+const CHARGE_CORD = 3, CHARGE_CORD_SHADES = [['#202124', 1, 0], ['#2a2b2f', 0.84, 0.03], ['#36373b', 0.66, 0.07], ['#434548', 0.46, 0.11], ['#505256', 0.26, 0.15]];
+// side: -1 where the drawing around it is mirrored, so that the light stays on the left
+const chargeCord = (d, k, side = 1) => CHARGE_CORD_SHADES.map(([color, wide, over]) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${(CHARGE_CORD * wide * k).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"${over ? ` transform="translate(${(-CHARGE_CORD * over * k * side).toFixed(2)} ${(-CHARGE_CORD * over * k / 2).toFixed(2)})"` : ''}/>`).join('');
 // the charging cable from its course: its shadow on the floor, the cable, the handle
 const cord = (d, f0, f1, h) => {
   const [m, ...c] = d.split(' C'), end = (s) => s.split(' ').slice(-2).join(' '), part = (i, j) => 'M' + end(c[i - 1]) + c.slice(i, j).map((x) => ' C' + x).join('');
   const p = (q, x) => `<path d="${q}" fill="none" stroke="${x} stroke-linecap="round"`;
-  return p(part(f0, f1), '#000000" stroke-opacity=".6" stroke-width="6.1"') + ' transform="translate(0.8 1.6)" filter="url(#eh-soft3)"/>'
-    + p(d, '#3f4146" stroke-width="3.6"') + ' stroke-linejoin="round"/>' + p(part(h), '#0d0e10" stroke-width="5.4"') + '/>';
+  // (a line that is not drawn keeps the shadow whole: its filter reaches as far as the shape is wide)
+  const [x0, y0] = end(c[f0 - 1]).split(' '), [x1, y1] = end(c[f1 - 1]).split(' ');
+  return `<g filter="url(#eh-soft3)"><path d="M${x0 - 12} ${y0 - 12}L${+x1 + 12} ${y1}" fill="none"/>` + p(part(f0, f1), '#000000" stroke-opacity=".6" stroke-width="5.5"') + ' transform="translate(0.8 1.6)"/></g>'
+    + chargeCord(d, 1) + p(part(h), '#0d0e10" stroke-width="4.8"') + '/>';
 };
 const house = (h) => { h.cable = cord(h.cableD, ...CORD); for (const k in h) if (typeof h[k] === 'string') h[k] = N(h[k]); h.defs = ROOF + h.defs; return h; };
 """
@@ -56,4 +62,4 @@ def pack(houses, grads, cord):
             rows.append("%s: %s" % (a, b if a == "pw3" else json.dumps(b) if not isinstance(b, str) else "'" + squeeze(b) + "'"))
             assert a == "pw3" or not isinstance(b, str) or not set("'\\\n`$") & set(b), a
         out.append("%s: house({\n%s })" % (k, ",\n".join(rows)))
-    return JS + "const CORD = %s;\n(window.__energyHouse = window.__energyHouse || {}).houses = {\n" % json.dumps(cord) + ",\n".join(out) + "};\n"
+    return JS + "const CORD = %s;\n(window.__energyHouse = window.__energyHouse || {}).cord = chargeCord;\nwindow.__energyHouse.houses = {\n" % json.dumps(cord) + ",\n".join(out) + "};\n"

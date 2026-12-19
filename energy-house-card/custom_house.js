@@ -1,17 +1,21 @@
 // The Custom house: the user's own picture, with conduits on it between the parts (none to the car). It answers the drawing's
 // questions like the other houses do. c: the card's settings, pics: the loaded pictures { day, night, and door: the Custom
 // garage door's }, dark: 0 by day to 1 at night.
-// Where each charger's plug lands when the car is plugged in: out from the charger on the side it faces, and down from it
-// (percent of the picture), so it turns round with the charger; the car's spot is apart from it
+// Where each charger's plug goes into the car when it is plugged in: out from the charger on the side it faces, and down
+// from it (percent of the picture), so it turns round with the charger; the car's spot is apart from it
 const PLUG = { charger: [8, 12], charger2: [8, 16] };
+// Tesla's charging handle (its picture is made by assets/render_assets.py), its plug at 0,0 and its cable to the left.
+// HANDLE_END: where the cable goes in, and the way it leaves (5 along it)
+const HANDLE = '<image @@HANDLE@@ preserveAspectRatio="none"/>', HANDLE_END = '@@HANDLE_END@@';
 const SPOTS = { solar: [50, 22], home: [70, 58], battery: [30, 78], grid: [88, 88], car: [14, 62], meter: [50, 68], charger: [6, 50], car2: [30, 66], charger2: [22, 50] };
 // Where each label's line touches the picture (across, down: percent of the picture) and how far down the card its text
 // sits (percent of the card): its own settings, apart from the conduits, these when not set. card.js shows the same ones.
 const LABEL_AT = { solar: [50, 22, 14.5], home: [70, 58, 14.5], battery: [30, 78, 80.9], grid: [88, 88, 80.9], car: [14, 62, 14.5], car2: [30, 66, 21.8] };
 // The drawn houses are drawn at about this size, so lines and parts at 100 percent match theirs
 const SIZE = 0.85;
-// the drawn houses' wall charger (its picture is 20 by 39 at 244,330), its cable stowed on it, and its light
-const WC_STOW = 'M251.5 365.8 L251.7 376.2 L252.0 384.3 L252.5 391.5 L253.0 397.9 L253.7 403.4 L254.5 408.2 L255.4 412.1 L256.3 415.1 L257.3 417.2 L258.3 418.4 L259.3 418.6 L260.4 418.0 L261.4 416.3 L262.3 413.8 L263.2 410.4 L263.9 406.1 L264.6 401.0 L265.2 395.2 L265.6 388.6 L265.9 381.3 L266.0 373.1 L265.9 362.7 L265.6 357.0 L263.4 351.9 L258.9 349.3';
+// the drawn houses' wall charger, hung facing right and facing left: its place, its picture while its handle is in a car and
+// while it is in the holster, and the cable hung up on it
+const CHARGERS = '@@CHARGERS@@';
 const custom = (c, pics, dark) => {
   const BOX = { x: 60, y: 112, w: 820, h: 412 }, day = pics.day || {}, ok = day.w > 0, ratio = ok ? day.w / day.h : 16 / 9;
   const w = Math.min(BOX.w, BOX.h * ratio), h = w / ratio, x = BOX.x + (BOX.w - w) / 2, y = BOX.y + BOX.h - h;
@@ -147,23 +151,34 @@ const custom = (c, pics, dark) => {
     const wcOn = !!c[ch + '_show'] && (n ? !!c.charger2_add : !c.charger_none && c.car !== 'none'), wcK = size(ch + '_size'), wcF = c[ch + '_facing'] === 'left' ? -1 : 1;
     const wcG = `translate(${spotW.join(' ')}) scale(${(wcF * wcK).toFixed(3)} ${wcK.toFixed(3)}) translate(-254 -349.5)`;
     const wcPt = (u, v) => [spotW[0] + wcF * wcK * (u - 254), spotW[1] + wcK * (v - 349.5)];
-    // plugged in, the cable hangs from the charger to its plug (Plug Out, Plug Down), which turns round with the charger
+    const d = doorOf(n), inGarage = !!d, wcIn = inGarage && wcOn && inside(spotW, [d.bl, d.br, d.tr, d.tl]);
+    // plugged in, the cable runs as a real one does: straight down from the charger, round at the floor, up beside the car and over
+    // into its plug, which stands out of the car's charge port (Plug Out, Plug Down: it turns round with the charger) toward the
+    // charger (turned to the wall when the port is nearly straight below it). The floor is where the stowed cable hangs to, falling away
+    // from the wall as the drawn houses' floors do; in a garage the cable stays above the foot of the door.
     const plugAt = (k, i) => (blank(c[`${ch}_plug_${k}`]) ? PLUG[ch][i] : Math.max(-100, Math.min(100, Number(c[`${ch}_plug_${k}`])))) / 100;
     const plug = [spotW[0] + wcF * w * plugAt('out', 0), spotW[1] + h * plugAt('down', 1)];
+    const top = wcPt(252.8, 366.2), side = plug[0] === top[0] ? wcF : Math.sign(plug[0] - top[0]);
+    const turn = side * wcK * Math.max(0.35, Math.min(1, Math.abs(plug[0] - top[0]) / (17 * wcK))), tail = [plug[0] + HANDLE_END[0] * turn, plug[1] + HANDLE_END[1] * wcK];
     const cableD = (() => {
-      const a = wcPt(252.8, 366.2), b = plug, low = Math.max(a[1], b[1]) + 26 * wcK;
-      return `M${f1(a[0])} ${f1(a[1])} C${f1(a[0])} ${f1(low + 12 * wcK)} ${f1(b[0])} ${f1(low + 12 * wcK)} ${f1(b[0])} ${f1(b[1])}`;
+      const pt = (x, y) => `${f1(x)} ${f1(y)}`, span = tail[0] - top[0], over = Math.sign(span) * Math.min(11 * wcK, Math.abs(span) * 0.42);
+      const leg = tail[0] - over, half = (leg - top[0]) / 2, mid = top[0] + half, foot = wcIn && Math.max(0, Math.min(1, (mid - d.bl[0]) / (d.br[0] - d.bl[0])));
+      const floor = Math.min(spotW[1] + 68 * wcK + 0.3 * Math.abs(half), wcIn ? d.bl[1] + (d.br[1] - d.bl[1]) * foot - 3 * wcK : Infinity), low = Math.max(Math.max(top[1], tail[1]) + 12 * wcK, floor);
+      // it comes up at leg, beside the car, and goes over from rise on; a port close to the floor leaves no room for that, and it leans into the plug
+      const tall = low - tail[1], rise = tail[1] + Math.min(20 * wcK, tall * 0.5), lean = over * 0.9 * Math.max(0, 1 - tall / (28 * wcK));
+      return `M${pt(...top)} C${pt(top[0], top[1] + (low - top[1]) * 0.85)} ${pt(mid - half * 0.6, low)} ${pt(mid, low)} C${pt(mid + half * 0.6, low)} ${pt(leg - lean, low - (low - rise) * 0.4)} ${pt(leg, rise)}`
+        + ` C${pt(leg + lean * 0.6, rise - (rise - tail[1]) * 0.62)} ${pt(tail[0] + HANDLE_END[2] * over / 11, tail[1] + HANDLE_END[3] * Math.abs(over) / 11)} ${pt(...tail)}`;
     })();
+    // the handle, over the charge running along the cable, darker at night as the car beside it is
+    const grip = `<g transform="translate(${f1(plug[0])} ${f1(plug[1])}) scale(${turn.toFixed(3)} ${wcK.toFixed(3)})" style="filter:brightness(${(1 - 0.4 * dark).toFixed(2)})">${HANDLE}</g>`;
+    // the line that is not drawn keeps the shadow of a narrow loop whole (its filter reaches as far as the shape is wide)
+    const wide = [Math.min(top[0], tail[0]) - 14 * wcK, Math.max(top[0], tail[0]) + 14 * wcK], castOf = `fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round"`;
     const cable = (plugged) => (plugged
-      ? `<path d="${cableD}" fill="none" stroke="#000000" stroke-opacity=".6" stroke-width="${f1(6.1 * wcK)}" stroke-linecap="round" transform="translate(0.8 1.6)" filter="url(#eh-soft3)"/>`
-        + `<path d="${cableD}" fill="none" stroke="#3f4146" stroke-width="${f1(3.6 * wcK)}" stroke-linecap="round"/>`
-        + `<path d="M${f1(plug[0])} ${f1(plug[1] + 9 * wcK)} L${f1(plug[0])} ${f1(plug[1])}" fill="none" stroke="#0d0e10" stroke-width="${f1(5.4 * wcK)}" stroke-linecap="round"/>`
-      : `<g transform="${wcG}"><path d="${WC_STOW}" fill="none" stroke="#000000" stroke-opacity=".55" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(2.5 1.5)" filter="url(#eh-soft3)"/>`
-        + `<path d="${WC_STOW}" fill="none" stroke="#3f4146" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g>`);
-    const unit = (led) => `<g transform="${wcG}"><image filter="url(#eh-wcsh)" href="@@CHARGER@@" x="244" y="330" width="20" height="39" preserveAspectRatio="none"/>`
-      + `<path d="M256.2 363.1 L256.1 355.3" fill="none" stroke="${led}" stroke-width="1.5" stroke-linecap="round"/></g>`;
-    const charger = (plugged, led) => !wcOn ? '' : cable(plugged) + unit(led);
-    const flowed = (flow) => flow.replace(/style="--o:/g, `style="stroke-width:${f1(3.6 * wcK)}px;--o:`);
+      ? `<g filter="url(#eh-soft3)"><path d="M${f1(wide[0])} ${f1(top[1])} H${f1(wide[1])}" fill="none"/><path d="${cableD} L${f1(plug[0])} ${f1(plug[1])}" ${castOf} stroke-opacity=".6" stroke-width="${f1(5.7 * wcK)}" transform="translate(0.8 1.6)"/></g>` + chargeCord(cableD, wcK)
+      : `<g transform="${wcG}"><g filter="url(#eh-soft3)"><path d="M238 366H280" fill="none"/><path d="${hung}" ${castOf} stroke-opacity=".55" stroke-width="5" transform="translate(2.5 1.5)"/></g>${chargeCord(hung, 1, wcF)}</g>`);
+    const [place, bare, full, hung] = CHARGERS[wcF < 0 ? 1 : 0];
+    const unit = (plugged, led) => `<g transform="${wcG}"><image filter="url(#eh-wcsh)" href="${plugged ? bare : full}" ${place} preserveAspectRatio="none"/>@@LIGHT@@</g>`;
+    const flowed = (flow) => flow.replace(/style="--o:/g, `style="stroke-width:${f1(CHARGE_CORD * wcK)}px;--o:`);
     // the car has no conduit: with the charger on the picture it charges through the charger's cable, without it the
     // charging shows in its label and the status column only. With a garage door it parks in the garage (bay: drawn under
     // the conduits, the meter and the charger, as the drawn houses' garages are), otherwise its own picture stands at its
@@ -171,7 +186,6 @@ const custom = (c, pics, dark) => {
     // that is while the car is home, or with No Car (wcOnly) the garage stands open and empty, as on the drawn houses.
     // Such a charger is drawn with the garage, as the drawn houses draw theirs: over the bay and under the car, the charger
     // and its stowed cable cut to the opening, the plugged cable and its charge running to the car.
-    const d = doorOf(n), inGarage = !!d, wcIn = inGarage && wcOn && inside(spotW, [d.bl, d.br, d.tr, d.tl]);
     const open = (here, wcOnly) => inGarage && (here || (!!wcOnly && wcIn));
     // while it is shut, a Garage Door Style other than Default draws the door on the picture's, darkened at night as the
     // picture is (the picture's own door shows for Default); the card's own doors lit by day as on the drawn houses. The
@@ -182,13 +196,13 @@ const custom = (c, pics, dark) => {
       return s && `<g style="filter:brightness(${((c.garage_door_style === 'custom' ? 1 : DOOR_DAY) * (1 - 0.55 * dark)).toFixed(2)})">${s}</g>`;
     };
     const cut = (s) => `<clipPath id="eh-gd${n}o"><polygon points="${[d.bl, d.br, d.tr, d.tl].map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ')}"/></clipPath><g clip-path="url(#eh-gd${n}o)">${s}</g>`;
-    const inner = (plugged, flow, led) => (plugged ? cable(true) + flowed(flow) + cut(unit(led)) : cut(cable(false) + unit(led)));
+    const inner = (plugged, flow, led) => (plugged ? cable(true) + flowed(flow) + cut(unit(true, led)) + grip : cut(cable(false) + unit(false, led)));
     return { carD: wcOn ? cableD : 'M0 0',
       // a shut door and an open garage apart: every shut door is drawn before any open garage, so a door the two cars
       // share (or one that overlaps the other) shows open while either car is in
       shut: (here, pic, body, wcOnly) => (open(here, wcOnly) ? '' : shut()),
       bay: (here, pic, body, wcOnly, plugged, flow, led) => (open(here, wcOnly) ? garage(n, here, pic, body, wcIn ? inner(here && plugged, flow, led) : '') : ''),
-      car: (here, plugged, flow, led, pic, body) => (wcIn ? '' : charger(here && plugged, led) + (here && plugged && wcOn ? flowed(flow) : ''))
+      car: (here, plugged, flow, led, pic, body) => (wcIn || !wcOn ? '' : here && plugged ? cable(true) + flowed(flow) + unit(true, led) + grip : cable(false) + unit(false, led))
         + (here && pic && !inGarage ? pic(...spotC, true) : '') };
   };
   const thin = `<style>.pipe { stroke-width: ${f1(5 * SIZE)}; } .flow path { stroke-width: ${f1(5 * SIZE)}px; }</style>`;
