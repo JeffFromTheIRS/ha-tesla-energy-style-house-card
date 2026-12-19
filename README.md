@@ -16,7 +16,7 @@ A Home Assistant dashboard card that draws your home with its power flowing live
 
 *Not made by, affiliated with or endorsed by Tesla.*
 
-# Table of Contents
+## Table of Contents
 1. [Overview](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card#tesla-energy-styled-house-card)
 2. [Features](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card#features)
 3. [Previews](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card#previews)
