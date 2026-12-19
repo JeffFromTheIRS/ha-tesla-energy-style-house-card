@@ -1,9 +1,11 @@
-# Only the README, the license and the card folder are published. Everything else in this
+# Only the README, the license, the card folder and what HACS needs are published. Everything else in this
 # folder (screenshots, notes, other projects) stays on this computer.
 /*
 !/.gitignore
 !/README.md
 !/LICENSE
+!/hacs.json
+!/dist/
 !/energy-house-card/
 
 # Kept local inside the card folder: personal names and settings, old copies,
@@ -16,5 +18,10 @@
 /energy-house-card/tests/
 /energy-house-card/assets/renders/
 /energy-house-card/*.png
+# The five parts of dist/ha-tesla-energy-style-house-card.js, and the tools that make the pictures:
+/energy-house-card/dist/
+/energy-house-card/assets/*.py
+/energy-house-card/batteries/models/
+/energy-house-card/batteries/render_batteries.py
 *.blend1
 __pycache__/

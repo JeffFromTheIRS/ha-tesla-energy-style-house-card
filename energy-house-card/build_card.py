@@ -1,6 +1,8 @@
 """Builds the Energy House card from the Energy page's drawing code (../energy-page-source).
 
-python build_card.py <page source folder> <outdir>     writes art.js, units.js, houses.js, draw.js, card.js: one dashboard resource each
+python build_card.py <page source folder> <outdir> [<folder for the one file>]
+writes art.js, units.js, houses.js, draw.js, card.js, small enough to be stored in Home Assistant as one dashboard resource each,
+and, with a third folder, the same five joined in ha-tesla-energy-style-house-card.js: the file people install (../dist).
 The drawing stays in energy_scene5 / energy_merged / energy_flow_stops; here its fixed sensor names become the card's
 config keys, its pictures move to art.js, its house makes room for the others in houses.py (houses.js), and the rest is checked to hold no sensor name of this home.
 """
@@ -469,3 +471,12 @@ for name, t in js.items():
     open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n").write(t)
     print(name, len(t.encode("utf-8")), "bytes")
     assert len(t.encode("utf-8")) <= 128000, name + " is over Home Assistant's limit for one stored resource (128,000 bytes)"
+if len(sys.argv) > 3:
+    # each part in its own block, so that their names stay apart
+    one = "// Tesla-Style Energy House Card %s\n// https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card\n" % VERSION
+    one += "".join("{\n%s}\n" % js[name] for name in ("art.js", "units.js", "houses.js", "draw.js", "card.js"))
+    assert not re.search(r"(?m)^(import|export|var) ", one), "a part that cannot stand in a block"
+    os.makedirs(sys.argv[3], exist_ok=True)
+    with open(os.path.join(sys.argv[3], "ha-tesla-energy-style-house-card.js"), "w", encoding="utf-8", newline="\n") as t:
+        t.write(one)
+    print("ha-tesla-energy-style-house-card.js", len(one.encode("utf-8")), "bytes")

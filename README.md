@@ -7,10 +7,10 @@
 
 <p align="center">
   <a href="https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/JeffFromTheIRS/ha-tesla-energy-style-house-card"></a>
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
+  <a href="https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
 </p>
 
-<img width="3060" height="1242" alt="The card on a desktop, by day" src="energy-house-card/previews/desktop-day.webp" />
+<img width="3060" height="1242" alt="The card on a desktop, by day" src="https://raw.githubusercontent.com/JeffFromTheIRS/ha-tesla-energy-style-house-card/main/energy-house-card/previews/desktop-day.webp" />
 
 A Home Assistant dashboard card that draws your home with its power flowing live along the wires, and a System Status column beside it, in the style of the Tesla app's Energy screen. It works with any solar, battery and grid sensors, not only Tesla's.
 
@@ -36,13 +36,13 @@ A Home Assistant dashboard card that draws your home with its power flowing live
 
 ## Previews
 
-<img alt="The Classic, Compound and Modern houses by day and by night" src="energy-house-card/previews/houses.webp" />
+<img alt="The Classic, Compound and Modern houses by day and by night" src="https://raw.githubusercontent.com/JeffFromTheIRS/ha-tesla-energy-style-house-card/main/energy-house-card/previews/houses.webp" />
 
-<img alt="The Generic Sedan and the Generic SUV in the garage" src="energy-house-card/previews/cars.webp" />
+<img alt="The Generic Sedan and the Generic SUV in the garage" src="https://raw.githubusercontent.com/JeffFromTheIRS/ha-tesla-energy-style-house-card/main/energy-house-card/previews/cars.webp" />
 
-<img alt="The ten batteries the card can draw" src="energy-house-card/previews/batteries.webp" />
+<img alt="The ten batteries the card can draw" src="https://raw.githubusercontent.com/JeffFromTheIRS/ha-tesla-energy-style-house-card/main/energy-house-card/previews/batteries.webp" />
 
-<img width="300" alt="The card on a narrow screen" src="energy-house-card/previews/narrow.webp" />
+<img width="300" alt="The card on a narrow screen" src="https://raw.githubusercontent.com/JeffFromTheIRS/ha-tesla-energy-style-house-card/main/energy-house-card/previews/narrow.webp" />
 
 ## Customizable
 
@@ -56,25 +56,22 @@ To make your own house and car pictures, follow the [design guide](energy-house-
 
 ## Installing
 
+If you installed an earlier version with five separate files, first remove those five resources: **Settings → Dashboards**, menu (top right), **Resources**.
+
 ### HACS/Marketplace
 
-1. HACS -> Frontend -> Custom repositories
-<br>Add this GitHub repo URL: [https://github.com/stexecute/tesla-style-energy-flow](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card)
-<br>Category: Dashboard
-2. Install Tesla Energy-Style House
-3. Refresh browser cache
+1. Open HACS, click the three dots (top right) and choose **Custom repositories**
+<br>Repository: [https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card)
+<br>Type: Dashboard
+2. Search for **Tesla-Style Energy House Card**, open it and click **Download**
+3. Reload the page (Ctrl+F5), edit a dashboard, add a card and search for **Tesla-Style Energy House Card**
 
 ### Manual
-1. Copy the five files from [`energy-house-card/dist`](energy-house-card/dist) (`art.js`, `units.js`, `houses.js`, `draw.js` and `card.js`) into `/config/www/energy-house-card/` on your Home Assistant.
-2. In **Settings → Dashboards**, open the menu (top right) and choose **Resources**. Add each of the five files as a **JavaScript module**:
+1. Copy [`ha-tesla-energy-style-house-card.js`](dist/ha-tesla-energy-style-house-card.js) from the `dist` folder into `/config/www/` on your Home Assistant. If you had to create the `www` folder, restart Home Assistant.
+2. In **Settings → Dashboards**, open the menu (top right) and choose **Resources**. Add it as a **JavaScript module**:
    ```
-   /local/energy-house-card/art.js
-   /local/energy-house-card/units.js
-   /local/energy-house-card/houses.js
-   /local/energy-house-card/draw.js
-   /local/energy-house-card/card.js
+   /local/ha-tesla-energy-style-house-card.js
    ```
-   All five are needed; the order does not matter.
 3. Reload the page (Ctrl+F5), edit a dashboard, add a card and search for **Tesla-Style Energy House Card**.
 
 The card is drawn for desktop widths. When you add it, it looks for Tesla's sensor names (`..._percentage_charged`, `..._battery_power`, `..._solar_power`, `..._grid_power`, `..._load_power`) and fills them in if it finds them.
