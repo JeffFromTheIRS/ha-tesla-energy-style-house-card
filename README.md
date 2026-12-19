@@ -50,7 +50,11 @@ To make your own house and car pictures, follow the [design guide](energy-house-
 
 ### HACS/Marketplace
 
-Currently not in HACS/marketplace. TBD
+HACS -> Frontend -> Custom repositories
+Add this GitHub repo URL: [https://github.com/stexecute/tesla-style-energy-flow](https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card)
+Category: Dashboard
+Install Tesla Energy-Style House
+Refresh browser cache
 
 ### Manual
 1. Copy the five files from [`energy-house-card/dist`](energy-house-card/dist) (`art.js`, `units.js`, `houses.js`, `draw.js` and `card.js`) into `/config/www/energy-house-card/` on your Home Assistant.
