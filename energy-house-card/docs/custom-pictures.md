@@ -155,6 +155,8 @@ Labels in the same row need room: keep their lines about 15% of the picture apar
 - **Matte, without reflections** of trees or sky. They give away a photo and don't match the card.
 - Fine-tune with **Size**, **Move Across** and **Move Down** under **Car and Charger → Car**.
 
+**Charge Port Open Picture** (optional) takes the place of your car picture while that car is plugged in at home. Make it from the same picture, with only the charge port changed, and save it with the same size in pixels and the same crop. Crop both alike, around whichever needs more room, so the car doesn't move when they swap. Both use the same **Size**, **Move Across** and **Move Down**. It needs all three sensors: **Charger: Vehicle Connected** on, **Car: Charge Cable** on and **Car Location** home (the first two are under **Charger**, or **Second Charger** for the second car, so it never shows with **No Charger**). Until it has loaded, and whenever the car is unplugged, your normal car picture shows.
+
 The Generic Sedan and Generic SUV are drawn only inside a garage: on the built-in houses, or on a Custom house with **Garage Door** set (there, the car's **Size** sizes them too). On a Custom house without it, use a car picture of your own.
 
 ## 8. Tips for the Tesla-app look
@@ -197,4 +199,5 @@ The look to aim for is a softly lit scale model on a dark background, not a phot
 - [ ] Night picture (if any) lines up exactly with the day picture
 - [ ] Spots set, Meter Box Faces set, conduits run along walls and ground, grid's first run at least 10% long
 - [ ] Car picture at the same angle, cropped tight, transparent, matte
+- [ ] Charge port open picture (if any) has the same size in pixels and the same crop as the car picture
 - [ ] After changing pictures, reload the dashboard (Ctrl+F5)

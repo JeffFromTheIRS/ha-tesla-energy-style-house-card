@@ -15,6 +15,7 @@ This file is for an AI assistant (an image model, a 3D or coding agent, or a cha
 | `house.webp` (or `.png`) | yes, for a house | 2:1, 2000 × 1000 px (minimum 1600 × 800), RGBA with a transparent background, under about 1 MB |
 | `house-night.webp` | optional | Pixel-for-pixel the same camera, framing and size as `house`, with the lights on |
 | `car.webp` (or `.png`) | yes, for a car | A render of the car alone, made separately from the house. RGBA, transparent, cropped to the car's own edges (no margin), about 2:1 to 2.3:1, about 800 px wide |
+| `car-port-open.webp` | optional | Pixel-for-pixel the same camera, crop and size as `car`, with only the charge port open |
 | Card settings (YAML) | yes, for a house | The spots and conduit bends measured on *your* picture (see "Settings to return"), so the user can paste them in |
 
 ## The camera (must match)
@@ -112,6 +113,7 @@ Render the car **on its own, as a separate picture**: never inside the house pic
 - Transparent background, with no ground showing (a shadow-catcher ground, which leaves only the shadow, is fine). A soft dark contact shadow under the tyres only.
 - Paint as the user asks. If they don't say, use white or light grey (the card's own cars are white with dark red tail lights and smoky glass). Use matte paint: no environment reflections.
 - No licence plate text.
+- **Optional, the charge port open** (`car_picture_port_open`): the card shows this picture instead of `car_picture` while the car is plugged in at home. Change only the charge port, with no cable (the card can draw one). Crop both pictures with **one** box, around whichever needs more room, so they have the same size in pixels and the car does not move when the card swaps them.
 
 **Check the angle** (on the car itself): the line along the foot of the tail (or of the nose, for nose out) climbs to the **left** at **17° ± 3°**, the line through the near side's two tyre contact points climbs to the **right** at **12° ± 3°**, and vertical edges are vertical. These are the house's slants. If they fail, redo the car.
 
@@ -157,6 +159,17 @@ from PIL import Image
 im = Image.open("car-full.png").convert("RGBA")
 solid = im.getchannel("A").point(lambda a: 255 if a > 8 else 0)   # ignore the shadow's faintest edge
 im.crop(solid.getbbox()).save("car.webp", quality=90)
+```
+
+With a charge-port-open picture too, render it from the same camera and resolution, then crop **both** with one shared box instead:
+
+```python
+from PIL import Image, ImageChops
+pair = [Image.open(f).convert("RGBA") for f in ("car-full.png", "car-port-open-full.png")]
+solid = [im.getchannel("A").point(lambda a: 255 if a > 8 else 0) for im in pair]
+box = ImageChops.lighter(*solid).getbbox()        # around whichever picture needs more room
+for im, name in zip(pair, ("car.webp", "car-port-open.webp")):
+    im.crop(box).save(name, quality=90)
 ```
 
 ### Making the car with an image model
@@ -222,6 +235,7 @@ label_grid_x: 76
 label_grid_y: 89
 car: custom
 car_picture: /local/car.webp
+car_picture_port_open: /local/car-port-open.webp   # leave out if you made none
 ```
 
 Tell the user to copy the files into Home Assistant's `/config/www/` folder (or upload them in the card editor), and to reload the dashboard with Ctrl+F5.
@@ -232,6 +246,6 @@ Tell the user to copy the files into Home Assistant's `/config/www/` folder (or 
 2. 2:1, at least 1600 × 800, transparent, everything sharp, outer 3% plain.
 3. No meter box, conduits, charger, battery, car, text or logos in the house picture. The garage door is drawn closed and its corners are returned.
 4. The night picture (if made) matches the day picture exactly, apart from the lighting.
-5. The car is its own picture, rendered on its own (not in or cut out of the house picture), at the same angle, cropped to its edges, transparent and matte.
+5. The car is its own picture, rendered on its own (not in or cut out of the house picture), at the same angle, cropped to its edges, transparent and matte. The port-open picture (if made) matches it exactly, apart from the charge port.
 6. Every spot is on the right feature of *this* picture, the conduits follow walls and ground, and the grid's first run is at least 10% long.
 7. Nothing identifies a real address or person.
