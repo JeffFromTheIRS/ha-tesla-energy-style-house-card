@@ -124,11 +124,11 @@ const HELP = {
   car_picture: 'Needed for Custom. Use a cutout with a clear background, seen from behind.',
   car_picture_port_open: 'Optional - Shown while your car is plugged in at home. Use the same size and framing as Your Car Picture, so the car stays in place.',
   car_picture_size: 'Optional - The picture\'s size.',
-  charger_show: "Optional - For a Custom house: draws the card's wall charger on your picture. When the car is plugged in, its cable hangs from the charger to the plug, and turns round with it.",
+  charger_show: "Optional - For a Custom house: draws the card's wall charger on your picture. When the car is plugged in, its cable hangs from the charger and plugs into the car, and turns round with the charger.",
   spot_charger_x: 'Optional - From the left.', spot_charger_y: 'Optional - From the top.', charger_size: "Optional - The charger's size.",
   charger_facing: 'Optional - The wall the charger hangs on: the one facing left or the one facing right.',
-  charger_plug_out: 'Optional - How far out from the charger the plug lands while the car is plugged in, on the side the charger faces: percent of the picture width.',
-  charger_plug_down: 'Optional - How far below the charger the plug lands: percent of the picture height.',
+  charger_plug_out: 'Optional - How far out from the charger the charge port is, on the side the charger faces: percent of the picture width.',
+  charger_plug_down: 'Optional - How far below the charger the charge port is: percent of the picture height.',
   battery_show: "Optional - For a Custom house: draws the card's battery on your picture, at the battery's spot.",
   battery_facing: 'Optional - The wall the battery stands against: the one facing left or the one facing right.', battery_size: "Optional - The battery's size.",
   ...Object.fromEntries(['solar', 'home', 'battery', 'grid', 'car'].flatMap((n) => [[`label_${n}_x`, "Optional - Where the label's line touches the picture, from the left."],
@@ -292,7 +292,8 @@ const defaultsFor = (hass) => ({
 });
 
 // The editor: Home Assistant's own form with the card's settings, every default shown as chosen. A default is written into
-// the card only once it is changed; a setting the card already had stays as it was.
+// the card only once it is changed; a setting the card already had stays as it was. A number that is cleared stays empty
+// while its box is typed in (a minus sign alone counts as cleared), and shows its default again after that.
 class EnergyHouseCardEditor extends HTMLElement {
   setConfig(config) { this._config = config; this._show(); }
   set hass(hass) { this._hass = hass; this._show(); }
@@ -304,6 +305,9 @@ class EnergyHouseCardEditor extends HTMLElement {
       this._form.addEventListener('value-changed', (ev) => {
         ev.stopPropagation();
         const config = { ...ev.detail.value };
+        const none = (v) => v === undefined || v === null || v === '', was = this._shown;
+        this._empty = Object.entries(defaultsFor(this._hass)).filter(([k, v]) => typeof v === 'number' && none(config[k]) && !none(was[k])).map(([k]) => k)[0];
+        this._box = this._inUse();
         // what the card uses for each setting left out (with a garage door, the car's label points at its middle)
         for (const [k, v] of Object.entries({ ...defaultsFor(this._hass), ...doorLabels(this._config) })) if (config[k] === v && !(k in this._config)) delete config[k];
         this.dispatchEvent(new CustomEvent('config-changed', { detail: { config }, bubbles: true, composed: true }));
@@ -311,6 +315,8 @@ class EnergyHouseCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const data = { ...defaultsFor(this._hass), ...doorLabels(this._config), ...this._config };
+    if (this._empty && this._inUse() !== this._box) this._empty = undefined;
+    if (this._empty) delete data[this._empty];
     // a field with `when` shows only while it holds (Solar's sensor without solar, and so on); the form is given a new
     // schema only when that changes
     const holds = [], keep = (schema) => schema.filter((x) => { if (!x.when) return true; holds.push(!!x.when(data)); return holds[holds.length - 1]; })
@@ -318,8 +324,10 @@ class EnergyHouseCardEditor extends HTMLElement {
     const schema = keep(this._f.schema);
     if (holds.join() !== this._holds) { this._holds = holds.join(); this._form.schema = schema; }
     this._form.hass = this._hass;
-    this._form.data = data;
+    this._form.data = this._shown = data;
   }
+  // the box being typed in, inside Home Assistant's own elements
+  _inUse() { let e = document.activeElement; while (e && e.shadowRoot && e.shadowRoot.activeElement) e = e.shadowRoot.activeElement; return e; }
 }
 if (!customElements.get('energy-house-card-editor')) customElements.define('energy-house-card-editor', EnergyHouseCardEditor);
 
@@ -330,8 +338,9 @@ class EnergyHouseCard extends HTMLElement {
     const entity = (name, filter) => ({ name, selector: { entity: filter ? { filter } : {} } });
     const power = (name) => entity(name, { domain: 'sensor', device_class: 'power' });
     const color = (name, normal) => ({ name, selector: { ui_color: { default_color: normal } } });
-    const percent = (name) => ({ name, selector: { number: { min: 0, max: 100, mode: 'box', unit_of_measurement: '%' } } });
-    const box = (name, min, max, unit) => ({ name, selector: { number: { min, max, mode: 'box', ...(unit ? { unit_of_measurement: unit } : {}) } } });
+    const box = (name, min, max, unit, more) => ({ name, selector: { number: { min, max, mode: 'box', ...(unit ? { unit_of_measurement: unit } : {}), ...more } } });
+    const percent = (name) => box(name, 0, 100, '%');
+    const place = (name, min = 0, max = 100, unit = '%') => box(name, min, max, unit, { step: 'any' });   // where something goes: decimals too
     const picture = (name) => ({ name, selector: { media: { accept: ['image/*'], clearable: true, image_upload: true, hide_content_type: true, content_id_helper: 'A link to a picture works too.' } } });
     const facing = (name) => ({ name, selector: { select: { mode: 'dropdown', options: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }] } } });
     const move = (name, names) => ({ name, selector: { select: { mode: 'dropdown', options: movesFor(names) } } });
@@ -346,10 +355,10 @@ class EnergyHouseCard extends HTMLElement {
           { ...picture('garage_door_picture'), visible: { field: 'garage_door_style', value: 'custom' }, when: (d) => d.house !== 'hip_roof' },
           { ...picture('house_picture'), ...forCustom }, { ...picture('house_picture_night'), ...forCustom },
           power('home_power'),
-          group('Spots on Your Picture', 'mdi:map-marker', ['solar', 'home', 'battery', 'grid', 'car', 'car2', 'meter'].map((k) => ({ type: 'grid', name: '', schema: [percent(`spot_${k}_x`), percent(`spot_${k}_y`)], ...(k === 'car2' ? { when: car2On } : {}) })).concat([{ type: 'grid', name: '', schema: [facing('meter_facing'), box('meter_size', 10, 400, '%')] },
+          group('Spots on Your Picture', 'mdi:map-marker', ['solar', 'home', 'battery', 'grid', 'car', 'car2', 'meter'].map((k) => ({ type: 'grid', name: '', schema: [place(`spot_${k}_x`), place(`spot_${k}_y`)], ...(k === 'car2' ? { when: car2On } : {}) })).concat([{ type: 'grid', name: '', schema: [facing('meter_facing'), box('meter_size', 10, 400, '%')] },
             { name: 'garage_door', selector: { text: {} } }, { name: 'garage_door_2', selector: { text: {} }, when: (d) => car2On(d) || charger2On(d) }]), { name: 'spots', ...forCustom }),
           group('Conduits on Your Picture', 'mdi:vector-polyline', ['solar', 'home', 'battery', 'grid'].map((k) => ({ name: `conduit_${k}`, selector: { text: {} } })), { name: 'conduits', ...forCustom }),
-          group('Labels on Your Picture', 'mdi:label-outline', ['solar', 'home', 'battery', 'grid', 'car', 'car2'].map((k) => ({ type: 'grid', name: '', column_min_width: '90px', schema: [percent(`label_${k}_x`), percent(`label_${k}_y`), percent(`label_${k}_text`), facing(`label_${k}_side`)], ...(k === 'car2' ? { when: car2On } : {}) })), { name: 'labels', ...forCustom }),
+          group('Labels on Your Picture', 'mdi:label-outline', ['solar', 'home', 'battery', 'grid', 'car', 'car2'].map((k) => ({ type: 'grid', name: '', column_min_width: '90px', schema: [place(`label_${k}_x`), place(`label_${k}_y`), place(`label_${k}_text`), facing(`label_${k}_side`)], ...(k === 'car2' ? { when: car2On } : {}) })), { name: 'labels', ...forCustom }),
         ]),
         group('Solar', 'mdi:solar-power', [{ name: 'solar_none', selector: { boolean: {} } }, { ...power('solar_power'), when: (d) => !d.solar_none }]),
         group('Battery', 'mdi:home-battery', [
@@ -371,7 +380,7 @@ class EnergyHouseCard extends HTMLElement {
           { ...group('Car', 'mdi:car', [
             { name: 'car', selector: { select: { mode: 'dropdown', options: CARS } } },
             { ...picture('car_picture'), ...forCustomCar }, { ...picture('car_picture_port_open'), ...forCustomCar }, { ...box('car_picture_size', 10, 400, '%'), when: (d) => d.car === 'custom' || inGarage(d, '') },
-            ...[box('car_picture_x', -300, 300), box('car_picture_y', -300, 300)].map((f) => ({ ...f, ...forCustomCar })),
+            ...[place('car_picture_x', -300, 300, ''), place('car_picture_y', -300, 300, '')].map((f) => ({ ...f, ...forCustomCar })),
             { name: 'car_name', selector: { text: {} } },
             entity('car_location', { domain: 'device_tracker' }), entity('car_battery', { domain: 'sensor', device_class: 'battery' }),
             entity('car_range', { domain: 'sensor' }), entity('car_charge_limit', { domain: ['number', 'sensor'] }),
@@ -380,13 +389,13 @@ class EnergyHouseCard extends HTMLElement {
             ...[power('car_power'), entity('car_plugged_in', { domain: 'binary_sensor' }), entity('car_cable', { domain: 'binary_sensor' })]
               .map((f) => ({ ...f, when: (d) => !noCar(d) })),
             { name: 'charger_show', selector: { boolean: {} }, when: (d) => (d.house || 'classic') === 'custom' },
-            ...[{ type: 'grid', name: '', schema: [percent('spot_charger_x'), percent('spot_charger_y')] }, facing('charger_facing'), { type: 'grid', name: '', schema: [box('charger_plug_out', -100, 100, '%'), percent('charger_plug_down')] }, box('charger_size', 10, 400, '%')]
+            ...[{ type: 'grid', name: '', schema: [place('spot_charger_x'), place('spot_charger_y')] }, facing('charger_facing'), { type: 'grid', name: '', schema: [place('charger_plug_out', -100), place('charger_plug_down')] }, box('charger_size', 10, 400, '%')]
               .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger_show })),
           ]), when: (d) => !noCharger(d) && (!noCar(d) || (d.house || 'classic') === 'custom') },
           // the second car and its charger, laid out like the first's
           { ...group('Second Car', 'mdi:car-multiple', [
             { name: 'car2', selector: { select: { mode: 'dropdown', options: CARS } } },
-            ...[picture('car2_picture'), picture('car2_picture_port_open'), box('car2_picture_size', 10, 400, '%'), box('car2_picture_x', -300, 300), box('car2_picture_y', -300, 300)]
+            ...[picture('car2_picture'), picture('car2_picture_port_open'), box('car2_picture_size', 10, 400, '%'), place('car2_picture_x', -300, 300, ''), place('car2_picture_y', -300, 300, '')]
               .map((f) => ({ ...f, when: (d) => d.car2 === 'custom' || (f.name === 'car2_picture_size' && inGarage(d, '2')) })),
             { name: 'car2_name', selector: { text: {} } },
             entity('car2_location', { domain: 'device_tracker' }), entity('car2_battery', { domain: 'sensor', device_class: 'battery' }),
@@ -396,7 +405,7 @@ class EnergyHouseCard extends HTMLElement {
             ...[power('car2_power'), entity('car2_plugged_in', { domain: 'binary_sensor' }), entity('car2_cable', { domain: 'binary_sensor' })]
               .map((f) => ({ ...f, when: car2On })),
             { name: 'charger2_show', selector: { boolean: {} }, when: (d) => (d.house || 'classic') === 'custom' },
-            ...[{ type: 'grid', name: '', schema: [percent('spot_charger2_x'), percent('spot_charger2_y')] }, facing('charger2_facing'), { type: 'grid', name: '', schema: [box('charger2_plug_out', -100, 100, '%'), percent('charger2_plug_down')] }, box('charger2_size', 10, 400, '%')]
+            ...[{ type: 'grid', name: '', schema: [place('spot_charger2_x'), place('spot_charger2_y')] }, facing('charger2_facing'), { type: 'grid', name: '', schema: [place('charger2_plug_out', -100), place('charger2_plug_down')] }, box('charger2_size', 10, 400, '%')]
               .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger2_show })),
           ]), when: (d) => charger2On(d) && (car2On(d) || (d.house || 'classic') === 'custom') },
         ]),

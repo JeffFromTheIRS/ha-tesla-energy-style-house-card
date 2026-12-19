@@ -91,7 +91,7 @@ Make the car in an image of its own, with its own prompt (see "The car picture")
 The card draws these, so they must not be in the picture:
 
 - the electrical meter box and any conduits or cables between the parts;
-- a wall charger (EV charger), when the user wants the card's own (`charger_show: true`);
+- a wall charger (EV charger) and its cable, when the user wants the card's own, a Tesla Wall Connector (Gen 3) (`charger_show: true`);
 - a home battery, when the user wants the card's own (`battery_show: true`);
 - the car and its shadow (leave its parking space on the driveway empty: the car is its own picture). If you start from a photo with the user's car in it, take the car out and fill in the driveway behind it;
 - text, labels, arrows, watermarks.
@@ -184,7 +184,7 @@ Generate several, keep one that passes the angle check, remove the background if
 
 ## Settings to return (house)
 
-Measure every spot on **your finished picture** in percent: `across = x / width × 100` from the left edge, `down = y / height × 100` from the top edge. Round to whole numbers. In Blender, use `bpy_extras.object_utils.world_to_camera_view(scene, cam, point)`: it returns `(u, v)` with v counted from the bottom, so `across = u × 100` and `down = (1 − v) × 100`.
+Measure every spot on **your finished picture** in percent: `across = x / width × 100` from the left edge, `down = y / height × 100` from the top edge. One decimal is enough (`3.5`). In Blender, use `bpy_extras.object_utils.world_to_camera_view(scene, cam, point)`: it returns `(u, v)` with v counted from the bottom, so `across = u × 100` and `down = (1 − v) × 100`.
 
 | Setting | Put it at |
 |---|---|
@@ -197,6 +197,7 @@ Measure every spot on **your finished picture** in percent: `across = x / width 
 | `garage_door_style` | Optional. `default` (the picture's own door), `roller`, `glass`, `panel`, `flush`, `carriage`, or `custom` with `garage_door_picture`: the shut door drawn over the picture's. Needs `garage_door`. |
 | `garage_door` | The garage door's four corners, as `"across,down across,down across,down across,down"`, in any order. Measure the opening itself, not its trim. For a second car's door, `garage_door_2`. |
 | `spot_charger_x/y` | The middle of where the charger hangs, on a wall beside the parking space. Also `charger_facing`. |
+| `charger_plug_out`, `charger_plug_down` | The car's charge port, counted from the charger in percent of the house picture: out on the side the charger faces, and down. While the car is plugged in, the cable hangs from the charger to the floor and up into the port. |
 | `conduit_<solar|home|battery|grid>` | Bend points, in order from the part, as `"across,down across,down"`. Leave it out for a straight run. |
 | `label_<part>_x/y` | Where each label's thin line touches the picture: on the panels, the battery, the grid line near the street, a wall, the car. Labels in one row (Solar, Home, Car on top; Battery, Grid below) need their lines about 15% apart across; otherwise set one's `label_<part>_side: left`. |
 

@@ -1,5 +1,7 @@
 """Makes the card's own pictures: car, charger, sun, moon and clouds. python make_assets.py <page source folder> [render]
-"render" runs Blender for the car and the charger (render_assets.py) first. Writes the .webp files and pack.json beside this file."""
+"render" runs Blender for the sedan (render_assets.py) first; the SUV's render (renders/car_suv.png) is made apart: car_paint.draw_suv, then
+render_assets.py with "suv". Writes the .webp files and pack.json beside this file. "handle" makes the charging handle only, "charger" the charger
+only (the same handle is in its pictures: after a change to the handle make both), and they leave the others as they are."""
 import json, math, os, subprocess, sys
 import numpy as np
 from PIL import Image
@@ -10,15 +12,49 @@ import energy_scene5 as e
 import car_paint
 TMP = os.path.join(HERE, "renders"); os.makedirs(TMP, exist_ok=True)
 K = 4
-if "render" in sys.argv:
+blender = lambda *more: subprocess.run(["C:/Program Files/Blender Foundation/Blender 5.3/blender.exe", "--background", "--factory-startup", "--python-exit-code", "1", "--python",
+                                        os.path.join(HERE, "render_assets.py"), "--", os.path.join(TMP, "scene.json"), TMP, *more], capture_output=True, text=True)
+if {"render", "handle", "charger"} & set(sys.argv):
     json.dump({"cam": {"at": e.CAM, "right": e.CAM_R, "up": e.CAM_UP, "forward": e.CAM_F, "f": e.F_PX},
                "car": {"k": e.CAR_K, "ya": e.CAR_YA, "rear": e.CAR_REAR, "y": (e.Y0 + e.Y1) / 2},
                "charger": {"k": e._wc["scale"], "x": e._wc["xc"], "wall": e._wc["ywall"], "z": e._wc["zc"]}}, open(os.path.join(TMP, "scene.json"), "w"))
+if "handle" in sys.argv:
+    r = blender("12", "handle"); assert r.returncode == 0, r.stdout[-2500:] + r.stderr[-2500:]
+    info = json.load(open(os.path.join(TMP, "handle.json"))); im = Image.open(os.path.join(TMP, "handle.png")).convert("RGBA"); k = im.width / info["box"][2]
+    x0, y0, x1, y1 = im.getchannel("A").point(lambda v: 255 * (v > 6)).getbbox()
+    x0, y0, x1, y1 = math.floor(x0 / k * 2) / 2, math.floor(y0 / k * 2) / 2, math.ceil(x1 / k * 2) / 2, math.ceil(y1 / k * 2) / 2
+    im = im.crop([round(v * k) for v in (x0, y0, x1, y1)]).resize((round((x1 - x0) * 6), round((y1 - y0) * 6)), Image.LANCZOS)
+    im.save(os.path.join(HERE, "handle.webp"), quality=80, alpha_quality=80, method=6)
+    pack = json.load(open(os.path.join(HERE, "pack.json")))
+    # from the plug, at 0,0: its picture's place, where the cable goes in, and the way it leaves (5 along it)
+    pack["handle"] = {"size": im.size, "rect": [x0 + info["box"][0], y0 + info["box"][1], x1 - x0, y1 - y0],
+                      "end": [round(v, 1) for v in info["end"] + [5 * v for v in info["way"]]]}
+    json.dump(pack, open(os.path.join(HERE, "pack.json"), "w"), indent=1)
+    print("handle", pack["handle"], os.path.getsize(os.path.join(HERE, "handle.webp")), "bytes")
+if "charger" in sys.argv:
+    r = blender("12", "charger"); assert r.returncode == 0, r.stdout[-2500:] + r.stderr[-2500:]
+    info = json.load(open(os.path.join(TMP, "charger.json"))); pack = json.load(open(os.path.join(HERE, "pack.json"))); bx, by = info["box"][:2]
+    for left in ("", "_left"):
+        # without its handle and with it in one frame, so that the card only swaps the picture
+        ims = [Image.open(os.path.join(TMP, "charger" + left + d + ".png")).convert("RGBA") for d in ("", "_docked")]; k = ims[0].width / info["box"][2]
+        bb = [im.getchannel("A").point(lambda v: 255 * (v > 8)).getbbox() for im in ims]
+        x0, y0, x1, y1 = (f(g(b[i] for b in bb) / k * 2) / 2 for i, (f, g) in enumerate(((math.floor, min), (math.floor, min), (math.ceil, max), (math.ceil, max))))
+        for im, d in zip(ims, ("", "_docked")):
+            name = "charger" + left + d; im = im.crop([round(v * k) for v in (x0, y0, x1, y1)]).resize((round((x1 - x0) * 5), round((y1 - y0) * 5)), Image.LANCZOS)
+            im.save(os.path.join(HERE, name + ".webp"), quality=78, alpha_quality=70, method=6)
+            pack[name] = {"size": im.size, "rect": [x0 + bx, y0 + by, x1 - x0, y1 - y0]}
+            if d:
+                pack[name]["cord"] = [round(v, 1) for v in info[name][-1]]      # where the hung-up cable goes into the handle
+            print(name, pack[name], os.path.getsize(os.path.join(HERE, name + ".webp")), "bytes")
+    pack["charger"]["light"] = [[round(v, 2) for v in p] for p in info["charger"]]      # its light, from the top down
+    json.dump(pack, open(os.path.join(HERE, "pack.json"), "w"), indent=1)
+if {"handle", "charger"} & set(sys.argv):
+    sys.exit()
+if "render" in sys.argv:
     car_paint.draw(TMP)
-    r = subprocess.run(["C:/Program Files/Blender Foundation/Blender 5.3/blender.exe", "--background", "--factory-startup", "--python-exit-code", "1", "--python", os.path.join(HERE, "render_assets.py"), "--",
-                        os.path.join(TMP, "scene.json"), TMP, str(K)], capture_output=True, text=True)
+    r = blender(str(K))
     assert r.returncode == 0, r.stdout[-2500:] + r.stderr[-2500:]
-pack = {}
+pack = {k: v for k, v in json.load(open(os.path.join(HERE, "pack.json"))).items() if k == "handle" or k.startswith("charger")}      # made on their own
 
 
 def save(name, im, q, rect=None, alpha=45):
@@ -38,7 +74,6 @@ def crop(name, k, q, right=1000):
 
 crop("car", 1.9, 62, 414)         # the garage wall hides the rest in every house
 crop("car_suv", 1.9, 62, 414)     # the SUV, the same way
-crop("charger", 2.5, 70)
 
 
 def noise(h, w, cells, seed, octaves=6, gain=0.5):

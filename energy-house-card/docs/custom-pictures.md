@@ -49,7 +49,7 @@ Add the picture in the card editor under **Home → Your Picture**. You can uplo
 The card draws these itself, so keep them out of your picture, or they'll show twice:
 
 - the meter box, and the conduits between the meter and the other parts;
-- the wall charger, if you turn on **Wall Charger on Your Picture**;
+- the wall charger (a Tesla Wall Connector), if you turn on **Wall Charger on Your Picture**;
 - the battery, if you turn on **Battery on Your Picture**;
 - the car, if you use a car picture (leave its parking space empty);
 - any text, labels or arrows.
@@ -66,7 +66,7 @@ Without **Garage Door**, the card lays your car picture over the house at the ca
 
 <img alt="An example picture with each spot, a conduit bend and the percent rulers" src="spots-and-conduits.svg" />
 
-Each part has a spot on your picture, under **Home → Spots on Your Picture**. Spots are in percent of **your picture**, not of the card: **Across** from its left edge, **Down** from its top edge.
+Each part has a spot on your picture, under **Home → Spots on Your Picture**. Spots are in percent of **your picture**, not of the card: **Across** from its left edge, **Down** from its top edge. Decimals work in every position box, so you can split the difference: 3.5 sits between 3 and 4.
 
 To read a spot, open the picture in any image editor and hover over the point. Note its pixel position, then work out:
 `Across = x ÷ picture width × 100` and `Down = y ÷ picture height × 100`.
@@ -80,7 +80,7 @@ To read a spot, open the picture in any image editor and hover over the point. N
 | **Grid** | Where the grid comes in: out on the ground towards the street or the pole | Starts the grid conduit |
 | **Car** (and **Second Car**) | The middle of the parking space, on the driveway | Centres your car picture here (not used with **Garage Door**) |
 | **Garage Door** (and **Second Garage Door**) | The door's four corners as `across,down` pairs, in any order, for example `21,65 32,71 32,49 21,42` | Opens the door and parks the car inside while it is home. The car's label line points at the door unless you set it |
-| **Charger** (and **Second Charger**) | The middle of the charger, on its wall (under **Car and Charger → Charger**) | Draws its wall charger here. Set **Charger Faces**. **Plug Horizontal** and **Plug Vertical** say where the plug lands while the car is plugged in. |
+| **Charger** (and **Second Charger**) | The middle of the charger, on its wall (under **Car and Charger → Charger**) | Draws its wall charger here, a Tesla Wall Connector (Gen 3). Its handle sits in the charger until the car is plugged in. Set **Charger Faces**. **Plug Horizontal** and **Plug Vertical** say where the car's charge port is, counted from the charger: while the car is plugged in, the cable hangs from the charger to the floor and up into the port. The car is drawn over the plug, so it shows best at the car's edge (with a garage door set and the charger outside it, the plug is on top). |
 
 ## 5. Running the conduits
 
@@ -155,7 +155,7 @@ Labels in the same row need room: keep their lines about 15% of the picture apar
 - **Matte, without reflections** of trees or sky. They give away a photo and don't match the card.
 - Fine-tune with **Size**, **Move Across** and **Move Down** under **Car and Charger → Car**.
 
-**Charge Port Open Picture** (optional) takes the place of your car picture while that car is plugged in at home. Make it from the same picture, with only the charge port changed, and save it with the same size in pixels and the same crop. Crop both alike, around whichever needs more room, so the car doesn't move when they swap. Both use the same **Size**, **Move Across** and **Move Down**. It needs all three sensors: **Charger: Vehicle Connected** on, **Car: Charge Cable** on and **Car Location** home (the first two are under **Charger**, or **Second Charger** for the second car, so it never shows with **No Charger**). Until it has loaded, and whenever the car is unplugged, your normal car picture shows.
+**Charge Port Open Picture** (optional) takes the place of your car picture while that car is plugged in at home. Make it from the same picture, with only the charge port changed, and save it with the same size in pixels and the same crop. Crop both alike, around whichever needs more room, so the car doesn't move when they swap. Both use the same **Size**, **Move Across** and **Move Down**. It needs all three sensors: **Charger: Vehicle Connected** on, **Car: Charge Cable** on and **Car Location** home (the first two are under **Charger**, or **Second Charger** for the second car, so it never shows with **No Charger**). Until it has loaded, and whenever the car is unplugged, your normal car picture shows. If the card draws your charger, set **Plug Horizontal** and **Plug Vertical** so that the plug meets the open port.
 
 The Generic Sedan and Generic SUV are drawn only inside a garage: on the built-in houses, or on a Custom house with **Garage Door** set (there, the car's **Size** sizes them too). On a Custom house without it, use a car picture of your own.
 

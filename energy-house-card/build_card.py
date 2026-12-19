@@ -15,11 +15,11 @@ import houses as H
 import pack_houses
 import energy_scene5 as e, energy_merged as m, energy_flow_stops as f, energy_status as st
 
-VERSION = "0.45.0"         # card.js
-DRAW_VERSION = "0.23.0"    # draw.js, raised only when it changes
-ART_VERSION = "0.18.0"      # art.js, the same
+VERSION = "0.48.0"         # card.js
+DRAW_VERSION = "0.24.0"    # draw.js, raised only when it changes
+ART_VERSION = "0.19.0"      # art.js, the same
 UNITS_VERSION = "0.9.3"    # units.js, the same
-HOUSES_VERSION = "0.40.2"   # houses.js, the same
+HOUSES_VERSION = "0.43.0"   # houses.js, the same
 # The sensor names written into the drawing code, and the config key each one becomes. They belong to one home, so they
 # are kept in my-names.json beside this file, which Git ignores:
 #   {"sensors": {"sensor.my_home_meter": "home_meter", ...}, "car_label": "MY CAR", "never": ["words that must not be left"]}
@@ -75,9 +75,19 @@ RENDERS = os.path.join(HERE, "batteries", "renders")
 NAMES = {"battery": "battery", "powerwall_2": "powerwall 2", "ocean_pro": "ocean pro", "apower_2": "apower 2",
          "iq_battery_10c": "iq battery 10c", "solix_x1": "solix x1", "nexis": "solaredge nexis",
          "iq_battery_5p": "iq battery 5p", "sigenstor": "sigenstor"}
-# The charger's cable in the card's own two shapes. Plugged in: a quarter round from the unit down to the floor, an even
-# climb, level into the car. Stowed: one hanging loop that comes back up behind the unit.
+# The charger's cable in the card's own two shapes, drawn round and as wide as on the Custom house (houses.js, cord). Plugged in: a quarter round from the unit down to the floor, an even
+# climb, level into the car. Stowed: one hanging loop that comes back up into its handle, in the holster at the unit's side.
 import math
+PACK = json.load(open(os.path.join(HERE, "assets", "pack.json")))
+
+
+def hung(cord, low=418.6):
+    """the cable hung up: from under the charger (x 252.8) down into one loop and up into its handle, which hangs in the charger's side"""
+    (x0, y0), (x1, y1) = (252.8, 366.2), cord; m, h = (x0 + x1) / 2, (x1 - x0) * 0.3
+    return "M%.1f %.1f C%.1f %.1f %.1f %.1f %.1f %.1f C%.1f %.1f %.1f %.1f %.1f %.1f" % (x0, y0, x0, low - 8, m - h, low, m, low, m + h, low, x1, low - 8, x1, y1)
+
+
+inner_ = '<g clip-path="url(#eh-door)">'
 OLD = {k: getattr(e, k) for k in ("WC_CABLE", "WC_CABLE_D", "WC_STOW", "WC_STOW_D")}
 arc = [math.radians(10 * i) for i in range(10)]
 e.CABLE_APP_MM = ([(110 * (1 - math.cos(a)) ** 1.3, 20 + 340 * (1 - math.sin(a))) for a in arc]
@@ -92,9 +102,17 @@ paths = re.findall(r'<path d="([^"]+)"', OLD["WC_CABLE"])
 assert len(paths) == 3 and paths[1] == OLD["WC_CABLE_D"]
 for old, (i, j) in ((paths[0], e.CABLE_FLOOR), (paths[2], (e.CABLE_HANDLE, len(e.CABLE_3D) - 2))):
     e.WC_CABLE = once(e.WC_CABLE, old, e._spline(e.CABLE_3D, i, j))
-loop = [(95 * (1 - math.cos(a)), -590 * math.sin(a) ** 0.85) for a in [math.pi * i / 22 for i in range(23)]] + [(186, 62), (158, 122), (100, 160)]
-e.WC_STOW_D = e.line([e.wc_pt(-12 + x, -196 + y, 38) for x, y in loop])
-e.WC_STOW = OLD["WC_STOW"].replace(OLD["WC_STOW_D"], e.WC_STOW_D)
+# (the hip roof house draws this one from here; the others' are made the same way in houses.js, cord)
+shade, flat, grip = re.findall(r"<path [^>]*/>", e.WC_CABLE)
+x0, y0, *_, x1, y1 = map(float, re.findall(r"[-.0-9]+", re.search(r' d="([^"]+)"', shade)[1]))
+e.WC_CABLE = ('<g filter="url(#eh-soft3)"><path d="M%.0f %.0fL%.0f %.0f" fill="none"/>' % (x0 - 12, y0 - 12, x1 + 12, y1) + once(once(shade, ' filter="url(#eh-soft3)"', ""), 'stroke-width="6.1"', 'stroke-width="5.5"')
+              + "</g>${window.__energyHouse.cord('" + e.WC_CABLE_D + "', 1)}" + once(grip, 'stroke-width="5.4"', 'stroke-width="4.8"'))
+e.WC_STOW_D = hung(PACK["charger_docked"]["cord"])
+shade, cord_ = re.findall(r"<path [^>]*/>", OLD["WC_STOW"].replace(OLD["WC_STOW_D"], e.WC_STOW_D))
+shade = once(shade, ' filter="url(#eh-soft3)"', "")
+# the line that is not drawn keeps the narrow loop's shadow whole (its filter reaches as far as the shape is wide)
+e.WC_STOW = inner_ + '<g filter="url(#eh-soft3)"><path d="M238 366H280" fill="none"/>' + once(shade, 'stroke-width="5.6"', 'stroke-width="5"') + "</g>${window.__energyHouse.cord('" + e.WC_STOW_D + "', 1)}</g>"
+scene = once(scene, "evParts, %s)" % e.WC_CABLE_W, "evParts, 3)")
 for k, old in OLD.items():
     assert old not in (e.WC_CABLE, e.WC_STOW)
     scene = scene.replace(old, getattr(e, k))
@@ -164,11 +182,22 @@ slot('<polygon points="%s" fill="#eef3fa"' % e.SKY_PV, '${hs ? `<path d="${hs.pv
 inner, hang = '<g clip-path="url(#eh-door)">', '<g transform="${hs ? hs.wc : \'\'}">'
 led = '<path d="%s" fill="none" stroke="${led}" stroke-width="1.5" stroke-linecap="round" clip-path="url(#eh-door)"/>' % e.WC_LED
 assert e.wc_body.startswith(inner) and e.WC_STOW.startswith(inner)
-slot(e.wc_body + led, inner + hang + e.wc_body[len(inner):] + led.replace(' clip-path="url(#eh-door)"', "${hs ? '' : ' clip-path=\"url(#eh-door)\"'}") + "</g>")
+# (0.47) the charger's light: a thin line down its glass, bright at its top with a glow round it, and fading toward its foot
+(lx, ly), (mx, my), (nx, ny) = PACK["charger"]["light"]
+bx, by = 2 * mx - (lx + nx) / 2, 2 * my - (ly + ny) / 2          # the curve through the three
+def down(t):
+    """the light's line from its top, so far down"""
+    return "M%.2f %.1fQ%.2f %.1f %.2f %.1f" % (lx, ly, lx + (bx - lx) * t, ly + (by - ly) * t, *((1 - t) ** 2 * a + 2 * t * (1 - t) * b_ + t * t * c for a, b_, c in ((lx, bx, nx), (ly, by, ny))))
+
+
+LIGHT = "".join('<path d="%s" stroke-width="%s"%s/>' % (down(t), w_, o and ' stroke-opacity="%s"' % o) for t, w_, o in ((0.65, "2.6", ".2"), (1, "1.1", ".45"), (0.8, "1.15", ".5"), (0.55, "1.2", ""))) + "</g>"
+LIT = '<g class="wc-led" fill="none" stroke="${led}" stroke-linecap="round"'
+slot(e.wc_body + led, inner + hang + e.wc_body[len(inner):] + LIT + ">" + LIGHT + "</g>")
+scene = once(scene, "'#3e8cff' : '#c9ccd1';", "'#3e8cff' : 'none';")      # unlit: the picture's own dark line
 slot(inner + hang + e.wc_body[len(inner):], inner + hang + e.wc_body[len(inner):] + "</g>" + hang)
 slot(e.WC_STOW, inner + hang + e.WC_STOW[len(inner):] + "</g>")
 wrap(e.WC_CABLE, "hs.cable")
-code("'%s'" % e.WC_CABLE_D, "hs.cableD")
+slot("flowMix('%s'" % e.WC_CABLE_D, "flowMix((hs ? hs.cableD : '%s')" % e.WC_CABLE_D)
 # the labels' lines, then the labels
 a_, b_ = scene.index('<g stroke="#858585" stroke-opacity=".8"'), scene.rindex("</svg>`;")
 assert scene[a_:b_].count("<path") == 5 and scene[:a_].endswith("${skyFront}")
@@ -198,11 +227,11 @@ slot('${here ? `<polygon points="', "${hs && hs.bare ? hs.car(here, plugged, flo
 # The card's own pictures (assets/make_assets.py) in place of the Energy page's
 import base64
 ASSETS = os.path.join(HERE, "assets", "")
-PACK = json.load(open(ASSETS + "pack.json"))
 uri = lambda name: "data:image/webp;base64," + base64.b64encode(open(ASSETS + name + ".webp", "rb").read()).decode()
 placed = lambda name: 'href="%s" x="%s" y="%s" width="%s" height="%s"' % (uri(name), *PACK[name]["rect"])
 tag = lambda svg: re.search(r'href="data:[^"]+" x="[^"]+" y="[^"]+" width="[^"]+" height="[^"]+"', svg).group(0)
-slot(tag(e.wc_body), placed("charger"))
+# (0.47) a Wall Connector Gen 3, its handle in the holster until a car is plugged in
+slot(tag(e.wc_body), placed("charger").replace('href="%s"' % uri("charger"), "href=\"${plugged ? '%s' : '%s'}\"" % (uri("charger"), uri("charger_docked"))))
 slot(tag(e.ghost_in), placed("car"))
 slot(e.ghost_out, '<g clip-path="url(#eh-front)">%s</g>' % e.ghost_out.replace(tag(e.ghost_out), placed("car")))
 for k, name in (("sun", "sun"), ("moon", "moon"), ("c1", "cloud1"), ("c2", "cloud2"), ("c3", "cloud3")):
@@ -227,7 +256,14 @@ scene = re.sub(r"data:[a-z]+/[a-z0-9+.-]+;base64,[A-Za-z0-9+/=]+", picture, scen
 if uri("car_suv") in art:
     i = art.index(uri("car_suv")); art.append(art.pop(i))
     scene = re.sub(r"@@ART(\d+)@@", lambda x: "@@ART%d@@" % (len(art) - 1 if int(x.group(1)) == i else int(x.group(1)) - (int(x.group(1)) > i)), scene)
-assert len(art) == 8 and all(x in {uri(n) for n in PACK} for x in art), "a picture that is not the card's own"
+# and after it the charger with its handle hung up, and both as it is on a wall facing left (the Custom house's)
+for n in ("charger_docked", "charger_left", "charger_left_docked"):
+    if uri(n) in art:
+        i = art.index(uri(n)); art.append(art.pop(i))
+        scene = re.sub(r"@@ART(\d+)@@", lambda x: "@@ART%d@@" % (len(art) - 1 if int(x.group(1)) == i else int(x.group(1)) - (int(x.group(1)) > i)), scene)
+    else:
+        art.append(uri(n))
+assert len(art) == 11 and all(x in {uri(n) for n in PACK} for x in art), "a picture that is not the card's own"
 assert "data:" not in scene + labels + panel
 # The house's wires: each pulse's glow trails half as far again behind its head as on the Energy page (the same fade,
 # stretched). The status column keeps the Energy page's pulse.
@@ -258,7 +294,7 @@ scene = once(scene, "wireIn = look.unit ?", "wireIn = hs && hs.bare ? hs.pwIn : 
 scene = once(scene, "noBat = look.noBattery === true;\n", "noBat = look.noBattery === true, noWc = look.noCharger === true, wcOnly = look.noCar === true && !noWc;\n")
 SHADE = '<polygon points="345.6,509.2 409.8,494.0 288.9,452.0 225.3,466.4" fill="#000000" opacity=".55" filter="url(#eh-soft2)"/>'
 scene = once(scene, ": here ? `" + SHADE + "${plugged ? `", ": here || wcOnly ? `${here ? '" + SHADE + "' : ''}${noWc ? '' : `${plugged ? `")
-LED_END = """stroke-linecap="round"${hs ? '' : ' clip-path="url(#eh-door)"'}/></g>"""
+LED_END = LIGHT + "</g>"
 scene = once(scene, LED_END + '<clipPath id="eh-front">', LED_END + '`}<clipPath id="eh-front">')
 scene = once(scene, "</clipPath>${ghost || !look.carPic ?", "</clipPath>${!here ? '' : ghost || !look.carPic ?")
 # with No Car the garage stands open, empty, so the charger is seen inside it rather than on the closed door
@@ -327,7 +363,7 @@ def second_car(scene, labels, panel):
     scene = once(scene, "(evParts[evRest] || {}).w += Math.max(0, lv(ev) - evParts.reduce((s, q) => s + q.w, 0));\n",
                  "(evParts[evRest] || {}).w += Math.max(0, lv(ev) - evParts.reduce((s, q) => s + q.w, 0));\n"
                  "const evParts2 = take(lv(ev2));\n(evParts2[evRest] || {}).w += Math.max(0, lv(ev2) - evParts2.reduce((s, q) => s + q.w, 0));\n")
-    scene = once(scene, "const led = charging ?", "const led2 = charging2 ? '#35d07f' : plugged2 ? '#3e8cff' : '#c9ccd1';\nconst led = charging ?")
+    scene = once(scene, "const led = charging ?", "const led2 = charging2 ? '#35d07f' : plugged2 ? '#3e8cff' : 'none';\nconst led = charging ?")
     c0 = scene.index("${hs && hs.bare ? hs.car("); c1 = scene.index("</g>${skyFront}")
     section = scene[c0:c1].rstrip()
     assert section.endswith("` : ''}") and section.count("hs.car(") == 1
@@ -388,9 +424,14 @@ done = "window.dispatchEvent(new Event('energy-house-part'));\n"
 # (0.44) the garage door styles (door_styles.js) go in first: the Custom house draws its doors with them too
 own = (open(os.path.join(HERE, "door_styles.js"), encoding="utf-8").read() + open(os.path.join(HERE, "custom_house.js"), encoding="utf-8").read()
        + "window.__energyHouse.houses.custom = custom;\n")
-own = once(own, "@@CHARGER@@", "@@ART%d@@" % art.index(uri("charger")))   # the card's own charger picture, from art.js
+# the card's own charger pictures, from art.js: facing right and facing left, each without its handle and with it; and their hung-up cables
+own = once(own, "'@@CHARGERS@@'", "[%s]" % ", ".join("['%s', '%s', '%s', '%s']" % ('x="%s" y="%s" width="%s" height="%s"' % tuple(PACK[n]["rect"]), "@@ART%d@@" % art.index(uri(n)),
+                                                                          "@@ART%d@@" % art.index(uri(n + "_docked")), hung(PACK[n + "_docked"]["cord"])) for n in ("charger", "charger_left")))
+own = once(own, "@@LIGHT@@", LIT + ">" + LIGHT)
 own = once(own, "@@SEDAN@@", "@@ART%d@@" % art.index(uri("car")))         # (0.43) and its cars, for a Custom house's garage
 own = once(own, "@@SUV@@", "@@ART%d@@" % art.index(uri("car_suv")))
+own = once(own, "@@HANDLE@@", placed("handle"))      # (0.47) the charging handle, small enough to stay with the houses
+own = once(own, "'@@HANDLE_END@@'", json.dumps(PACK["handle"]["end"]))
 js = {
     "art.js": parts % ART_VERSION + "the pictures\n(window.__energyHouse = window.__energyHouse || {}).art = " + json.dumps(art, indent=0) + ";\n" + done,
     "units.js": parts % UNITS_VERSION + "the batteries\n(window.__energyHouse = window.__energyHouse || {}).units = {\n" + ",\n".join(units) + "};\n" + done,

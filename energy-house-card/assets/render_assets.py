@@ -2,14 +2,17 @@
 
 blender --background --factory-startup --python render_assets.py -- <scene.json> <outdir> [k]
 scene.json comes from make_assets.py: the camera, the car's place and scale, the charger's place and scale.
-Writes car.png and charger.png, each the whole 1000 x 660 picture at k times its size; make_assets.py crops and packs them.
+Writes car.png, the whole 1000 x 660 picture at k times its size; make_assets.py crops and packs it.
+With "handle" after k: only the charging handle, as handle.png and handle.json (where its picture and its cable's end are, from the plug).
+With "charger" after k: only the charger, as charger.png, charger_docked.png (its handle in the holster), the same two for a wall facing left, and
+charger.json (the pictures' box, where its light starts and ends, and the docked handle's cable).
 """
 import bpy, bmesh, json, math, os, sys
 import numpy as np
 from mathutils import Matrix, Vector
 a = sys.argv[sys.argv.index("--") + 1:]
 S, OUT, K = json.load(open(a[0])), a[1], float(a[2]) if len(a) > 2 else 3
-BODY = a[3] if len(a) > 3 else ""          # "suv": only the SUV, as car_suv.png
+BODY = a[3] if len(a) > 3 else ""          # "suv": only the SUV, as car_suv.png; "handle", "charger": only those
 scene = bpy.context.scene
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
@@ -171,28 +174,140 @@ def car(SHAPE=SHAPE, LEAN=LEAN, WH=WHEELS, tag=""):
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(32))
 
 
-# ---------------------------------------------------------------- the charger: a rounded white cover on a dark back, millimetres from the wall up and out
+# ---------------------------------------------------------------- the charger: a Tesla Wall Connector (Gen 3) after photos of it, in 1/380 of its height, up and out from the wall
+# The front is white glass: nearly flat on top, widest two fifths of the way down, narrowing to a nearly flat foot, and bowed from top to bottom. The black
+# housing behind it lies on the wall up to LEDGE and sweeps forward to the glass's top edge from there. In its right side is the holster for the handle.
 W = S["charger"]
-hang = lambda x, y, z: (W["x"] + W["k"] * x / 1000, W["wall"] - W["k"] * z / 1000, W["z"] + W["k"] * y / 1000)
+MID, TOP, TIP, LEDGE = -12, 167, -213, 53
+FACE = 1            # 1: hung as it is; -1: mirrored, as the picture of a charger on a wall facing left (which the card turns round, and its lettering reads right again)
+hang = lambda x, y, z: (W["x"] + W["k"] * (MID + FACE * (x - MID)) / 1000, W["wall"] - W["k"] * z / 1000, W["z"] + W["k"] * y / 1000)
+EDGE = [(0, TOP), (40, 166.5), (58, 163.5), (68, 157.5), (73, 147), (81, 107), (88.2, 34), (89.3, 2), (88, -34), (84.6, -82), (74, -150), (70, -178), (66.5, -190.5), (60.5, -197), (49.5, -202), (29, -208), (0, TIP)]
 
 
-def charger():
-    def slab(name, w, y0, y1, z0, z1, r, m, bow=0):
-        ring = []
-        for cx, cy, t0 in ((w - r, y1 - r, 0), (-w + r, y1 - r, 90), (-w + r, y0 + r, 180), (w - r, y0 + r, 270)):
-            ring += [(cx + r * math.cos(math.radians(t0 + q * 15)), cy + r * math.sin(math.radians(t0 + q * 15))) for q in range(7)]
-        n = len(ring)
-        v = [(x, y, z0) for x, y in ring] + [(x, y, z1 - bow * (x / w) ** 2) for x, y in ring] + [(0, (y0 + y1) / 2, z1)]
-        f = [tuple(range(n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [(n + i, n + (i + 1) % n, 2 * n) for i in range(n)]
-        o = mesh(name, v, f, [m], hang)
-        b = o.modifiers.new("edge", "BEVEL"); b.width = 0.012; b.segments = 4; b.limit_method = "ANGLE"; b.angle_limit = math.radians(50)
-    slab("back", 62, -160, 150, 0, 78, 26, mat("back", "#2a2c30", 0.6))
-    slab("cover", 80, -190, 172, 78, 119, 40, mat("cover", "#e6e7ea", 0.35), 7)
-    slab("gland", 14, -206, -180, 40, 74, 8, mat("gland", "#1c1d20", 0.6))
+def through(p, per=6):
+    """a smooth line through the points"""
+    out = []
+    for i in range(len(p) - 1):
+        q = [p[max(i - 1, 0)], p[i], p[i + 1], p[min(i + 2, len(p) - 1)]]
+        out += [tuple(0.5 * (2 * q[1][j] + (q[2][j] - q[0][j]) * t + (2 * q[0][j] - 5 * q[1][j] + 4 * q[2][j] - q[3][j]) * t * t
+                             + (3 * q[1][j] - q[0][j] - 3 * q[2][j] + q[3][j]) * t ** 3) for j in (0, 1)) for t in [k / per for k in range(per)]]
+    return out + [p[-1]]
 
 
-def light(d, power, col=(1, 1, 1)):
-    l = bpy.data.lights.new("sun", "SUN"); l.energy = power; l.angle = 0.6; l.color = col
+def charger(docked):
+    half = through(EDGE); ring = [(MID + x, y) for x, y in half] + [(MID - x, y) for x, y in half[-2:0:-1]]; n = len(ring); cy = (TOP + TIP) / 2
+
+    def out(y):
+        """how far the glass stands off the wall"""
+        t = (TOP - y) / (TOP - TIP)
+        return 121 - (104 if t < 0.52 else 195) * (t - 0.52) ** 2
+    dome = lambda x, y: out(y) - 5 * ((x - MID) / 92) ** 2
+
+    def wide(y):
+        (x0, y0), (x1, y1) = next((a, b) for a, b in zip(half, half[1:]) if b[1] <= y <= a[1] and a[1] != b[1])
+        return x0 + (x1 - x0) * (y0 - y) / (y0 - y1)
+
+    def loft(name, rings, m, ends=True):
+        v = [p for r in rings for p in r]; k = len(rings[0]); last = (len(rings) - 1) * k
+        f = [(i + j, i + (j + 1) % k, i + k + (j + 1) % k, i + k + j) for i in range(0, last, k) for j in range(k)] + [tuple(range(k)), tuple(range(last, last + k))] * ends
+        o = mesh(name, v, f, [m], hang); o.data.set_sharp_from_angle(angle=math.radians(35))
+        return o
+    plate = lambda s, dz: [(MID + (x - MID) * s, cy + (y - cy) * s, dome(MID + (x - MID) * s, cy + (y - cy) * s) + dz) for x, y in ring]
+    loft("edge", [plate(0.95, -8), plate(1, -8), plate(1, -2.5), plate(0.993, -0.8), plate(0.975, -0.2)], mat("edge", "#c3c9cd", 0.25), False)
+    glass = mat("glass", "#e9ebee", 0.22); next(x for x in glass.node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Coat Weight"].default_value = 0.6
+    loft("glass", [plate(s, 0) for s in (0.978, 0.93, 0.86, 0.78, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.001)], glass, False)
+
+    def depth(y):
+        """the housing at this height: its back and front off the wall, and half as wide there"""
+        hf, hb = max(wide(y) - 5, 6), max(wide(y) - 20, 4); z1 = out(y) - 9 - 5 * (hf / 92) ** 2; up = (y - LEDGE) / (TOP - LEDGE)
+        z0 = 0 if y <= LEDGE else (out(y) - 9.5) * (1 - (1 - up) ** 1.7) ** (1 / 1.7)
+        return z0, z1, hb + (hf - hb) * z0 / z1, hf
+
+    def side(y, z):
+        _, z1, hb, hf = depth(y)
+        return MID + hb + (hf - hb) * z / z1
+    black = mat("housing", "#25272b", 0.5)
+    rows = []
+    for y in [-204, -198, -190, -172, -150, -124, -100, -76, -52, -28, 4, 28, 44, LEDGE] + [LEDGE + k * (TOP - LEDGE) for k in (0.02, 0.06, 0.12, 0.2, 0.3, 0.42, 0.55, 0.68, 0.8, 0.9, 0.96)]:
+        z0, z1, hb, hf = depth(y); rows.append([(MID - hb, y, z0), (MID - hf, y, z1), (MID + hf, y, z1), (MID + hb, y, z0)])
+    loft("housing", rows, black)
+    # the holster's oval mouth, dark inside a thin lighter rim
+    for name, r, col, lift in (("rim", 1.12, "#3b3e44", 2), ("holster", 1, "#08090a", 3)):
+        oval = [(-76 + 42 * r * math.cos(t), 55 + 27 * r * math.sin(t)) for t in [2 * math.pi * k / 32 for k in range(32)]]
+        mesh(name, [(side(y, z) + lift, y, z) for y, z in oval], [tuple(range(32))], [mat(name, col, 0.7)], hang)
+
+    def strip(name, x0, y0, x1, y1, m, n=1):
+        """a flat mark on the glass"""
+        v = [(x, y0 + (y1 - y0) * k / n, dome(x, y0 + (y1 - y0) * k / n) + 1.6) for k in range(n + 1) for x in (x0, x1)]
+        mesh(name, v, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(n)], [m], hang)
+    grey = mat("lettering", "#a0a5aa", 0.6); x = MID - 41.5; y, h, w, t = 61, 10, 12.6, 2.3
+    for ch in "TESLA":
+        bars = {"T": [(0, h - t, w, h), (w / 2 - t / 2, 0, w / 2 + t / 2, h - t - 1)], "E": [(0, q, w, q + t) for q in (0, (h - t) / 2, h - t)],
+                "S": [(0, h - t, w, h), (0, (h - t) / 2, t, h), (0, (h - t) / 2, w, (h + t) / 2), (w - t, 0, w, (h + t) / 2), (0, 0, w, t)],
+                "L": [(0, 0, t, h), (0, 0, w, t)], "A": [(0, h - t, w, h), (0, h - 2 * t - 1, w, h - t - 1), (0, 0, t, h - 2 * t - 1), (w - t, 0, w, h - 2 * t - 1)]}[ch]
+        for x0, y0, x1, y1 in bars:
+            strip("lettering", x + x0, y + y0, x + x1, y + y1, grey)
+        x += w + 5
+    strip("slot", MID - 1.6, -172, MID + 1.6, -68, mat("slot", "#6d7278", 0.6), 12)      # the light's; the card draws the light itself
+    light_ = [(MID, yy, out(yy) + 1) for yy in (-70, -131, -169)]
+    if not docked:
+        return light_
+    # the handle in its holster: out of the side, down and out, its cable's end straight down
+    x0, y0 = side(-76, 55), -76
+    return light_ + handle(lambda along, up, across: (x0 + along, y0 + up, 56 + across), DOCKED if FACE > 0 else DOCKED_LEFT)
+
+
+# ---------------------------------------------------------------- the charging handle. Plugged in: its plug out from the wall, the cable's end toward the wall
+# as photos show it from behind the car: black, level or a little up out of the port, arched and narrower toward the cable, a collar, the cable's cone.
+# along it from the plug: half as wide, half as high, the corners' radius. Drawn thicker than life, as its cable is, so that it can be made out.
+HANDLE = [(0, 22, 18.5, 14), (30, 22, 18.5, 14), (30.01, 20.8, 17.6, 15), (75, 19.4, 16.6, 15), (115, 15.2, 13.4, 12.8), (138, 12, 11, 10.8), (138.01, 13, 11.9, 11.8), (148, 12, 11.2, 11.1), (166, 7.1, 7.1, 7)]
+# times life size, thicker still, degrees down at the plug, and more at the cable; its top turned to the viewer; from where to where along it it bends;
+# how much of the plug is inside the holster. On a wall facing left the holster's mouth shows, and the handle goes into it at its own thickness
+PLUGGED, DOCKED, DOCKED_LEFT = (1.0, 1.4, -14, 30, 24, 25, 155, 0), (1.3, 1.45, 48, 38, 0, 80, 150, 30), (1.3, 1.05, 40, 42, 0, 60, 150, 42)
+
+
+def handle(place, pose):
+    """place: from along it, up and across to the charger's own measures"""
+    big, fat, tilt, bend, roll, b0, b1, inside = pose
+    long, n, path, p = HANDLE[-1][0], 66, [], [-inside * big * math.cos(math.radians(tilt)) / big, inside * math.sin(math.radians(tilt))]
+    for k in range(n + 1):
+        t = math.radians(tilt + bend * min(1, max(0, (long * k / n - b0) / (b1 - b0))))
+        path.append((*p, t)); p = [p[0] + long / n * math.cos(t), p[1] - long / n * math.sin(t)]
+
+    def at(d, up, side):
+        k = min(n - 1, int(d / long * n)); f = d / long * n - k; y, z, t = (path[k][i] + (path[k + 1][i] - path[k][i]) * f for i in (1, 0, 2))
+        r = math.radians(roll); up, side = up * math.cos(r) + side * math.sin(r), side * math.cos(r) - up * math.sin(r)
+        return place(big * (z + math.sin(t) * up * fat), big * (y + math.cos(t) * up * fat), side * big * fat)
+
+    def size(d):
+        a, b = next((a, b) for a, b in zip(HANDLE, HANDLE[1:]) if a[0] <= d <= b[0])
+        return [a[i] + (b[i] - a[i]) * (d - a[0]) / (b[0] - a[0]) for i in (1, 2, 3)]
+
+    def loft(name, stations, m):
+        v = []
+        for d in stations:
+            wide, high, r = size(d)
+            for q in range(40):
+                c, s = math.cos(2 * math.pi * q / 40), math.sin(2 * math.pi * q / 40)
+                v.append(at(d, (high - r) * (1 if c > 0 else -1) + r * c, (wide - r) * (1 if s > 0 else -1) + r * s))
+        last = (len(stations) - 1) * 40
+        f = [(i + j, i + (j + 1) % 40, i + 40 + (j + 1) % 40, i + 40 + j) for i in range(0, last, 40) for j in range(40)] + [tuple(range(40)), tuple(range(last, last + 40))]
+        o = mesh(name, v, f, [m], hang); o.data.set_sharp_from_angle(angle=math.radians(35))
+        return o
+
+    def black(name, color, rough):
+        m = mat(name, color, rough); next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Coat Weight"].default_value = 1 if FACE > 0 else 0.15      # facing left it mirrors the suns themselves
+        return m
+    sleeve = loft("sleeve", [0, 15, 30], black("sleeve", "#212327", 0.55)); sleeve.data.materials.append(mat("face", "#17181a", 0.8)); sleeve.data.polygons[-2].material_index = 1
+    loft("grip", sorted([30.01 + 117.99 * k / 36 for k in range(37)] + [75, 115, 138, 138.01]), black("grip", "#2c2e33", 0.47))
+    loft("cone", [148, 157, 166], mat("cone", "#101113", 0.9))
+    b = [at(44 + 6.5 * math.cos(2 * math.pi * k / 24), size(44)[1] + h, 6.5 * math.sin(2 * math.pi * k / 24)) for h in (-1, 1.2) for k in range(24)]
+    o = mesh("button", b, [(k, (k + 1) % 24, 24 + (k + 1) % 24, 24 + k) for k in range(24)] + [tuple(range(24, 48))], [mat("button", "#33363c", 0.4)], hang); o.data.set_sharp_from_angle(angle=math.radians(35))
+    return [at(d, 0, 0) for d in (0, long - 5, long, long - 14)]
+
+
+def light(d, power, col=(1, 1, 1), wide=0.6):
+    l = bpy.data.lights.new("sun", "SUN"); l.energy = power; l.angle = wide; l.color = col
     o = bpy.data.objects.new("sun", l); o.rotation_euler = Vector(d).to_track_quat("-Z", "Y").to_euler(); scene.collection.objects.link(o)
 
 
@@ -208,9 +323,43 @@ scene.render.image_settings.file_format = "PNG"; scene.render.image_settings.col
 scene.view_settings.view_transform = "Standard"
 w = bpy.data.worlds.new("w"); scene.world = w; w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.42
+if BODY == "handle":
+    from bpy_extras.object_utils import world_to_camera_view
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.2
+    # little light all round, the sky's pale sheen along its top, which is what shows of it in a dark garage, and a trace of the floor's light under it:
+    # each light stands where the viewer sees it mirrored in the side that faces so many degrees up, nearer the plug (-) or the cable (+)
+    for up, power, along in ((74, 0.5, -0.3), (74, 0.55, 0), (74, 0.55, 0.3), (-30, 0.14, 0)):
+        n = Vector((math.copysign(math.cos(math.radians(up)), -F.x), -along, math.sin(math.radians(up)))).normalized()
+        light(2 * F.dot(n) * n - F, power, (0.95, 0.98, 1), 0.9)
+    ends = [world_to_camera_view(scene, co, Vector(hang(*p))) for p in handle(lambda along, up, across: (across, up, 420 - along), PLUGGED)]
+    (x, y), tail, end, _ = ((v.x * 1000, (1 - v.y) * 660) for v in ends)
+    box = (x - 20, y - 8, x + 8, y + 14); r = scene.render
+    r.use_border = r.use_crop_to_border = True
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = box[0] / 1000, box[2] / 1000, 1 - box[3] / 660, 1 - box[1] / 660
+    r.filepath = os.path.join(OUT, "handle.png")
+    bpy.ops.render.render(write_still=True)
+    way = math.dist(tail, end)
+    json.dump({"box": [-20, -8, 28, 22], "end": [end[0] - x, end[1] - y], "way": [(end[0] - tail[0]) / way, (end[1] - tail[1]) / way]}, open(os.path.join(OUT, "handle.json"), "w"))
+    sys.exit()
+if BODY == "charger":
+    # the four pictures of it, close up: facing as it is and mirrored ("_left"), each with the handle in its holster ("_docked") and without
+    from bpy_extras.object_utils import world_to_camera_view
+    light((0.75, 0.25, -0.9), 1.5); light((0.15, 0.9, -0.45), 0.9, (0.96, 0.98, 1))
+    box = (214, 322, 80, 76); r = scene.render; info = {"box": box}
+    r.use_border = r.use_crop_to_border = True
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = box[0] / 1000, (box[0] + box[2]) / 1000, 1 - (box[1] + box[3]) / 660, 1 - box[1] / 660
+    for FACE, side_ in ((1, ""), (-1, "_left")):
+        for docked in (False, True):
+            before = set(bpy.data.objects); name = "charger" + side_ + ("_docked" if docked else "")
+            info[name] = [(v.x * 1000, (1 - v.y) * 660) for v in (world_to_camera_view(scene, co, Vector(hang(*p))) for p in charger(docked))]
+            r.filepath = os.path.join(OUT, name + ".png"); bpy.ops.render.render(write_still=True)
+            for o in set(bpy.data.objects) - before:
+                o.hide_render = True
+    json.dump(info, open(os.path.join(OUT, "charger.json"), "w"))
+    sys.exit()
 light((0.75, 0.25, -0.9), 1.5)                 # from over the street: the tail and the top
 light((0.15, 0.9, -0.45), 0.9, (0.96, 0.98, 1))     # softer, on the near side
-for name, make in ((("car_suv", lambda: car(SUV_SHAPE, SUV_LEAN, SUV_WHEELS, "_suv")),) if BODY == "suv" else (("car", car), ("charger", charger))):
+for name, make in ((("car_suv", lambda: car(SUV_SHAPE, SUV_LEAN, SUV_WHEELS, "_suv")),) if BODY == "suv" else (("car", car),)):
     before = set(bpy.data.objects)
     make()
     scene.render.filepath = os.path.join(OUT, name + ".png")
