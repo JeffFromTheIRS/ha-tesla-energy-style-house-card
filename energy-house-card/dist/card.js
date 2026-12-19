@@ -1,7 +1,7 @@
 // Energy House card: the house with its live power flows, and the status column beside it.
 // Built by build_card.py from the Energy page's own drawing code. The pictures and the drawing are separate resources
 // (Home Assistant limits how much one stored resource holds); this one waits for them.
-const VERSION = '0.44.2';
+const VERSION = '0.45.0';
 const PARTS = (window.__energyHouse = window.__energyHouse || {});
 const CSS = `:host { display: block; }
 ha-card { display: flex; flex-direction: column; justify-content: center; text-align: center; position: relative; box-sizing: border-box; line-height: normal; font-family: var(--ha-font-family-body, Roboto, 'Helvetica Neue', Arial, sans-serif); }
@@ -132,11 +132,11 @@ const LABELS = {
   bar_reserve: 'Reserve Line', battery_reserve: 'Reserve Sensor',
   bar_charging: 'Charging Animation', bar_discharging: 'Discharging Animation',
   home_power: 'Home Power', month_energy: 'Energy This Month', bill_cost: 'Bill So Far', bill_forecast: 'Bill Forecast', car_name: 'Name',
-  car: 'Car', car_picture: 'Your Car Picture', car_picture_size: 'Size', car_picture_x: 'Move Across', car_picture_y: 'Move Down',
+  car: 'Car', car_picture: 'Your Car Picture', car_picture_port_open: 'Charge Port Open Picture', car_picture_size: 'Size', car_picture_x: 'Move Across', car_picture_y: 'Move Down',
   charger_show: 'Wall Charger on Your Picture', spot_charger_x: 'Charger Across', spot_charger_y: 'Charger Down', charger_size: 'Charger Size', charger_facing: 'Charger Faces', charger_plug_out: 'Plug Horizontal', charger_plug_down: 'Plug Vertical',
   battery_show: 'Battery on Your Picture', battery_facing: 'Battery Faces', battery_size: 'Battery Size',
   ...Object.fromEntries([['Solar', 'solar'], ['Home', 'home'], ['Battery', 'battery'], ['Grid', 'grid'], ['Car', 'car'], ['Second Car', 'car2']].flatMap(([n, k]) => [[`label_${k}_x`, `${n} Line Across`], [`label_${k}_y`, `${n} Line Down`], [`label_${k}_text`, `${n} Text Down`], [`label_${k}_side`, `${n} Text Side`]])),
-  car2_add: 'Second Car', charger2_add: 'Second Charger', car2: 'Car', car2_picture: 'Your Car Picture', car2_picture_size: 'Size', car2_picture_x: 'Move Across', car2_picture_y: 'Move Down', car2_name: 'Name',
+  car2_add: 'Second Car', charger2_add: 'Second Charger', car2: 'Car', car2_picture: 'Your Car Picture', car2_picture_port_open: 'Charge Port Open Picture', car2_picture_size: 'Size', car2_picture_x: 'Move Across', car2_picture_y: 'Move Down', car2_name: 'Name',
   charger2_show: 'Wall Charger on Your Picture', spot_charger2_x: 'Charger Across', spot_charger2_y: 'Charger Down', charger2_size: 'Charger Size', charger2_facing: 'Charger Faces', charger2_plug_out: 'Plug Horizontal', charger2_plug_down: 'Plug Vertical',
   car2_power: 'Charging Power', car2_plugged_in: 'Charger: Vehicle Connected', car2_cable: 'Car: Charge Cable', car2_location: 'Car Location',
   car2_battery: 'Car Battery', car2_range: 'Car Range', car2_charge_limit: 'Charge Limit',
@@ -215,6 +215,7 @@ const HELP = {
   car_none: 'Optional - For a home without an electric car: hides the car and its readings, keeps the charger.',
   charger_none: 'Optional - For a home without a charger: hides the charger and its cable; the car is still shown parked at home.',
   car_picture: 'Needed for Custom. Use a cutout with a clear background, seen from behind.',
+  car_picture_port_open: 'Optional - Shown while your car is plugged in at home. Use the same size and framing as Your Car Picture, so the car stays in place.',
   car_picture_size: 'Optional - The picture\'s size.',
   charger_show: "Optional - For a Custom house: draws the card's wall charger on your picture. When the car is plugged in, its cable hangs from the charger to the plug, and turns round with it.",
   spot_charger_x: 'Optional - From the left.', spot_charger_y: 'Optional - From the top.', charger_size: "Optional - The charger's size.",
@@ -307,7 +308,8 @@ const view = (hass, config) => {
   return out;
 };
 
-// The Custom house and car need their picture's size: it is looked up once, then every card draws again.
+// The Custom house and car need their picture's size: it is looked up once, then every card draws again. The loaded picture
+// is kept (img), so one that is not on the card yet shows at once when it is called for.
 const PICTURES = {};
 const pictureOf = (value, hass) => {
   const id = value && typeof value === 'object' ? value.media_content_id : value;
@@ -317,8 +319,8 @@ const pictureOf = (value, hass) => {
   const done = (w, h) => { Object.assign(p, { loading: false, w, h, again: w ? Infinity : Date.now() + 30000 }); window.dispatchEvent(new Event('energy-house-part')); };
   const load = (url) => {
     const img = new Image();
-    img.onload = () => { p.url = esc(url); done(img.naturalWidth || 1600, img.naturalHeight || 900); };
-    img.onerror = () => done(0, 0);
+    img.onload = () => { Object.assign(p, { url: esc(url), img }); done(img.naturalWidth || 1600, img.naturalHeight || 900); };
+    img.onerror = () => { if (url.startsWith('blob:')) URL.revokeObjectURL(url); done(0, 0); };
     img.src = url;
   };
   // an uploaded picture or a media file: Home Assistant gives its address for a limited time, so the picture is kept here
@@ -333,14 +335,18 @@ const darkOf = (c, hass) => {
   return isNaN(up) ? 1 : Math.max(0, Math.min(1, (-1 - Math.round(up * 2) / 2) / 6));
 };
 // The Custom car, drawn from its lower left corner, or smaller and around a spot on the Custom house; none: the generic car.
-// k: a size to draw it at (a Custom house's garage draws it at that house's size).
+// k: a size to draw it at (a Custom house's garage draws it at that house's size). While this car is the one plugged in (as
+// draw.js tells it from any other car on the charger), its picture with the charge port open takes its place once that has
+// loaded, in the same box, so the car does not move; asked for from the start, so it is ready by then.
 const carOf = (c, hass, n = '') => {
-  const p = c['car' + n] === 'custom' && pictureOf(c[`car${n}_picture`], hass);
+  const own = (k) => (c['car' + n] === 'custom' ? pictureOf(c[`car${n}_picture${k}`], hass) : null), p = own(''), port = own('_port_open');
   if (!p || !p.w) return null;
+  const is = (k, v) => (hass.states[c[`car${n}_${k}`]] || {}).state === v;
+  const now = port && port.w && is('plugged_in', 'on') && is('cable', 'on') && is('location', 'home') ? port : p;
   return (x, y, around, size = 1) => {
     const k = Math.min(360 / p.w, 160 / p.h) * Math.max(10, Math.min(400, percentOf(c[`car${n}_picture_size`], 100))) / 100 * (around ? 0.6 : 1) * size, w = p.w * k, h = p.h * k;
     const left = x - (around ? w / 2 : 0) + percentOf(c[`car${n}_picture_x`], 0), top = y - h / (around ? 2 : 1) + percentOf(c[`car${n}_picture_y`], 0);
-    return `<image href="${p.url}" x="${left.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" style="filter:brightness(${(1 - 0.45 * darkOf(c, hass)).toFixed(2)})"/>`;
+    return `<image href="${now.url}"${port ? ' decoding="sync"' : ''} x="${left.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" style="filter:brightness(${(1 - 0.45 * darkOf(c, hass)).toFixed(2)})"/>`;
   };
 };
 const houseOf = (c, hass) => {
@@ -457,7 +463,7 @@ class EnergyHouseCard extends HTMLElement {
           ...[{ name: 'car2_add', selector: { boolean: {} } }, { name: 'charger2_add', selector: { boolean: {} } }].map((f) => ({ ...f, when: two })),
           { ...group('Car', 'mdi:car', [
             { name: 'car', selector: { select: { mode: 'dropdown', options: CARS } } },
-            { ...picture('car_picture'), ...forCustomCar }, { ...box('car_picture_size', 10, 400, '%'), when: (d) => d.car === 'custom' || inGarage(d, '') },
+            { ...picture('car_picture'), ...forCustomCar }, { ...picture('car_picture_port_open'), ...forCustomCar }, { ...box('car_picture_size', 10, 400, '%'), when: (d) => d.car === 'custom' || inGarage(d, '') },
             ...[box('car_picture_x', -300, 300), box('car_picture_y', -300, 300)].map((f) => ({ ...f, ...forCustomCar })),
             { name: 'car_name', selector: { text: {} } },
             entity('car_location', { domain: 'device_tracker' }), entity('car_battery', { domain: 'sensor', device_class: 'battery' }),
@@ -473,7 +479,7 @@ class EnergyHouseCard extends HTMLElement {
           // the second car and its charger, laid out like the first's
           { ...group('Second Car', 'mdi:car-multiple', [
             { name: 'car2', selector: { select: { mode: 'dropdown', options: CARS } } },
-            ...[picture('car2_picture'), box('car2_picture_size', 10, 400, '%'), box('car2_picture_x', -300, 300), box('car2_picture_y', -300, 300)]
+            ...[picture('car2_picture'), picture('car2_picture_port_open'), box('car2_picture_size', 10, 400, '%'), box('car2_picture_x', -300, 300), box('car2_picture_y', -300, 300)]
               .map((f) => ({ ...f, when: (d) => d.car2 === 'custom' || (f.name === 'car2_picture_size' && inGarage(d, '2')) })),
             { name: 'car2_name', selector: { text: {} } },
             entity('car2_location', { domain: 'device_tracker' }), entity('car2_battery', { domain: 'sensor', device_class: 'battery' }),
@@ -531,7 +537,7 @@ class EnergyHouseCard extends HTMLElement {
   connectedCallback() {
     this._onPart = () => { this._last = null; this._draw(); };
     window.addEventListener('energy-house-part', this._onPart);
-    this._draw();
+    this._onPart();      // a picture may have loaded while the card was off the page
   }
 
   disconnectedCallback() { window.removeEventListener('energy-house-part', this._onPart); }
