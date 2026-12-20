@@ -1,4 +1,4 @@
-// Tesla-Style Energy House Card 0.48.0
+// Tesla-Style Energy House Card 0.49.0
 // https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card
 {
 // Energy House card 0.19.0: the pictures
@@ -1087,7 +1087,7 @@ window.dispatchEvent(new Event('energy-house-part'));
 // Energy House card: the house with its live power flows, and the status column beside it.
 // Built by build_card.py from the Energy page's own drawing code. The pictures and the drawing are separate resources
 // (Home Assistant limits how much one stored resource holds); this one waits for them.
-const VERSION = '0.48.0';
+const VERSION = '0.49.0';
 const PARTS = (window.__energyHouse = window.__energyHouse || {});
 const CSS = `:host { display: block; }
 ha-card { display: flex; flex-direction: column; justify-content: center; text-align: center; position: relative; box-sizing: border-box; line-height: normal; font-family: var(--ha-font-family-body, Roboto, 'Helvetica Neue', Arial, sans-serif); }
@@ -1268,6 +1268,27 @@ const gridDownOf = (c, hass) => {
   if (/(^|_)intentional/.test(v)) return 'off';
   return /off.grid|island|outage|disconnected|^down$|^off$/.test(v) && !/^island_status_unknown$/.test(v) ? 'outage' : '';
 };
+// Charger: Vehicle Connected and Car: Charge Cable take an on/off sensor or a charging state (the car's, or a charger's status):
+// charging, stopped, complete, waiting for the car and so on mean plugged in. Disconnected, idle, an error or anything else: not.
+// A Tesla Wall Connector is 'ready' with a car on it; a Wallbox is 'Ready', with a capital, without one. A VIN is the car on it.
+const onOff = (id) => String(id).startsWith('binary_sensor.');
+const connected = (id, s) => {
+  const v = String(s.state).toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  if (v === 'on' || onOff(id)) return v === 'on';
+  if (/(dis|un)connect|unplug|(not|no)_?(ev_)?(connected|plugged|cable|vehicle|car)|unavail|^unknown|unspecif|invalid|^waiting_for_schedule$/.test(v)) return false;
+  return s.state === 'ready' || /connect(ed|$)|plugged|^[a-hj-npr-z0-9]{17}$/.test(v) || (!/error|fault|idle|(^|_)no(t|_|charg)(?!_?(power$|full))/.test(v)
+    && /charg(?!er)|wait|pending|start(?!_?up)|stop|complet|finish|done|reached|paus|suspend|prepar|schedul|negotiat|calibrat|conserv|no_?power$|(vehicle|ev|car)_detected|^vehicle_locked$|auth|insert|_end$|in_progress|^(sleep|active)_mode$|^(sae|iec|gb)(_|$)/.test(v));
+};
+const saysPlugged = (c, hass, key) => { const s = c[key] && hass.states[c[key]]; return !!s && connected(c[key], s); };
+// Where a car ('car' or 'car2') is. Without a Car Location (Sentry USB has none), a car whose own charging state says plugged in
+// while the charger has a car on it is home.
+const placeOf = (c, hass, car) => (c[car + '_location'] ? (hass.states[c[car + '_location']] || {}).state
+  : !onOff(c[car + '_cable']) && saysPlugged(c, hass, car + '_cable') && saysPlugged(c, hass, car + '_plugged_in') ? 'home' : '') || '';
+// The same sensor in both settings is the car's own. Plugged in while that car is away, it is plugged in somewhere else: not
+// here, and its power is not this home's.
+const elsewhere = (c, hass, car) => c[car + '_plugged_in'] === c[car + '_cable'] && saysPlugged(c, hass, car + '_cable')
+  && !['', 'home', 'unknown', 'unavailable'].includes(placeOf(c, hass, car));
+const pluggedIn = (c, hass, key) => saysPlugged(c, hass, key) && !elsewhere(c, hass, key.split('_')[0]);
 const unitFor = (name) => (/^(tesla )?powerwall( 3)?$/i.test(name) ? undefined : PARTS.units[name.toLowerCase()] || PARTS.units.battery);
 const HELP = {
   house: 'Optional - The house drawn on the card.',
@@ -1317,9 +1338,9 @@ const HELP = {
   car_picture_y: 'Optional - Higher moves it down, below 0 moves it up.',
   car_name: 'Optional - The label on your car.',
   car_power: 'Needed to show charging.',
-  car_plugged_in: 'Needed to show a car plugged in.',
-  car_cable: 'Needed to tell your car from any other car on the charger.',
-  car_location: 'Needed to show your car parked at home, and to know it on the charger.',
+  car_plugged_in: "Needed to show a car plugged in. No charger sensor? Use the same one as in Car: Charge Cable.",
+  car_cable: "Needed to tell your car from any other car on the charger. No cable sensor? Use your car's charging state.",
+  car_location: 'Needed to show your car parked at home. Also needed to know it on the charger, unless Car: Charge Cable is its charging state.',
   car_battery: 'Optional - Shows how full the car is.',
   car_range: 'Optional - Miles left, shown while charging.',
   car_charge_limit: 'Optional - Shown while charging.',
@@ -1377,9 +1398,11 @@ const skyOf = (hass, config) => ({
 const view = (hass, config) => {
   const out = {};
   for (const key of KEYS) {
-    const s = config[key] && hass.states[config[key]];
-    if (!s) continue;
+    const s = config[key] && hass.states[config[key]], car = key.split('_')[0];
+    if (/^car2?_location$/.test(key) && placeOf(config, hass, car)) out[key] = { state: placeOf(config, hass, car), attributes: {} };
+    if (!s || (/^car2?_power$/.test(key) && elsewhere(config, hass, car))) continue;
     if (POWER.includes(key)) out[key] = inWatts(s, (key === 'battery_power' && config.battery_invert) || (key === 'grid_power' && config.grid_invert) ? -1 : 1);
+    else if (/_(plugged_in|cable)$/.test(key)) out[key] = { state: pluggedIn(config, hass, key) ? 'on' : 'off', attributes: {} };
     else if (key === 'month_energy' && unitOf(s) === 'Wh') out[key] = { state: String(numOf(s) / 1000), attributes: {} };
     else out[key] = s;
   }
@@ -1427,8 +1450,7 @@ const darkOf = (c, hass) => {
 const carOf = (c, hass, n = '') => {
   const own = (k) => (c['car' + n] === 'custom' ? pictureOf(c[`car${n}_picture${k}`], hass) : null), p = own(''), port = own('_port_open');
   if (!p || !p.w) return null;
-  const is = (k, v) => (hass.states[c[`car${n}_${k}`]] || {}).state === v;
-  const now = port && port.w && is('plugged_in', 'on') && is('cable', 'on') && is('location', 'home') ? port : p;
+  const now = port && port.w && placeOf(c, hass, 'car' + n) === 'home' && pluggedIn(c, hass, `car${n}_plugged_in`) && pluggedIn(c, hass, `car${n}_cable`) ? port : p;
   return (x, y, around, size = 1) => {
     const k = Math.min(360 / p.w, 160 / p.h) * Math.max(10, Math.min(400, percentOf(c[`car${n}_picture_size`], 100))) / 100 * (around ? 0.6 : 1) * size, w = p.w * k, h = p.h * k;
     const left = x - (around ? w / 2 : 0) + percentOf(c[`car${n}_picture_x`], 0), top = y - h / (around ? 2 : 1) + percentOf(c[`car${n}_picture_y`], 0);
@@ -1516,6 +1538,7 @@ class EnergyHouseCard extends HTMLElement {
   static getConfigForm() {
     const entity = (name, filter) => ({ name, selector: { entity: filter ? { filter } : {} } });
     const power = (name) => entity(name, { domain: 'sensor', device_class: 'power' });
+    const plug = (name) => entity(name, { domain: ['binary_sensor', 'sensor'] });
     const color = (name, normal) => ({ name, selector: { ui_color: { default_color: normal } } });
     const box = (name, min, max, unit, more) => ({ name, selector: { number: { min, max, mode: 'box', ...(unit ? { unit_of_measurement: unit } : {}), ...more } } });
     const percent = (name) => box(name, 0, 100, '%');
@@ -1565,7 +1588,7 @@ class EnergyHouseCard extends HTMLElement {
             entity('car_range', { domain: 'sensor' }), entity('car_charge_limit', { domain: ['number', 'sensor'] }),
           ]), when: (d) => !noCar(d) },
           { ...group('Charger', 'mdi:ev-station', [
-            ...[power('car_power'), entity('car_plugged_in', { domain: 'binary_sensor' }), entity('car_cable', { domain: 'binary_sensor' })]
+            ...[power('car_power'), plug('car_plugged_in'), plug('car_cable')]
               .map((f) => ({ ...f, when: (d) => !noCar(d) })),
             { name: 'charger_show', selector: { boolean: {} }, when: (d) => (d.house || 'classic') === 'custom' },
             ...[{ type: 'grid', name: '', schema: [place('spot_charger_x'), place('spot_charger_y')] }, facing('charger_facing'), { type: 'grid', name: '', schema: [place('charger_plug_out', -100), place('charger_plug_down')] }, box('charger_size', 10, 400, '%')]
@@ -1581,7 +1604,7 @@ class EnergyHouseCard extends HTMLElement {
             entity('car2_range', { domain: 'sensor' }), entity('car2_charge_limit', { domain: ['number', 'sensor'] }),
           ]), when: car2On },
           { ...group('Second Charger', 'mdi:ev-station', [
-            ...[power('car2_power'), entity('car2_plugged_in', { domain: 'binary_sensor' }), entity('car2_cable', { domain: 'binary_sensor' })]
+            ...[power('car2_power'), plug('car2_plugged_in'), plug('car2_cable')]
               .map((f) => ({ ...f, when: car2On })),
             { name: 'charger2_show', selector: { boolean: {} }, when: (d) => (d.house || 'classic') === 'custom' },
             ...[{ type: 'grid', name: '', schema: [place('spot_charger2_x'), place('spot_charger2_y')] }, facing('charger2_facing'), { type: 'grid', name: '', schema: [place('charger2_plug_out', -100), place('charger2_plug_down')] }, box('charger2_size', 10, 400, '%')]
