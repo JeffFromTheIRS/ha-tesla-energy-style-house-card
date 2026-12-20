@@ -140,7 +140,7 @@ const HELP = {
   grid_status: 'Optional - While the grid is down: crosses out the grid line (red for an outage, amber when off-grid by choice), hides the Grid label and says so in System Status.',
   home_power: 'Optional - Everything the house uses, the car included. Leave empty to work it out from Grid Power.',
   car: 'Optional - The car drawn at the house.',
-  car_none: 'Optional - For a home without an electric car: hides the car and its readings, keeps the charger.',
+  car_none: 'Optional - For a home without an electric car: hides the car, its readings and the charging sensors. The charger itself stays.',
   charger_none: 'Optional - For a home without a charger: hides the charger and its cable; the car is still shown parked at home.',
   car_picture: 'Needed for Custom. Use a cutout with a clear background, seen from behind.',
   car_picture_port_open: 'Optional - Shown while your car is plugged in at home. Use the same size and framing as Your Car Picture, so the car stays in place.',
@@ -161,7 +161,7 @@ const HELP = {
   car_power: 'Needed to show charging.',
   car_plugged_in: "Needed to show a car plugged in. No charger sensor? Use the same one as in Car: Charge Cable.",
   car_cable: "Needed to tell your car from any other car on the charger. No cable sensor? Use your car's charging state.",
-  car_location: 'Needed to show your car parked at home. Also needed to know it on the charger, unless Car: Charge Cable is its charging state.',
+  car_location: 'Needed to show your car parked at home. Also needed to know it on the charger, unless Car: Charge Cable (under Charger) is its charging state.',
   car_battery: 'Optional - Shows how full the car is.',
   car_range: 'Optional - Miles left, shown while charging.',
   car_charge_limit: 'Optional - Shown while charging.',
@@ -314,8 +314,8 @@ const defaultsFor = (hass) => ({
 });
 
 // The editor: Home Assistant's own form with the card's settings, every default shown as chosen. A default is written into
-// the card only once it is changed; a setting the card already had stays as it was. A number that is cleared stays empty
-// while its box is typed in (a minus sign alone counts as cleared), and shows its default again after that.
+// the card only once it is changed; a setting the card already had stays as it was. A number or a car's name that is
+// cleared stays empty while its box is typed in (a minus sign alone counts as cleared), and shows its default again after that.
 class EnergyHouseCardEditor extends HTMLElement {
   setConfig(config) { this._config = config; this._show(); }
   set hass(hass) { this._hass = hass; this._show(); }
@@ -328,8 +328,8 @@ class EnergyHouseCardEditor extends HTMLElement {
         ev.stopPropagation();
         const config = { ...ev.detail.value };
         const none = (v) => v === undefined || v === null || v === '', was = this._shown;
-        this._empty = Object.entries(defaultsFor(this._hass)).filter(([k, v]) => typeof v === 'number' && none(config[k]) && !none(was[k])).map(([k]) => k)[0];
-        this._box = this._inUse();
+        this._empty = Object.entries(defaultsFor(this._hass)).filter(([k, v]) => (typeof v === 'number' || /^car2?_name$/.test(k)) && none(config[k]) && !none(was[k])).map(([k]) => k)[0];
+        this._box = this._inUse(); this._shown = { ...config };
         // what the card uses for each setting left out (with a garage door, the car's label points at its middle)
         for (const [k, v] of Object.entries({ ...defaultsFor(this._hass), ...doorLabels(this._config) })) if (config[k] === v && !(k in this._config)) delete config[k];
         this.dispatchEvent(new CustomEvent('config-changed', { detail: { config }, bubbles: true, composed: true }));
@@ -340,9 +340,17 @@ class EnergyHouseCardEditor extends HTMLElement {
     if (this._empty && this._inUse() !== this._box) this._empty = undefined;
     if (this._empty) delete data[this._empty];
     // a field with `when` shows only while it holds (Solar's sensor without solar, and so on); the form is given a new
-    // schema only when that changes
-    const holds = [], keep = (schema) => schema.filter((x) => { if (!x.when) return true; holds.push(!!x.when(data)); return holds[holds.length - 1]; })
-      .map(({ when, ...x }) => (x.schema ? { ...x, schema: keep(x.schema) } : x));
+    // schema only when that changes. A hidden field with others after it leaves an empty place: the form knows its fields
+    // by their order, and would close an open section further down
+    const holds = [], keep = (schema) => {
+      const out = schema.map(({ when, ...x }) => {
+        const on = !when || !!when(data);
+        if (when) holds.push(on);
+        return on && (x.schema ? { ...x, schema: keep(x.schema) } : x);
+      });
+      while (out.length && !out[out.length - 1]) out.pop();
+      return out.map((x, i) => x || { type: 'grid', name: `off_${i}`, schema: [], visible: { field: 'house', value: '' } });
+    };
     const schema = keep(this._f.schema);
     if (holds.join() !== this._holds) { this._holds = holds.join(); this._form.schema = schema; }
     this._form.hass = this._hass;
@@ -368,6 +376,7 @@ class EnergyHouseCard extends HTMLElement {
     const facing = (name) => ({ name, selector: { select: { mode: 'dropdown', options: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }] } } });
     const move = (name, names) => ({ name, selector: { select: { mode: 'dropdown', options: movesFor(names) } } });
     const group = (title, icon, schema, more) => ({ type: 'expandable', name: '', flatten: true, title, icon, schema, ...more });
+    const only = (test, fields) => fields.map((f) => ({ ...f, when: (d) => test(d) && (!f.when || f.when(d)) }));   // fields that show only while test holds
     const forCustom = { visible: { field: 'house', value: 'custom' } };   // shown only while House is Custom; such a field needs a name
     const forCustomCar = { visible: { field: 'car', value: 'custom' } };  // the same for Car
     return {
@@ -397,25 +406,18 @@ class EnergyHouseCard extends HTMLElement {
             .map((f) => ({ ...f, when: (d) => !noBattery(d) })),
         ]),
         group('Grid', 'mdi:transmission-tower', [power('grid_power'), entity('grid_status', { domain: ['binary_sensor', 'sensor'] })]),
-        group('Car and Charger', 'mdi:car-electric', [
-          { name: 'car_none', selector: { boolean: {} } }, { name: 'charger_none', selector: { boolean: {} } },
-          ...[{ name: 'car2_add', selector: { boolean: {} } }, { name: 'charger2_add', selector: { boolean: {} } }].map((f) => ({ ...f, when: two })),
-          { ...group('Car', 'mdi:car', [
+        group('Car', 'mdi:car-electric', [
+          { name: 'car_none', selector: { boolean: {} } },
+          ...only((d) => !noCar(d), [
             { name: 'car', selector: { select: { mode: 'dropdown', options: CARS } } },
             { ...picture('car_picture'), ...forCustomCar }, { ...picture('car_picture_port_open'), ...forCustomCar }, { ...box('car_picture_size', 10, 400, '%'), when: (d) => d.car === 'custom' || inGarage(d, '') },
             ...[place('car_picture_x', -300, 300, ''), place('car_picture_y', -300, 300, '')].map((f) => ({ ...f, ...forCustomCar })),
             { name: 'car_name', selector: { text: {} } },
             entity('car_location', { domain: 'device_tracker' }), entity('car_battery', { domain: 'sensor', device_class: 'battery' }),
             entity('car_range', { domain: 'sensor' }), entity('car_charge_limit', { domain: ['number', 'sensor'] }),
-          ]), when: (d) => !noCar(d) },
-          { ...group('Charger', 'mdi:ev-station', [
-            ...[power('car_power'), plug('car_plugged_in'), plug('car_cable')]
-              .map((f) => ({ ...f, when: (d) => !noCar(d) })),
-            { name: 'charger_show', selector: { boolean: {} }, when: (d) => (d.house || 'classic') === 'custom' },
-            ...[{ type: 'grid', name: '', schema: [place('spot_charger_x'), place('spot_charger_y')] }, facing('charger_facing'), { type: 'grid', name: '', schema: [place('charger_plug_out', -100), place('charger_plug_down')] }, box('charger_size', 10, 400, '%')]
-              .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger_show })),
-          ]), when: (d) => !noCharger(d) && (!noCar(d) || (d.house || 'classic') === 'custom') },
-          // the second car and its charger, laid out like the first's
+          ]),
+          // the second car, laid out like the first
+          { name: 'car2_add', selector: { boolean: {} }, when: two },
           { ...group('Second Car', 'mdi:car-multiple', [
             { name: 'car2', selector: { select: { mode: 'dropdown', options: CARS } } },
             ...[picture('car2_picture'), picture('car2_picture_port_open'), box('car2_picture_size', 10, 400, '%'), place('car2_picture_x', -300, 300, ''), place('car2_picture_y', -300, 300, '')]
@@ -424,6 +426,17 @@ class EnergyHouseCard extends HTMLElement {
             entity('car2_location', { domain: 'device_tracker' }), entity('car2_battery', { domain: 'sensor', device_class: 'battery' }),
             entity('car2_range', { domain: 'sensor' }), entity('car2_charge_limit', { domain: ['number', 'sensor'] }),
           ]), when: car2On },
+        ]),
+        group('Charger', 'mdi:ev-station', [
+          { name: 'charger_none', selector: { boolean: {} } },
+          ...only((d) => !noCharger(d), [
+            ...only((d) => !noCar(d), [power('car_power'), plug('car_plugged_in'), plug('car_cable')]),
+            { name: 'charger_show', selector: { boolean: {} }, when: (d) => (d.house || 'classic') === 'custom' },
+            ...[{ type: 'grid', name: '', schema: [place('spot_charger_x'), place('spot_charger_y')] }, facing('charger_facing'), { type: 'grid', name: '', schema: [place('charger_plug_out', -100), place('charger_plug_down')] }, box('charger_size', 10, 400, '%')]
+              .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger_show })),
+          ]),
+          // the second charger, laid out like the first
+          { name: 'charger2_add', selector: { boolean: {} }, when: two },
           { ...group('Second Charger', 'mdi:ev-station', [
             ...[power('car2_power'), plug('car2_plugged_in'), plug('car2_cable')]
               .map((f) => ({ ...f, when: car2On })),

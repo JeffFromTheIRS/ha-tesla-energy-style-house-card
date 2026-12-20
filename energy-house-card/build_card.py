@@ -17,11 +17,11 @@ import houses as H
 import pack_houses
 import energy_scene5 as e, energy_merged as m, energy_flow_stops as f, energy_status as st
 
-VERSION = "0.49.0"         # card.js
-DRAW_VERSION = "0.24.0"    # draw.js, raised only when it changes
+VERSION = "0.49.2"         # card.js
+DRAW_VERSION = "0.49.2"    # draw.js, raised only when it changes
 ART_VERSION = "0.19.0"      # art.js, the same
 UNITS_VERSION = "0.9.3"    # units.js, the same
-HOUSES_VERSION = "0.43.0"   # houses.js, the same
+HOUSES_VERSION = "0.49.2"   # houses.js, the same
 # The sensor names written into the drawing code, and the config key each one becomes. They belong to one home, so they
 # are kept in my-names.json beside this file, which Git ignores:
 #   {"sensors": {"sensor.my_home_meter": "home_meter", ...}, "car_label": "MY CAR", "never": ["words that must not be left"]}
@@ -243,7 +243,7 @@ for k, name in (("sun", "sun"), ("moon", "moon"), ("c1", "cloud1"), ("c2", "clou
 own_car = re.search(r"\$\{ghost \? `(.*?)` : `.*?' : ''\}`\}", scene, re.S)
 suv = own_car.group(1).replace(placed("car"), placed("car_suv"))
 assert suv.count(placed("car_suv")) == 2
-slot(own_car.group(0), "<clipPath id=\"eh-front\"><path d=\"M238 433L411 493V600H238Z\"/></clipPath>${ghost || !look.carPic ? look.body === 'suv' ? `" + suv + "` : `%s` : `${['door', 'front'].map((k) => `<g clip-path=\"url(#eh-${k})\">${look.carPic(271.5, 486.4)}</g>`).join('')}`}" % own_car.group(1))
+slot(own_car.group(0), "<clipPath id=\"eh-front\"><path d=\"${hs && hs.cut || 'M238 433L411 493V600H238Z'}\"/></clipPath>${ghost || !look.carPic ? look.body === 'suv' ? `" + suv + "` : `%s` : `${['door', 'front'].map((k) => `<g clip-path=\"url(#eh-${k})\">${look.carPic(271.5, 486.4)}</g>`).join('')}`}" % own_car.group(1))
 art = []
 
 

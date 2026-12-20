@@ -378,7 +378,9 @@ def build(e, place):
              + poly([(px, hy0 - 0.6, pz0), (px, py, pz0), (hx, py, pz1), (hx, hy0 - 0.6, pz1)], "url(#eh-hs)")
              + poly([(px, hy0 - 0.6, pz0), (px, py, pz0), (px, py, pz0 - 0.24), (px, hy0 - 0.6, pz0 - 0.24)], RAKE)
              + stroke([(px, hy0 - 0.6, pz0), (px, py, pz0)], EDGE, 1.1))
-    g = garage(0.45, 5.8, 2.6)
+    da, db = 0.56, GW - 0.56                                          # (0.49.2) the door in the middle of its wall, under the ridge
+    g = garage(da, db, 2.6)
+    cut = "M%.1f %.1fL%.1f %.1fV600H%.1fZ" % (P(0, db, 0)[0], P(0, db, 0)[1] - 1.4, P(0, da, 0)[0] + 0.3, P(0, da, 0)[1] - 1.4, P(0, db, 0)[0])   # the user's own car picture in front of the door
     gw, sw = street_at(0, 0), side_at(0, 0)
     w1, w2 = window(sw, 8.35, 9.25, 0.75, 2.45), window(sw, 9.6, 10.5, 0.75, 2.45)
     mw = side_at(e.MX, 0)
@@ -390,8 +392,8 @@ def build(e, place):
     over = lambda x, y: (x, y, ga["near"](x, y) + 0.06)
     pipe = '<path class="pipe" d="%s"/>' % line([(e.XS, -O, ZE - T), (e.XS, -O, ZE + 0.03), over(e.XS, 0.32)])
     houses["classic"] = finish({
-        **g, "bat": "", "defs": GRADS + g["door"] + mg + lg + drive_grad(0.45, 5.8) + glass_clip(pvd),
-        "ground": ground([foot(0, D, 0, GW), foot(hx - 0.5, hb, hy0, hy1)], [(0.45, 5.8)]),
+        **g, "cut": cut, "bat": "", "defs": GRADS + g["door"] + mg + lg + drive_grad(da, db) + glass_clip(pvd),
+        "ground": ground([foot(0, D, 0, GW), foot(hx - 0.5, hb, hy0, hy1)], [(da, db)]),
         "back": back, "pv2": pv2, "pv2d": pv2d, "panes2": "".join(w[1] for w in wins + small),
         "front": "".join(w[2] for w in wins + small) + porch + poly(ga["wall"](0), WF),
         "side": poly(sw.rect(0, D, 0, e.H), WS) + w1[0] + w2[0],
