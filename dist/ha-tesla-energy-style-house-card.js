@@ -1,4 +1,4 @@
-// Tesla-Style Energy House Card 0.49.2
+// Tesla-Style Energy House Card 0.53.0
 // https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card
 {
 // Energy House card 0.19.0: the pictures
@@ -1088,7 +1088,7 @@ window.dispatchEvent(new Event('energy-house-part'));
 // Energy House card: the house with its live power flows, and the status column beside it.
 // Built by build_card.py from the Energy page's own drawing code. The pictures and the drawing are separate resources
 // (Home Assistant limits how much one stored resource holds); this one waits for them.
-const VERSION = '0.49.2';
+const VERSION = '0.53.0';
 const PARTS = (window.__energyHouse = window.__energyHouse || {});
 const CSS = `:host { display: block; }
 ha-card { display: flex; flex-direction: column; justify-content: center; text-align: center; position: relative; box-sizing: border-box; line-height: normal; font-family: var(--ha-font-family-body, Roboto, 'Helvetica Neue', Arial, sans-serif); }
@@ -1209,28 +1209,28 @@ const POWER = ['solar_power', 'battery_power', 'grid_power', 'home_power', 'car_
 const KEYS = [...POWER, 'battery_level', 'battery_reserve', 'month_energy', 'bill_cost', 'bill_forecast', 'grid_status', 'car_plugged_in', 'car_cable',
   'car_location', 'car_battery', 'car_range', 'car_charge_limit', 'car2_plugged_in', 'car2_cable', 'car2_location', 'car2_battery', 'car2_range', 'car2_charge_limit', 'sun', 'weather'];
 const LABELS = {
-  house: 'House', house_picture: 'Your Picture', house_picture_night: 'Night Picture',
-  ...Object.fromEntries(['Solar', 'Home', 'Battery', 'Grid', 'Car', 'Meter'].flatMap((n) => [[`spot_${n.toLowerCase()}_x`, `${n} Across`], [`spot_${n.toLowerCase()}_y`, `${n} Down`]])),
-  spot_car2_x: 'Second Car Across', spot_car2_y: 'Second Car Down', meter_facing: 'Meter Box Faces', meter_size: 'Meter Box Size',
+  house: 'House', house_picture: 'House Picture', house_picture_night: 'House Picture (Night)',
+  ...Object.fromEntries([['Solar', 'solar'], ['Home', 'home'], ['Battery', 'battery'], ['Grid', 'grid'], ['Car', 'car'], ['Meter Box', 'meter']].flatMap(([n, k]) => [[`spot_${k}_x`, `${n} Horizontal`], [`spot_${k}_y`, `${n} Vertical`]])),
+  spot_car2_x: 'Second Car Horizontal', spot_car2_y: 'Second Car Vertical', meter_facing: 'Meter Box Faces', meter_size: 'Meter Box Size',
   garage_door: 'Garage Door', garage_door_2: 'Second Garage Door', garage_door_style: 'Garage Door Style', garage_door_picture: 'Your Garage Door Picture',
   ...Object.fromEntries(['Solar', 'Home', 'Battery', 'Grid'].map((n) => [`conduit_${n.toLowerCase()}`, `${n} Conduit Bends`])),
-  solar_none: 'No Solar', battery_none: 'No Battery', car_none: 'No Car', charger_none: 'No Charger', solar_power: 'Solar Power', battery_name: 'Battery Product', battery_power: 'Battery Power', battery_level: 'Battery Charge', grid_power: 'Grid Power', grid_status: 'Grid Status',
-  bar_hide: 'Hide Charge Bar', bar_low: 'Low Below', bar_low_color: 'Low Color', bar_middle: 'Middle Below', bar_middle_color: 'Middle Color', bar_high_color: 'High Color',
-  bar_reserve: 'Reserve Line', battery_reserve: 'Reserve Sensor',
-  bar_charging: 'Charging Animation', bar_discharging: 'Discharging Animation',
-  home_power: 'Home Power', month_energy: 'Energy This Month', bill_cost: 'Bill So Far', bill_forecast: 'Bill Forecast', car_name: 'Name',
-  car: 'Car', car_picture: 'Your Car Picture', car_picture_port_open: 'Charge Port Open Picture', car_picture_size: 'Size', car_picture_x: 'Move Across', car_picture_y: 'Move Down',
-  charger_show: 'Wall Charger on Your Picture', spot_charger_x: 'Charger Across', spot_charger_y: 'Charger Down', charger_size: 'Charger Size', charger_facing: 'Charger Faces', charger_plug_out: 'Plug Horizontal', charger_plug_down: 'Plug Vertical',
-  battery_show: 'Battery on Your Picture', battery_facing: 'Battery Faces', battery_size: 'Battery Size',
-  ...Object.fromEntries([['Solar', 'solar'], ['Home', 'home'], ['Battery', 'battery'], ['Grid', 'grid'], ['Car', 'car'], ['Second Car', 'car2']].flatMap(([n, k]) => [[`label_${k}_x`, `${n} Line Across`], [`label_${k}_y`, `${n} Line Down`], [`label_${k}_text`, `${n} Text Down`], [`label_${k}_side`, `${n} Text Side`]])),
-  car2_add: 'Second Car', charger2_add: 'Second Charger', car2: 'Car', car2_picture: 'Your Car Picture', car2_picture_port_open: 'Charge Port Open Picture', car2_picture_size: 'Size', car2_picture_x: 'Move Across', car2_picture_y: 'Move Down', car2_name: 'Name',
-  charger2_show: 'Wall Charger on Your Picture', spot_charger2_x: 'Charger Across', spot_charger2_y: 'Charger Down', charger2_size: 'Charger Size', charger2_facing: 'Charger Faces', charger2_plug_out: 'Plug Horizontal', charger2_plug_down: 'Plug Vertical',
+  solar_none: 'No Solar', battery_none: 'No Battery', car_none: 'No Car', charger_none: 'No Charger', solar_power: 'Solar Power', battery_name: 'Battery Model', battery_power: 'Battery Power', battery_level: 'Battery Level', grid_power: 'Grid Power', grid_status: 'Grid Status',
+  bar_hide: 'Hide Charge Bar', bar_low: 'Low Color Below', bar_low_color: 'Low Color', bar_middle: 'Middle Color Below', bar_middle_color: 'Middle Color', bar_high_color: 'High Color',
+  bar_reserve: 'Reserve Line', battery_reserve: 'Reserve Line Sensor',
+  bar_charging: 'While Charging', bar_discharging: 'While Discharging',
+  home_power: 'Home Power', month_energy: 'Energy This Month', bill_cost: 'Bill So Far', bill_forecast: 'Bill Forecast', car_name: 'Car Name',
+  car: 'Car', car_picture: 'Car Picture', car_picture_port_open: 'Car Picture (Charge Port Open)', car_picture_size: 'Car Size', car_picture_x: 'Move Horizontally', car_picture_y: 'Move Vertically',
+  charger_show: 'Wall Charger on House Picture', spot_charger_x: 'Charger Horizontal', spot_charger_y: 'Charger Vertical', charger_size: 'Charger Size', charger_facing: 'Charger Faces', charger_plug_out: 'Plug Horizontal', charger_plug_down: 'Plug Vertical',
+  battery_show: 'Battery on House Picture', battery_facing: 'Battery Faces', battery_size: 'Battery Size',
+  ...Object.fromEntries([['Solar', 'solar'], ['Home', 'home'], ['Battery', 'battery'], ['Grid', 'grid'], ['Car', 'car'], ['Second Car', 'car2']].flatMap(([n, k]) => [[`label_${k}_x`, `${n} Line End Horizontal`], [`label_${k}_y`, `${n} Line End Vertical`], [`label_${k}_text`, `${n} Text Vertical`], [`label_${k}_side`, `${n} Text Side`]])),
+  car2_add: 'Add Second Car', charger2_add: 'Add Second Charger', car2: 'Car', car2_picture: 'Car Picture', car2_picture_port_open: 'Car Picture (Charge Port Open)', car2_picture_size: 'Car Size', car2_picture_x: 'Move Horizontally', car2_picture_y: 'Move Vertically', car2_name: 'Car Name',
+  charger2_show: 'Wall Charger on House Picture', spot_charger2_x: 'Charger Horizontal', spot_charger2_y: 'Charger Vertical', charger2_size: 'Charger Size', charger2_facing: 'Charger Faces', charger2_plug_out: 'Plug Horizontal', charger2_plug_down: 'Plug Vertical',
   car2_power: 'Charging Power', car2_plugged_in: 'Charger: Vehicle Connected', car2_cable: 'Car: Charge Cable', car2_location: 'Car Location',
   car2_battery: 'Car Battery', car2_range: 'Car Range', car2_charge_limit: 'Charge Limit',
   car_power: 'Charging Power', car_plugged_in: 'Charger: Vehicle Connected', car_cable: 'Car: Charge Cable', car_location: 'Car Location',
   car_battery: 'Car Battery', car_range: 'Car Range', car_charge_limit: 'Charge Limit',
   sun: 'Sun', weather: 'Weather',
-  button_1_name: 'First Button', button_1_path: 'First Button Opens', button_2_name: 'Second Button', button_2_path: 'Second Button Opens',
+  button_1_name: 'First Button Text', button_1_path: 'First Button Opens', button_2_name: 'Second Button Text', button_2_path: 'Second Button Opens',
 };
 // The houses in PARTS.houses. The first three are laid out like the homes in the Tesla app; Custom is the user's own picture. Anything else draws Classic,
 // but hip_roof: the drawing's own house. It is not offered in the list; a card can have it in its settings.
@@ -1294,25 +1294,25 @@ const unitFor = (name) => (/^(tesla )?powerwall( 3)?$/i.test(name) ? undefined :
 const HELP = {
   house: 'Optional - The house drawn on the card.',
   house_picture: 'Needed for Custom. Use a photo, or a cutout with a clear background.',
-  house_picture_night: 'Optional - Shown after sunset. Leave empty to darken your picture.',
+  house_picture_night: 'Optional - Shown after sunset. Leave empty to darken the House Picture.',
   ...Object.fromEntries(['solar', 'home', 'battery', 'grid', 'car', 'meter'].flatMap((n) => [[`spot_${n}_x`, 'Optional - From the left.'], [`spot_${n}_y`, 'Optional - From the top.']])),
   meter_facing: "Optional - The wall the meter box hangs on: the one facing left or the one facing right. The card draws it at the meter's spot, over the conduits.",
   meter_size: "Optional - The meter box's size.",
-  garage_door: "Optional - The garage door's four corners: across,down in percent, like 21,65 32,71 32,49 21,42. While the car is home, the card opens the door and parks the car inside.",
+  garage_door: "Optional - The garage door's four corners: horizontal,vertical in percent, like 21,65 32,71 32,49 21,42. While the car is home, the card opens the door and parks the car inside.",
   garage_door_2: "Optional - The second car's garage door, the same way.",
   garage_door_style: "Optional - How the garage door looks while it is shut. Default: the house's own (on Custom, the door in your picture). On a Custom house, the others need Garage Door set. With No Car, a garage with the charger in it stays open.",
   garage_door_picture: 'Needed for Custom. Your garage door seen straight on, shut, cut to its edges. The card fits it into the door.',
-  ...Object.fromEntries(['solar', 'home', 'battery', 'grid'].map((n) => [`conduit_${n}`, 'Optional - Points the conduit bends at on its way to the meter, in order: across,down in percent, like 40,30 45,60. Empty runs it straight.'])),
+  ...Object.fromEntries(['solar', 'home', 'battery', 'grid'].map((n) => [`conduit_${n}`, 'Optional - Points the conduit bends at on its way to the meter, in order: horizontal,vertical in percent, like 40,30 45,60. Empty runs it straight.'])),
   battery_name: 'Optional - Sets the name and the battery drawn on the house. Pick one or type your own name.',
   solar_none: 'Optional - For a home without solar panels: hides the panels, their wires and readings.',
   battery_none: 'Optional - For a home without a battery: hides the battery, its wire, its reading and the charge bar.',
   bar_hide: 'Optional - Hides the name, percentage and bar at the bottom of the card.',
-  bar_low: 'Optional - The bar takes the low color below this charge.',
-  bar_low_color: 'Optional - The bar\'s color at a low charge.',
-  bar_middle: 'Optional - The bar takes the middle color below this charge.',
+  bar_low: 'Optional - Below this battery level, the bar shows the Low Color.',
+  bar_low_color: 'Optional - The bar\'s color at a low battery level.',
+  bar_middle: 'Optional - Between Low Color Below and this battery level, the bar shows the Middle Color.',
   bar_middle_color: 'Optional - The bar\'s color in between.',
-  bar_high_color: 'Optional - The bar\'s color above the middle.',
-  bar_reserve: 'Optional - Adds a line to the bar at this charge.',
+  bar_high_color: 'Optional - The bar\'s color at Middle Color Below and above.',
+  bar_reserve: 'Optional - Adds a line to the bar at this battery level.',
   battery_reserve: 'Optional - Moves the line with your battery\'s own reserve setting.',
   bar_charging: 'Optional - How the bar moves while the battery charges.',
   bar_discharging: 'Optional - How the bar moves while the battery discharges.',
@@ -1323,14 +1323,14 @@ const HELP = {
   car_none: 'Optional - For a home without an electric car: hides the car, its readings and the charging sensors. The charger itself stays.',
   charger_none: 'Optional - For a home without a charger: hides the charger and its cable; the car is still shown parked at home.',
   car_picture: 'Needed for Custom. Use a cutout with a clear background, seen from behind.',
-  car_picture_port_open: 'Optional - Shown while your car is plugged in at home. Use the same size and framing as Your Car Picture, so the car stays in place.',
-  car_picture_size: 'Optional - The picture\'s size.',
-  charger_show: "Optional - For a Custom house: draws the card's wall charger on your picture. When the car is plugged in, its cable hangs from the charger and plugs into the car, and turns round with the charger.",
+  car_picture_port_open: 'Optional - Shown while your car is plugged in at home. Use the same size and framing as the Car Picture, so the car stays in place.',
+  car_picture_size: 'Optional - The car\'s size.',
+  charger_show: "Optional - For a Custom house: draws the card's wall charger on the House Picture. When the car is plugged in, its cable hangs from the charger and plugs into the car, and turns round with the charger.",
   spot_charger_x: 'Optional - From the left.', spot_charger_y: 'Optional - From the top.', charger_size: "Optional - The charger's size.",
   charger_facing: 'Optional - The wall the charger hangs on: the one facing left or the one facing right.',
   charger_plug_out: 'Optional - How far out from the charger the charge port is, on the side the charger faces: percent of the picture width.',
   charger_plug_down: 'Optional - How far below the charger the charge port is: percent of the picture height.',
-  battery_show: "Optional - For a Custom house: draws the card's battery on your picture, at the battery's spot.",
+  battery_show: "Optional - For a Custom house: draws the card's battery on the House Picture, at the battery's spot.",
   battery_facing: 'Optional - The wall the battery stands against: the one facing left or the one facing right.', battery_size: "Optional - The battery's size.",
   ...Object.fromEntries(['solar', 'home', 'battery', 'grid', 'car'].flatMap((n) => [[`label_${n}_x`, "Optional - Where the label's line touches the picture, from the left."],
     [`label_${n}_y`, "Optional - Where the label's line touches the picture, from the top."], [`label_${n}_text`, 'Optional - How far down the card the label sits.'],
@@ -1469,7 +1469,7 @@ const houseOf = (c, hass) => {
 
 // What the card uses for a setting left out: the editor shows these as chosen.
 const SPOTS = { solar: [50, 22], home: [70, 58], battery: [30, 78], grid: [88, 88], car: [14, 62], meter: [50, 68], charger: [6, 50], car2: [30, 66], charger2: [22, 50] };
-// the labels' own spots (across, down, text down), apart from the conduits: the same as LABEL_AT in custom_house.js
+// the labels' own spots (line end horizontal, vertical, text vertical), apart from the conduits: the same as LABEL_AT in custom_house.js
 const LABEL_AT = { solar: [50, 22, 14.5], home: [70, 58, 14.5], battery: [30, 78, 80.9], grid: [88, 88, 80.9], car: [14, 62, 14.5], car2: [30, 66, 21.8] };
 // The middle of a Custom house's garage door (percent of the picture), where its car's label points unless set (the same
 // as doorMid in custom_house.js: none for a door under 1 percent wide or high), as the label settings it stands for
@@ -1480,7 +1480,7 @@ const doorMid = (c, n) => {
   const [tl, bl] = s.slice(0, 2).sort((a, b) => a[1] - b[1]), [tr, br] = s.slice(2).sort((a, b) => a[1] - b[1]);
   return br[0] - bl[0] < 1 || Math.min(bl[1] - tl[1], br[1] - tr[1]) < 1 ? null : [0, 1].map((i) => Math.round((v[i] + v[i + 2] + v[i + 4] + v[i + 6]) / 4));
 };
-// a Custom house with this car's garage door set: its generic car parks in the garage, at the car's Size
+// a Custom house with this car's garage door set: its generic car parks in the garage, at its Car Size
 const inGarage = (c, n) => (c.house || 'classic') === 'custom' && !!doorMid(c, n);
 const doorLabels = (c) => Object.fromEntries(['', '2'].flatMap((n) => { const m = doorMid(c, n); return m ? [[`label_car${n}_x`, m[0]], [`label_car${n}_y`, m[1]]] : []; }));
 const defaultsFor = (hass) => ({
@@ -1561,16 +1561,16 @@ class EnergyHouseCard extends HTMLElement {
     const forCustomCar = { visible: { field: 'car', value: 'custom' } };  // the same for Car
     return {
       schema: [
-        group('Home', 'mdi:home', [
+        group('House', 'mdi:home', [
           { name: 'house', selector: { select: { mode: 'dropdown', options: HOUSES } } },
           { name: 'garage_door_style', selector: { select: { mode: 'dropdown', options: DOOR_LOOKS } }, when: (d) => d.house !== 'hip_roof' },
           { ...picture('garage_door_picture'), visible: { field: 'garage_door_style', value: 'custom' }, when: (d) => d.house !== 'hip_roof' },
           { ...picture('house_picture'), ...forCustom }, { ...picture('house_picture_night'), ...forCustom },
           power('home_power'),
-          group('Spots on Your Picture', 'mdi:map-marker', ['solar', 'home', 'battery', 'grid', 'car', 'car2', 'meter'].map((k) => ({ type: 'grid', name: '', schema: [place(`spot_${k}_x`), place(`spot_${k}_y`)], ...(k === 'car2' ? { when: car2On } : {}) })).concat([{ type: 'grid', name: '', schema: [facing('meter_facing'), box('meter_size', 10, 400, '%')] },
+          group('Spots', 'mdi:map-marker', ['solar', 'home', 'battery', 'grid', 'car', 'car2', 'meter'].map((k) => ({ type: 'grid', name: '', schema: [place(`spot_${k}_x`), place(`spot_${k}_y`)], ...(k === 'car2' ? { when: car2On } : {}) })).concat([{ type: 'grid', name: '', schema: [facing('meter_facing'), box('meter_size', 10, 400, '%')] },
             { name: 'garage_door', selector: { text: {} } }, { name: 'garage_door_2', selector: { text: {} }, when: (d) => car2On(d) || charger2On(d) }]), { name: 'spots', ...forCustom }),
-          group('Conduits on Your Picture', 'mdi:vector-polyline', ['solar', 'home', 'battery', 'grid'].map((k) => ({ name: `conduit_${k}`, selector: { text: {} } })), { name: 'conduits', ...forCustom }),
-          group('Labels on Your Picture', 'mdi:label-outline', ['solar', 'home', 'battery', 'grid', 'car', 'car2'].map((k) => ({ type: 'grid', name: '', column_min_width: '90px', schema: [place(`label_${k}_x`), place(`label_${k}_y`), place(`label_${k}_text`), facing(`label_${k}_side`)], ...(k === 'car2' ? { when: car2On } : {}) })), { name: 'labels', ...forCustom }),
+          group('Conduits', 'mdi:vector-polyline', ['solar', 'home', 'battery', 'grid'].map((k) => ({ name: `conduit_${k}`, selector: { text: {} } })), { name: 'conduits', ...forCustom }),
+          group('Labels', 'mdi:label-outline', ['solar', 'home', 'battery', 'grid', 'car', 'car2'].flatMap((k) => [[place(`label_${k}_x`), place(`label_${k}_y`)], [place(`label_${k}_text`), facing(`label_${k}_side`)]].map((schema) => ({ type: 'grid', name: '', schema, ...(k === 'car2' ? { when: car2On } : {}) }))), { name: 'labels', ...forCustom }),
         ]),
         group('Solar', 'mdi:solar-power', [{ name: 'solar_none', selector: { boolean: {} } }, { ...power('solar_power'), when: (d) => !d.solar_none }]),
         group('Battery', 'mdi:home-battery', [
@@ -1582,7 +1582,7 @@ class EnergyHouseCard extends HTMLElement {
             { name: 'bar_hide', selector: { boolean: {} } }, color('bar_low_color', 'red'), percent('bar_low'), color('bar_middle_color', 'amber'), percent('bar_middle'), color('bar_high_color', 'green'),
             percent('bar_reserve'), entity('battery_reserve', { domain: ['number', 'sensor', 'input_number'] }),
           ]),
-          group('Battery Animation', 'mdi:battery-charging', [move('bar_charging', {}), move('bar_discharging', { sweep: 'Drain Down' })])]
+          group('Charge Bar Animation', 'mdi:battery-charging', [move('bar_charging', {}), move('bar_discharging', { sweep: 'Drain Down' })])]
             .map((f) => ({ ...f, when: (d) => !noBattery(d) })),
         ]),
         group('Grid', 'mdi:transmission-tower', [power('grid_power'), entity('grid_status', { domain: ['binary_sensor', 'sensor'] })]),

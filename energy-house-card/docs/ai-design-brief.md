@@ -55,7 +55,7 @@ scene.render.engine = "CYCLES"                                  # for the house 
 - With a perspective camera instead: `cam.data.lens = 206` (36 mm sensor) at about 115 m from the target. Use `clip_end = 1000`.
 - Frame it: the whole house plus the ground in front of it (driveway, and the strip the grid line comes in over). The house should take 60–75% of the width, the roof's peak should sit 5–10% below the top edge, and the ground should run to the bottom edge. Keep the outer 3% empty or plain: the card fades the edges.
 - Render the house with no car in the scene: no car on the driveway and no car shadow. The car is a second render (see "The car picture").
-- Scale: about 20 m across at the house. The card draws its meter box, charger, battery and car to that scale. If you frame tighter or wider, tell the user which **Size** settings to change (`meter_size`, `charger_size`, `battery_size`, `car_picture_size`, in percent, default 100).
+- Scale: about 20 m across at the house. The card draws its meter box, charger, battery and car to that scale. If you frame tighter or wider, tell the user which size settings to change (`meter_size`, `charger_size`, `battery_size`, `car_picture_size`, in percent, default 100).
 
 ### Image-generation models
 
@@ -184,7 +184,7 @@ Generate several, keep one that passes the angle check, remove the background if
 
 ## Settings to return (house)
 
-Measure every spot on **your finished picture** in percent: `across = x / width × 100` from the left edge, `down = y / height × 100` from the top edge. One decimal is enough (`3.5`). In Blender, use `bpy_extras.object_utils.world_to_camera_view(scene, cam, point)`: it returns `(u, v)` with v counted from the bottom, so `across = u × 100` and `down = (1 − v) × 100`.
+Measure every spot on **your finished picture** in percent: `horizontal = x / width × 100` from the left edge, `vertical = y / height × 100` from the top edge. One decimal is enough (`3.5`). In Blender, use `bpy_extras.object_utils.world_to_camera_view(scene, cam, point)`: it returns `(u, v)` with v counted from the bottom, so `horizontal = u × 100` and `vertical = (1 − v) × 100`.
 
 | Setting | Put it at |
 |---|---|
@@ -195,10 +195,10 @@ Measure every spot on **your finished picture** in percent: `across = x / width 
 | `spot_grid_x/y` | On the ground where the grid comes in, toward the street or the pole, 3–5 m out from the wall. |
 | `spot_car_x/y` | The middle of the parking space. Not used with `garage_door`. |
 | `garage_door_style` | Optional. `default` (the picture's own door), `roller`, `glass`, `panel`, `flush`, `carriage`, or `custom` with `garage_door_picture`: the shut door drawn over the picture's. Needs `garage_door`. |
-| `garage_door` | The garage door's four corners, as `"across,down across,down across,down across,down"`, in any order. Measure the opening itself, not its trim. For a second car's door, `garage_door_2`. |
+| `garage_door` | The garage door's four corners, as `"horizontal,vertical horizontal,vertical horizontal,vertical horizontal,vertical"`, in any order. Measure the opening itself, not its trim. For a second car's door, `garage_door_2`. |
 | `spot_charger_x/y` | The middle of where the charger hangs, on a wall beside the parking space. Also `charger_facing`. |
 | `charger_plug_out`, `charger_plug_down` | The car's charge port, counted from the charger in percent of the house picture: out on the side the charger faces, and down. While the car is plugged in, the cable hangs from the charger to the floor and up into the port. |
-| `conduit_<solar|home|battery|grid>` | Bend points, in order from the part, as `"across,down across,down"`. Leave it out for a straight run. |
+| `conduit_<solar|home|battery|grid>` | Bend points, in order from the part, as `"horizontal,vertical horizontal,vertical"`. Leave it out for a straight run. |
 | `label_<part>_x/y` | Where each label's thin line touches the picture: on the panels, the battery, the grid line near the street, a wall, the car. Labels in one row (Solar, Home, Car on top; Battery, Grid below) need their lines about 15% apart across; otherwise set one's `label_<part>_side: left`. |
 
 **Conduit rules:** runs go straight up or down a wall, or along a wall at one height (following the wall's slant), or along the ground square to a wall. Never diagonally across a wall face. The usual grid route is a bend at the foot of the wall straight under the meter: from the grid spot along the ground to that bend, then up into the meter. Make the grid's first run (from its spot to its first bend) at least 10% of the picture long, because the card lays an X across it during a grid outage. Conduits must not cross or overlap.

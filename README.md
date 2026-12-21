@@ -82,11 +82,11 @@ After updating to a new version, reload the page with Ctrl+F5.
 
 | Tab | Settings |
 |---|---|
-| Home | Classic, Compound, Modern or Custom and the house consumption entity. Garage Door Style: Roller, Glass, Raised Panel, Flush, Carriage or a picture of your own door. On Custom, the Garage Door's corners: while the car is home, the card opens the door and parks the car inside |
+| House | Classic, Compound, Modern or Custom and the house consumption entity. Garage Door Style: Roller, Glass, Raised Panel, Flush, Carriage or a picture of your own door. On Custom, the Garage Door's corners: while the car is home, the card opens the door and parks the car inside |
 | Solar | No Solar, solar production |
-| Battery | No Battery, battery product, battery power, battery charge |
-| Charge Bar | State of charge bar colors, reserve limit line and reserve sensor |
-| Battery Animation | Animates the battery level bar: Fill Up, Flow, Stripes, Glow, Drain Down or None |
+| Battery | No Battery, battery model, battery power, battery level |
+| Charge Bar | State of charge bar colors, reserve line and reserve line sensor |
+| Charge Bar Animation | Animates the charge bar while charging and discharging: Fill Up, Flow, Stripes, Glow, Drain Down or None |
 | Grid | Grid power, and Grid Status (an on/off grid sensor or an island status sensor): while the grid is down, an X crosses out the grid line, red for an outage or amber when off-grid by choice |
 | Car | No Car, Generic Sedan, Generic SUV or Custom image (with an optional second picture, charge port open, shown while the car is plugged in), the car's name, location, battery, range and charge limit |
 | Charger | No Charger, charging power, charger and cable sensors (on/off sensors, or the car's charging state, as with Sentry USB) |

@@ -17,7 +17,7 @@ import houses as H
 import pack_houses
 import energy_scene5 as e, energy_merged as m, energy_flow_stops as f, energy_status as st
 
-VERSION = "0.49.2"         # card.js
+VERSION = "0.53.0"         # card.js
 DRAW_VERSION = "0.49.2"    # draw.js, raised only when it changes
 ART_VERSION = "0.19.0"      # art.js, the same
 UNITS_VERSION = "0.9.3"    # units.js, the same

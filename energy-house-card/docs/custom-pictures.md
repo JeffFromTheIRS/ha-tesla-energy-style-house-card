@@ -35,22 +35,22 @@ If you'd like an AI to make the pictures for you, give it [ai-design-brief.md](a
 
 - **Shape: 2:1**, for example 2000 × 1000 px (at least 1600 × 800). The card fits your picture into a 2:1 area, centred across, with the picture's bottom edge on the bottom of that area. A narrower picture leaves space at the sides. A wider one comes out shorter.
 - **What fills the frame:** the whole house, plus a strip of ground in front of it. The ground carries the driveway where the car parks and the line the grid comes in on. Aim for the house to take 60–75% of the width, the roof's peak 5–10% below the top edge, and the ground running to the bottom edge.
-- **Scale:** about 20 m (65 ft) of ground should span the picture's width at the house. The card's meter box, charger, battery and car are sized for that. If your picture is zoomed in further or out further, use the **Size** settings (Meter Box Size, Charger Size, Battery Size, and the car's Size) to match.
+- **Scale:** about 20 m (65 ft) of ground should span the picture's width at the house. The card's meter box, charger, battery and car are sized for that. If your picture is zoomed in further or out further, use the size settings (**Meter Box Size**, **Charger Size**, **Battery Size** and **Car Size**) to match.
 - **Edges:** keep the outer 3% plain. The card fades the picture's edges into the background. The labels' text sits just above and just below the picture.
 - **Focus:** everything sharp, front to back. No depth-of-field blur and no motion blur.
 - **File:** PNG or WebP. A cutout with a transparent background looks best, because the card's own sky, sun, clouds and weather then show behind your house. Keep it under about 1 MB (WebP at 85–90% quality is plenty).
 - **Night picture (optional):** take it with exactly the same camera, framing and size, so it lines up with the day picture when the card fades between them at sunset. Without one, the card darkens your day picture at night.
 - **Privacy:** pictures end up in screenshots. Remove house numbers, licence plates and people.
 
-Add the picture in the card editor under **Home → Your Picture**. You can upload it there, or put it in Home Assistant's `/config/www/` folder and type its link, like `/local/my-house.webp`.
+Add the picture in the card editor under **House → House Picture**, and a night picture under **House Picture (Night)**. You can upload it there, or put it in Home Assistant's `/config/www/` folder and type its link, like `/local/my-house.webp`.
 
 ## 3. What to leave out
 
 The card draws these itself, so keep them out of your picture, or they'll show twice:
 
 - the meter box, and the conduits between the meter and the other parts;
-- the wall charger (a Tesla Wall Connector), if you turn on **Wall Charger on Your Picture**;
-- the battery, if you turn on **Battery on Your Picture**;
+- the wall charger (a Tesla Wall Connector), if you turn on **Wall Charger on House Picture**;
+- the battery, if you turn on **Battery on House Picture**;
 - the car, if you use a car picture (leave its parking space empty);
 - any text, labels or arrows.
 
@@ -58,7 +58,7 @@ Your solar panels stay in the picture: the card doesn't draw panels on a Custom 
 
 **The garage door:** draw it closed, with straight sides and a flat top. Then give the card its four corners under **Garage Door** (section 4). While the car is home, the card opens the door, darkens the garage behind it and parks the car inside, tail out, as on the built-in houses. While the car is away, your picture shows as drawn, with the door closed. A door on the front wall or on the side wall both work. If the card's wall charger hangs inside the garage (its spot inside the door), it shows only while the door is open. Put it high, on the side of the door where its bottom edge sits higher in the picture, as on the built-in houses: the parked car covers the other side, and up high its cable clears the floor.
 
-**Garage Door Style** (in the Home settings) can draw the shut door over the one in your picture: Roller, Glass, Raised Panel, Flush or Carriage, or **Custom** for a picture of your own door. **Default** leaves your picture's door as you drew it. The style needs **Garage Door** set, and it fills exactly the four corners you give, so measure the opening itself, not its trim. For **Custom**, use a picture of the door seen straight on (not at an angle), shut, and cut right at its edges: the card stretches it onto the door's corners and darkens it at night. With **No Car**, a garage with the charger inside stays open, so no style shows on it.
+**Garage Door Style** (in the House settings) can draw the shut door over the one in your picture: Roller, Glass, Raised Panel, Flush or Carriage, or **Custom** for a picture of your own door. **Default** leaves your picture's door as you drew it. The style needs **Garage Door** set, and it fills exactly the four corners you give, so measure the opening itself, not its trim. For **Custom**, use a picture of the door seen straight on (not at an angle), shut, and cut right at its edges: the card stretches it onto the door's corners and darkens it at night. With **No Car**, a garage with the charger inside stays open, so no style shows on it.
 
 Without **Garage Door**, the card lays your car picture over the house at the car spot while the car is home, so put that spot on the driveway in front of the garage.
 
@@ -66,29 +66,29 @@ Without **Garage Door**, the card lays your car picture over the house at the ca
 
 <img alt="An example picture with each spot, a conduit bend and the percent rulers" src="spots-and-conduits.svg" />
 
-Each part has a spot on your picture, under **Home → Spots on Your Picture**. Spots are in percent of **your picture**, not of the card: **Across** from its left edge, **Down** from its top edge. Decimals work in every position box, so you can split the difference: 3.5 sits between 3 and 4.
+Each part has a spot on your picture, under **House → Spots**. Spots are in percent of **your picture**, not of the card: **Horizontal** from its left edge, **Vertical** from its top edge. Decimals work in every position box, so you can split the difference: 3.5 sits between 3 and 4.
 
 To read a spot, open the picture in any image editor and hover over the point. Note its pixel position, then work out:
-`Across = x ÷ picture width × 100` and `Down = y ÷ picture height × 100`.
+`Horizontal = x ÷ picture width × 100` and `Vertical = y ÷ picture height × 100`.
 
 | Spot | Put it | What the card does there |
 |---|---|---|
-| **Meter** | The middle of where the meter box hangs on a wall, about chest height | Draws its meter box there, over the conduits' ends. Set **Meter Box Faces** to the wall it hangs on. |
+| **Meter Box** | The middle of where the meter box hangs on a wall, about chest height | Draws its meter box there, over the conduits' ends. Set **Meter Box Faces** to the wall it hangs on. |
 | **Solar** | Where the panels' wire comes off the roof. The roof edge straight above the meter is the tidiest. | Starts the solar conduit |
 | **Home** | Where the house's own line goes into the wall, level with the meter | Starts the home conduit |
-| **Battery** | Where the battery's wire leaves it: on its side toward the meter, about meter height | Starts the battery conduit. With **Battery on Your Picture**, the card stands its battery here. Set **Battery Faces**. |
+| **Battery** | Where the battery's wire leaves it: on its side toward the meter, about meter height | Starts the battery conduit. With **Battery on House Picture**, the card stands its battery here. Set **Battery Faces**. |
 | **Grid** | Where the grid comes in: out on the ground towards the street or the pole | Starts the grid conduit |
 | **Car** (and **Second Car**) | The middle of the parking space, on the driveway | Centres your car picture here (not used with **Garage Door**) |
-| **Garage Door** (and **Second Garage Door**) | The door's four corners as `across,down` pairs, in any order, for example `21,65 32,71 32,49 21,42` | Opens the door and parks the car inside while it is home. The car's label line points at the door unless you set it |
+| **Garage Door** (and **Second Garage Door**) | The door's four corners as `horizontal,vertical` pairs, in any order, for example `21,65 32,71 32,49 21,42` | Opens the door and parks the car inside while it is home. The car's label line points at the door unless you set it |
 | **Charger** (and **Second Charger**) | The middle of the charger, on its wall (under **Charger**, or **Charger → Second Charger**) | Draws its wall charger here, a Tesla Wall Connector (Gen 3). Its handle sits in the charger until the car is plugged in. Set **Charger Faces**. **Plug Horizontal** and **Plug Vertical** say where the car's charge port is, counted from the charger: while the car is plugged in, the cable hangs from the charger to the floor and up into the port. The car is drawn over the plug, so it shows best at the car's edge (with a garage door set and the charger outside it, the plug is on top). |
 
 ## 5. Running the conduits
 
-Each conduit runs in straight lines from its spot to the meter. Out of the box it goes in one straight line. To bend it, list the points it bends at under **Home → Conduits on Your Picture**: `across,down` pairs in percent, in order from the part, separated by spaces, for example `66,82` or `40,30 45,60`.
+Each conduit runs in straight lines from its spot to the meter. Out of the box it goes in one straight line. To bend it, list the points it bends at under **House → Conduits**: `horizontal,vertical` pairs in percent, in order from the part, separated by spaces, for example `66,82` or `40,30 45,60`.
 
 Real conduits run along walls and along the ground, never across a wall at a slant. To make yours look real:
 
-- **Up and down a wall:** keep both ends at the same Across. In the example, solar comes straight down the side wall into the meter.
+- **Up and down a wall:** keep both ends at the same Horizontal. In the example, solar comes straight down the side wall into the meter.
 - **Along a wall at one height:** put the spot level with the meter on the same wall. The run then follows the wall's slant (about 12° on the side, 17° on the front). In the example, the battery and home lines do this.
 - **To the ground and out:** add a bend at the foot of the wall straight under the meter. The conduit then runs down the wall, turns, and goes out across the ground, square to the wall. In the example, that's the grid with its bend at `66,82`.
 - **Don't cross** one conduit over another, and don't run two along the same line.
@@ -133,10 +133,10 @@ How it looks on the card, by day and during a grid outage at night:
 
 ## 6. Placing the labels
 
-Each label (Solar, Home, Battery, Grid, Car) has a thin line from its text down (or up) to a point on your picture. These are under **Home → Labels on Your Picture**, apart from the conduits:
+Each label (Solar, Home, Battery, Grid, Car) has a thin line from its text down (or up) to a point on your picture. These are under **House → Labels**, apart from the conduits:
 
-- **Line Across** and **Line Down**: where the line touches your picture, in percent of the picture. Pick something that clearly *is* the part: the panels, the battery, the grid line near the street, a wall of the house, the car.
-- **Text Down**: how far down the card the text sits, in percent of the card. By default the top row is at 14.5% (Solar, Home, Car) and the bottom row at 80.9% (Battery, Grid).
+- **Line End Horizontal** and **Line End Vertical**: where the line touches your picture, in percent of the picture. Pick something that clearly *is* the part: the panels, the battery, the grid line near the street, a wall of the house, the car.
+- **Text Vertical**: how far down the card the text sits, in percent of the card. By default the top row is at 14.5% (Solar, Home, Car) and the bottom row at 80.9% (Battery, Grid).
 - **Text Side**: which side of its line the text sits on.
 
 Labels in the same row need room: keep their lines about 15% of the picture apart across, or set one's **Text Side** to Left. In the example above, the Battery and Grid lines are only 16% apart, so Battery's text sits on the left of its line.
@@ -153,11 +153,11 @@ Labels in the same row need room: keep their lines about 15% of the picture apar
 - **Crop tight** to the car, with no empty margins: the card sizes the picture by its edges. A long, low picture of about 2:1 to 2.3:1 works well.
 - **Transparent background**, with no ground and no shadow around it. A soft dark patch right under the tyres is fine.
 - **Matte, without reflections** of trees or sky. They give away a photo and don't match the card.
-- Fine-tune with **Size**, **Move Across** and **Move Down** under **Car** (or **Car → Second Car**).
+- Fine-tune with **Car Size**, **Move Horizontally** and **Move Vertically** under **Car** (or **Car → Second Car**).
 
-**Charge Port Open Picture** (optional) takes the place of your car picture while that car is plugged in at home. Make it from the same picture, with only the charge port changed, and save it with the same size in pixels and the same crop. Crop both alike, around whichever needs more room, so the car doesn't move when they swap. Both use the same **Size**, **Move Across** and **Move Down**. It shows while **Charger: Vehicle Connected** and **Car: Charge Cable** both say plugged in (on, or a charging state like Charging or Stopped) and **Car Location** is home. If **Car: Charge Cable** is your car's charging state, you can leave **Car Location** empty; your car then shows only while it is plugged in. The first two are under **Charger**, or **Charger → Second Charger** for the second car, so it never shows for a car without its charger. Until it has loaded, and whenever the car is home but unplugged, your normal car picture shows. If the card draws your charger, set **Plug Horizontal** and **Plug Vertical** so that the plug meets the open port.
+**Car Picture (Charge Port Open)** (optional) takes the place of your car picture while that car is plugged in at home. Make it from the same picture, with only the charge port changed, and save it with the same size in pixels and the same crop. Crop both alike, around whichever needs more room, so the car doesn't move when they swap. Both use the same **Car Size**, **Move Horizontally** and **Move Vertically**. It shows while **Charger: Vehicle Connected** and **Car: Charge Cable** both say plugged in (on, or a charging state like Charging or Stopped) and **Car Location** is home. If **Car: Charge Cable** is your car's charging state, you can leave **Car Location** empty; your car then shows only while it is plugged in. The first two are under **Charger**, or **Charger → Second Charger** for the second car, so it never shows for a car without its charger. Until it has loaded, and whenever the car is home but unplugged, your normal car picture shows. If the card draws your charger, set **Plug Horizontal** and **Plug Vertical** so that the plug meets the open port.
 
-The Generic Sedan and Generic SUV are drawn only inside a garage: on the built-in houses, or on a Custom house with **Garage Door** set (there, the car's **Size** sizes them too). On a Custom house without it, use a car picture of your own.
+The Generic Sedan and Generic SUV are drawn only inside a garage: on the built-in houses, or on a Custom house with **Garage Door** set (there, **Car Size** sizes them too). On a Custom house without it, use a car picture of your own.
 
 ## 8. Tips for the Tesla-app look
 
@@ -199,5 +199,5 @@ The look to aim for is a softly lit scale model on a dark background, not a phot
 - [ ] Night picture (if any) lines up exactly with the day picture
 - [ ] Spots set, Meter Box Faces set, conduits run along walls and ground, grid's first run at least 10% long
 - [ ] Car picture at the same angle, cropped tight, transparent, matte
-- [ ] Charge port open picture (if any) has the same size in pixels and the same crop as the car picture
+- [ ] Car Picture (Charge Port Open), if any, has the same size in pixels and the same crop as the Car Picture
 - [ ] After changing pictures, reload the dashboard (Ctrl+F5)
