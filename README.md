@@ -52,7 +52,9 @@ Create your own house by importing your own home picture and adjust the conduits
 
 *Example 1: personalized house and vehicle*
 
-To make your own house and car pictures, follow the [design guide](energy-house-card/docs/custom-pictures.md): the camera angle, framing, where to put the spots and conduits, and tips for the Tesla-app look. Asking an AI tool to make them? Give it the [design brief for AI](energy-house-card/docs/ai-design-brief.md).
+To make your own house and car pictures, follow the [design guide](energy-house-card/docs/custom-pictures.md): the camera angle, framing, where to put the spots and conduits, and tips for the Tesla-app look.
+
+Asking an AI tool to make them? Give it the [design brief for AI](energy-house-card/docs/ai-design-brief.md). Include photos of your house from your desired angle with your prompt, either your own photos or screenshots from Google Maps and/or Street View.
 
 ## Installing
 
@@ -73,10 +75,6 @@ If you installed an earlier version with five separate files, first remove those
    /local/ha-tesla-energy-style-house-card.js
    ```
 3. Reload the page (Ctrl+F5), edit a dashboard, add a card and search for **Tesla-Style Energy House Card**.
-
-The card is drawn for desktop widths. When you add it, it looks for Tesla's sensor names (`..._percentage_charged`, `..._battery_power`, `..._solar_power`, `..._grid_power`, `..._load_power`) and fills them in if it finds them.
-
-After updating to a new version, reload the page with Ctrl+F5.
 
 ## Options
 
