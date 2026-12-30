@@ -1,4 +1,4 @@
-// Tesla-Style Energy House Card 0.56.0
+// Tesla-Style Energy House Card 0.57.0
 // https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card
 {
 // Energy House card 0.19.0: the pictures
@@ -41,7 +41,7 @@ window.dispatchEvent(new Event('energy-house-part'));
 window.dispatchEvent(new Event('energy-house-part'));
 }
 {
-// Energy House card 0.55.1: the houses
+// Energy House card 0.57.0: the houses
 const N = (s) => s.replace(/\[([^|\]]*)\|([^|\]]*)\|?([^\]]*)\]/g, (_, p, f, x) => `<polygon points="${p}" fill="${f}" ${x ? x + '/' : '/'}>`)
   .replace(/\{([^|}]*)\|([^|}]*)\|([^}]*)\}/g, (_, d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" />`);
 const grad = (id, x, a, b) => `<linearGradient id="eh-${id}" ${x}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -303,6 +303,35 @@ const SIZE = 0.85;
 // the drawn houses' wall charger, hung facing right and facing left: its place, its picture while its handle is in a car and
 // while it is in the holster, and the cable hung up on it
 const CHARGERS = [['x="243.5" y="332.0" width="23.0" height="36.5"', '@@ART5@@', '@@ART8@@', 'M252.8 366.2 C252.8 410.6 255.1 418.6 258.5 418.6 C261.9 418.6 264.2 410.6 264.2 364.8'], ['x="239.5" y="332.0" width="23.5" height="38.5"', '@@ART9@@', '@@ART10@@', 'M252.8 366.2 C252.8 410.6 250.5 418.6 247.1 418.6 C243.6 418.6 241.3 410.6 241.3 368.3']];
+// Garage Door (garage_door, and garage_door_2 for the second car): the door's four corners on the picture, across,down
+// pairs in percent, in any order: the two furthest left are the left jamb, the lower of each jamb its foot (so the corners
+// read the same in any order, however wide the door or steep the picture); none unless it is at least 1 percent wide and high
+const doorQuad = (c, n) => {
+  const v = (String(c[n ? 'garage_door_2' : 'garage_door'] || '').match(/-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)/g) || []).slice(0, 8).map((s) => Math.max(0, Math.min(100, Number(s))));
+  if (v.length < 8) return null;
+  const s = [0, 2, 4, 6].map((i) => [v[i], v[i + 1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const [tl, bl] = s.slice(0, 2).sort((a, b) => a[1] - b[1]), [tr, br] = s.slice(2).sort((a, b) => a[1] - b[1]);
+  return br[0] - bl[0] < 1 || Math.min(bl[1] - tl[1], br[1] - tr[1]) < 1 ? null : { bl, br, tl, tr, v };
+};
+// One door for both cars, or both chargers: the same corners in both settings (each within 3 percent). It is the first's.
+const oneDoor = (c) => {
+  const a = (c.car2_add || c.charger2_add) && doorQuad(c, ''), b = a && doorQuad(c, '2');
+  return b && ['bl', 'br', 'tl', 'tr'].every((k) => Math.hypot(a[k][0] - b[k][0], a[k][1] - b[k][1]) <= 3) ? a : null;
+};
+// Whether two cars fit in it side by side: at least 1.2 times as wide as it is high on the picture (ratio: its width to its
+// height). Seen as these houses are, a door for one car is about 0.9 times, one for two about 1.6.
+const wideDoor = (q, ratio = 16 / 9) => (q.br[0] - q.bl[0]) * ratio >= 0.6 * (q.bl[1] - q.tl[1] + q.br[1] - q.tr[1]);
+// The part of the door a car parks in: all of it, or its half of a wide one both share: the first car on the left, the second on
+// the right.
+const bayQuad = (c, n, ratio) => {
+  const q = oneDoor(c);
+  if (!q || !wideDoor(q, ratio)) return q || doorQuad(c, n);
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], foot = mid(q.bl, q.br), head = mid(q.tl, q.tr);
+  const { bl, br, tl, tr } = n ? { bl: foot, br: q.br, tl: head, tr: q.tr } : { bl: q.bl, br: foot, tl: q.tl, tr: head };
+  return { bl, br, tl, tr, v: [...bl, ...br, ...tr, ...tl] };
+};
+// its middle (percent of the picture): where the car's label points unless told otherwise (card.js asks for it too)
+const doorMid = (c, n, ratio) => { const q = bayQuad(c, n, ratio); return q && [0, 1].map((i) => Math.round((q.v[i] + q.v[i + 2] + q.v[i + 4] + q.v[i + 6]) / 4)); };
 const custom = (c, pics, dark) => {
   const BOX = { x: 60, y: 112, w: 820, h: 412 }, day = pics.day || {}, ok = day.w > 0, ratio = ok ? day.w / day.h : 16 / 9;
   const w = Math.min(BOX.w, BOX.h * ratio), h = w / ratio, x = BOX.x + (BOX.w - w) / 2, y = BOX.y + BOX.h - h;
@@ -345,30 +374,14 @@ const custom = (c, pics, dark) => {
   };
   // the conduits look like the drawn houses': one plain line each, as wide as theirs, no shadow under it and no dots on the parts
   const pipe = (k, off) => `<path class="pipe" d="${route(k, true, off)}"/>`;
-  // Garage Door (garage_door, and garage_door_2 for the second car): the door's four corners on the picture, across,down
-  // pairs in percent, in any order. While its car is home the card opens it as the drawn houses open theirs: the dark bay
-  // behind it, and the car parked in it tail out (the generic car, or the car's own picture), cut to the opening and the
-  // ground under it, its shade in front; while the car is away the picture shows the door as drawn. A door whose bottom
+  // The garage door on the picture (doorQuad). While its car is home the card opens it as the drawn houses open theirs: the
+  // dark bay behind it, and the car parked in it tail out (the generic car, or the car's own picture), cut to the opening and
+  // the ground under it, its shade in front; while the car is away the picture shows the door as drawn. A door whose bottom
   // edge climbs to the left is on a wall facing left, like the drawn houses' doors; one climbing to the right is on a wall
   // facing right, and is drawn mirrored. Sizes are the drawn houses' (the Classic's door), at the Custom house's size.
-  const doorNums = (n) => {
-    const v = (String(c[n ? 'garage_door_2' : 'garage_door'] || '').match(/-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)/g) || []).slice(0, 8).map((s) => Math.max(0, Math.min(100, Number(s))));
-    return v.length < 8 ? null : v;
-  };
-  // its corners in percent: the two furthest left are the left jamb, the lower of each jamb its foot (so the corners read
-  // the same in any order, however wide the door or steep the picture); none unless it is at least 1 percent wide and high
-  // (card.js the same)
-  const doorQuad = (n) => {
-    const v = doorNums(n);
-    if (!v) return null;
-    const s = [0, 2, 4, 6].map((i) => [v[i], v[i + 1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const [tl, bl] = s.slice(0, 2).sort((a, b) => a[1] - b[1]), [tr, br] = s.slice(2).sort((a, b) => a[1] - b[1]);
-    return br[0] - bl[0] < 1 || Math.min(bl[1] - tl[1], br[1] - tr[1]) < 1 ? null : { bl, br, tl, tr, v };
-  };
-  // the door's middle (percent of the picture): where the car's label points unless told otherwise (card.js the same)
-  const doorMid = (n) => { const q = doorQuad(n); return q && [0, 1].map((i) => Math.round((q.v[i] + q.v[i + 2] + q.v[i + 4] + q.v[i + 6]) / 4)); };
-  const doorOf = (n) => {
-    const q = doorQuad(n), px = ([u, v]) => [x + w * u / 100, y + h * v / 100];
+  // One both cars share stands open while either is home: a wide one as two bays with a slim post between them.
+  const shared = oneDoor(c), onPic = (q) => {
+    const px = ([u, v]) => [x + w * u / 100, y + h * v / 100];
     return q && { bl: px(q.bl), br: px(q.br), tl: px(q.tl), tr: px(q.tr), mirror: q.br[1] < q.bl[1] };
   };
   // whether point p is inside polygon q
@@ -376,11 +389,9 @@ const custom = (c, pics, dark) => {
     const b = q[(i + 1) % q.length];
     return (a[1] > p[1]) !== (b[1] > p[1]) && p[0] < a[0] + (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) ? !o : o;
   }, false);
-  // the open garage: withCar, its car parked in it; without (No Car), empty, for the charger in it. inner: the charger
-  // hung in it, drawn over the bay and under the car
-  const garage = (n, withCar, pic, body, inner = '') => {
-    const d = doorOf(n);
-    if (!d) return '';
+  // the open garage: [its bay, the car parked in it], none without withCar (No Car, or the other car's half of a shared one)
+  const garage = (n, withCar, pic, body) => {
+    const d = onPic(bayQuad(c, n, ratio));
     const cx = (d.bl[0] + d.br[0]) / 2, mx = (p) => [2 * cx - p[0], p[1]];
     const [bl, br, tl, tr] = d.mirror ? [mx(d.br), mx(d.bl), mx(d.tr), mx(d.tl)] : [d.bl, d.br, d.tl, d.tr];
     const k = SIZE, add = (p, v, t = 1) => [p[0] + v[0] * t, p[1] + v[1] * t], P = (q) => q.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
@@ -397,7 +408,7 @@ const custom = (c, pics, dark) => {
     const dim = (s) => `<g style="filter:brightness(${(1 - 0.55 * dark).toFixed(2)})">${s}</g>`;
     const frame = dim(`<polygon points="${door}" fill="none" stroke="#4a4c52" stroke-width="1.4" stroke-linejoin="round"/>`);
     const wrap = (s) => `<g${d.mirror ? ` transform="translate(${f1(2 * cx)} 0) scale(-1 1)"` : ''}>${s}</g>`;
-    if (!withCar) return wrap(dim(inside) + frame) + inner;
+    if (!withCar) return [wrap(dim(inside) + frame), ''];
     // the car, placed from the door's bottom middle as on the Classic (its door's at 323.7,464.1), at the car's Size (the
     // generic car standing in for the car's own picture at its normal size). The generic car keeps its tail where the
     // Classic's is and its far rear tyre on the floor (414,488 on the Classic at its normal size; the floor falls 0.348 a
@@ -428,8 +439,8 @@ const custom = (c, pics, dark) => {
     const left = pic ? own[0] + mv : g[0], sa = sill(left + 16.9 * k * s), sb = sill(left + 137.8 * k * s);
     const out = d.mirror ? [-53.9 * k, 18.1 * k] : [-64.2 * k, 15.2 * k];
     const shade = `<polygon points="${P([add(sb, out), sb, sa, add(sa, out)])}" fill="#000000" opacity=".55" filter="url(#eh-soft2)"/>`;
-    return wrap(dim(inside + shade) + frame) + inner
-      + wrap(`<clipPath id="${id}c"><polygon points="${P([tl, tr, br, [br[0], br[1] + 400], [bl[0], bl[1] + 400], bl])}"/></clipPath><g clip-path="url(#${id}c)">${car}</g>`);
+    return [wrap(dim(inside + shade) + frame),
+      wrap(`<clipPath id="${id}c"><polygon points="${P([tl, tr, br, [br[0], br[1] + 400], [bl[0], bl[1] + 400], bl])}"/></clipPath><g clip-path="url(#${id}c)">${car}</g>`)];
   };
   // The card's wall charger on the picture, if asked for: centred on its spot, facing either wall (the left one turns it
   // round). It needs no conduit: when the car is plugged in, its cable hangs from it and the charge runs along it.
@@ -439,7 +450,7 @@ const custom = (c, pics, dark) => {
     const wcOn = !!c[ch + '_show'] && (n ? !!c.charger2_add : !c.charger_none && c.car !== 'none'), wcK = size(ch + '_size'), wcF = c[ch + '_facing'] === 'left' ? -1 : 1;
     const wcG = `translate(${spotW.join(' ')}) scale(${(wcF * wcK).toFixed(3)} ${wcK.toFixed(3)}) translate(-254 -349.5)`;
     const wcPt = (u, v) => [spotW[0] + wcF * wcK * (u - 254), spotW[1] + wcK * (v - 349.5)];
-    const d = doorOf(n), inGarage = !!d, wcIn = inGarage && wcOn && inside(spotW, [d.bl, d.br, d.tr, d.tl]);
+    const d = onPic(shared || doorQuad(c, n)), inGarage = !!d, wcIn = inGarage && wcOn && inside(spotW, [d.bl, d.br, d.tr, d.tl]);
     // plugged in, the cable runs as a real one does: straight down from the charger, round at the floor, up beside the car and over
     // into its plug, which stands out of the car's charge port (Plug Out, Plug Down: it turns round with the charger) toward the
     // charger (turned to the wall when the port is nearly straight below it). The floor is where the stowed cable hangs to, falling away
@@ -474,32 +485,30 @@ const custom = (c, pics, dark) => {
     // that is while the car is home, or with No Car (wcOnly) the garage stands open and empty, as on the drawn houses.
     // Such a charger is drawn with the garage, as the drawn houses draw theirs: over the bay and under the car, the charger
     // and its stowed cable cut to the opening, the plugged cable and its charge running to the car.
-    const open = (here, wcOnly) => inGarage && (here || (!!wcOnly && wcIn));
+    const open = ([here, , , wcOnly]) => inGarage && (here || (!!wcOnly && wcIn));
     // while it is shut, a Garage Door Style other than Default draws the door on the picture's, darkened at night as the
     // picture is (the picture's own door shows for Default); the card's own doors lit by day as on the drawn houses. The
     // second door only while the second car or charger is on, as the editor shows its corners only then
     const shut = () => {
-      if (!inGarage || !DOOR_STYLES.includes(c.garage_door_style) || (n && !c.car2_add && !c.charger2_add)) return '';
+      if (!inGarage || !DOOR_STYLES.includes(c.garage_door_style) || (n && (shared || (!c.car2_add && !c.charger2_add)))) return '';
       const q = [d.bl, d.br, d.tr, d.tl], s = doorStyle(c.garage_door_style, q, ...doorSize(q, SIZE, d.mirror), `eh-gs${n}`, pics.door);
       return s && `<g style="filter:brightness(${((c.garage_door_style === 'custom' ? 1 : DOOR_DAY) * (1 - 0.55 * dark)).toFixed(2)})">${s}</g>`;
     };
     const cut = (s) => `<clipPath id="eh-gd${n}o"><polygon points="${[d.bl, d.br, d.tr, d.tl].map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ')}"/></clipPath><g clip-path="url(#eh-gd${n}o)">${s}</g>`;
     const inner = (plugged, flow, led) => (plugged ? cable(true) + flowed(flow) + cut(unit(true, led)) + grip : cut(cable(false) + unit(false, led)));
-    return { carD: wcOn ? cableD : 'M0 0',
-      // a shut door and an open garage apart: every shut door is drawn before any open garage, so a door the two cars
-      // share (or one that overlaps the other) shows open while either car is in
-      shut: (here, pic, body, wcOnly) => (open(here, wcOnly) ? '' : shut()),
-      bay: (here, pic, body, wcOnly, plugged, flow, led) => (open(here, wcOnly) ? garage(n, here, pic, body, wcIn ? inner(here && plugged, flow, led) : '') : ''),
+    return { carD: wcOn ? cableD : 'M0 0', open, shut,
+      // the open garage: its bay, the charger hung in it, its car
+      bay: ([here, pic, body, , plugged, flow, led]) => { const [back, car] = garage(n, here, pic, body); return [back, wcIn ? inner(here && plugged, flow, led) : '', car]; },
       car: (here, plugged, flow, led, pic, body) => (wcIn || !wcOn ? '' : here && plugged ? cable(true) + flowed(flow) + unit(true, led) + grip : cable(false) + unit(false, led))
         + (here && pic && !inGarage ? pic(...spotC, true) : '') };
   };
-  const thin = `<style>.pipe { stroke-width: ${f1(5 * SIZE)}; } .flow path { stroke-width: ${f1(5 * SIZE)}px; }</style>`;
+  const thin = `<style>.eh-pic .pipe { stroke-width: ${f1(5 * SIZE)}; } .eh-pic .flow path { stroke-width: ${f1(5 * SIZE)}px; }</style>`;
   // the labels' lines, each from its own point up (or down) to its text, and the side of the line the text sits on (1 = left)
   const LABEL = { home: 'home', solar: 'solar', ev: 'car', ev2: 'car2', batt: 'battery', grid: 'grid' };
-  const shown = ['home', 'grid', ...(has.solar ? ['solar'] : []), ...(has.battery ? ['batt'] : []), ...(c.car_plugged_in || c.car_location ? ['ev'] : []),
-    ...(c.car2_add && (c.car2_plugged_in || c.car2_location) ? ['ev2'] : [])];
+  const shown = ['home', 'grid', ...(has.solar ? ['solar'] : []), ...(has.battery ? ['batt'] : []), ...(c.car_plugged_in || c.car_location || c.car_power ? ['ev'] : []),
+    ...(c.car2_add && (c.car2_plugged_in || c.car2_location || c.car2_power) ? ['ev2'] : [])];
   const lines = Object.fromEntries(shown.map((k) => {
-    const n = LABEL[k], mid = k === 'ev' ? doorMid('') : k === 'ev2' ? doorMid('2') : null, d = mid ? [...mid, LABEL_AT[n][2]] : LABEL_AT[n], down = k === 'grid' || k === 'batt' ? 42 : 0;
+    const n = LABEL[k], mid = k === 'ev' ? doorMid(c, '', ratio) : k === 'ev2' ? doorMid(c, '2', ratio) : null, d = mid ? [...mid, LABEL_AT[n][2]] : LABEL_AT[n], down = k === 'grid' || k === 'batt' ? 42 : 0;
     return [k, [+(x + w * part(c[`label_${n}_x`], d[0])).toFixed(1), +(y + h * part(c[`label_${n}_y`], d[1])).toFixed(1), +(Math.min(618, 660 * part(c[`label_${n}_text`], d[2])) + down).toFixed(1), c[`label_${n}_side`] === 'left' ? 1 : 0]];
   }));
   const image = (p, style) => `<image href="${p.url}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet" style="${style}"/>`;
@@ -620,6 +629,20 @@ const custom = (c, pics, dark) => {
   }
   const pipesOf = (gridPipe) => meterAt(mk.meterShadow) + gridPipe + pipe('home') + (has.solar ? pipe('solar') : '') + (has.battery ? pipe('battery') : '');
   const note = ok || day.loading ? '' : day.url ? 'This picture could not be loaded' : 'Add a picture of your house in the card settings';
+  // The garages, under everything else on the picture. Every shut door is drawn before any open garage, so one that overlaps
+  // the other shows open while its car is in. A shared one opens for either car (for a charger in it alone only without any
+  // car), and is drawn in layers: both bays, both chargers, both cars; one too narrow for two cars has one bay, for the car
+  // that is home (if both are, the second and its charger only).
+  const b1 = bay(''), b2 = bay('2'), carless = (c.car_none || c.car === 'none') && !c.car2_add;
+  const bays = (a, b) => {
+    const o1 = b1.open(a), o2 = b2.open(b);
+    if (!shared) return (o1 ? '' : b1.shut()) + (o2 ? '' : b2.shut()) + (o1 ? b1.bay(a).join('') : '') + (o2 ? b2.bay(b).join('') : '');
+    if (!(a[0] || b[0] || (carless && (o1 || o2)))) return b1.shut();
+    const g1 = b1.bay(a), g2 = b2.bay(b);
+    if (wideDoor(shared, ratio)) return g1.map((s, i) => s + g2[i]).join('');
+    const [back, , car] = b[0] ? g2 : g1;
+    return back + (a[0] && b[0] ? '' : g1[1]) + g2[1] + car;
+  };
   const none = { view: '', bat: '', back: '', pv2: '', panes2: '', front: '', inside: '', closed: '', frame: '', side: '', frames: '', panes: '', bars: '', roof: '', pv: '', band: '', pvd: '', slide: [0, 0], refl: '<g' };
   return { ...none, bare: true, lead, street: street ? 1 : 0,
     defs: thin + `<filter id="eh-cf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter><mask id="eh-cm" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x + 14}" y="${y + 14}" width="${w - 28}" height="${h - 28}" rx="10" fill="#fff" filter="url(#eh-cf)"/></mask>`
@@ -635,14 +658,14 @@ const custom = (c, pics, dark) => {
     meter: meterAt(mk.meter),
     // the cars, each with its charger, and their open garages ([here, its picture, its body, wcOnly, plugged, its charge, its
     // charger's light] for each car)
-    ...(({ car, carD, bay: b1, shut: s1 }, b2) => ({ car, carD, car2: b2.car, carD2: b2.carD, bays: (a, b) => s1(...a) + b2.shut(...b) + b1(...a) + b2.bay(...b) }))(bay(''), bay('2')),
+    car: b1.car, carD: b1.carD, car2: b2.car, carD2: b2.carD, bays,
     at: lines };
 };
-window.__energyHouse.houses.custom = custom;
+window.__energyHouse.houses.custom = Object.assign(custom, { doorMid });
 window.dispatchEvent(new Event('energy-house-part'));
 }
 {
-// Energy House card 0.56.0: the drawing
+// Energy House card 0.57.0: the drawing
 (window.__energyHouse = window.__energyHouse || {}).draw = {
 scene: (states, look) => {const hs = look.house, noSol = look.noSolar === true, noBat = look.noBattery === true, noWc = look.noCharger === true, wcOnly = look.noCar === true && !noWc;
 if (hs && hs.street && look.unit) look = { ...look, unit: look.unit.street };
@@ -670,7 +693,7 @@ const rm = (v, a, b, c, d) => c + (d - c) * cl((v - a) / (b - a), 0, 1);
 const sunAt = (states['sun'] && states['sun'].attributes) || {};
 const elev0 = parseFloat(sunAt.elevation), az0 = parseFloat(sunAt.azimuth);
 const elev = isNaN(elev0) ? -90 : Math.round(elev0 * 2) / 2;
-const az = isNaN(az0) ? 180 : Math.round(az0);
+const az = isNaN(az0) ? 180 : look.north ? (540 - Math.round(az0)) % 360 : Math.round(az0);
 const rising = sunAt.rising === true;
 const wxS = states['weather'], cond = wxS ? wxS.state : '';
 // cloud cover in percent: the forecast's own figure, or a typical one for the condition, never less than the condition implies
@@ -690,7 +713,7 @@ const pwLit = !pwSocId ? 11.7 : isNaN(pwSocV) ? 0 : +(85.5 * Math.max(3, Math.mi
 // As in the app, the strip pulses while the Powerwall is charging or discharging and is steady on standby. That needs its
 // power sensor: the one named beside the charge sensor (..._battery_power, ..._battery_now), or a Powerwall ..._power.
 const pwPowId = states.battery_power ? 'battery_power' : '';
-const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) * ((states[pwPowId].attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN;
+const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) : NaN;
 const wireOut = hs && hs.bare ? hs.pwOut : look.unit ? look.unit.out : hs && hs.pwOut || 'M501.9 401.6 L606.7 377.8', wireIn = hs && hs.bare ? hs.pwIn : look.unit ? look.unit.in : hs && hs.pwIn || 'M606.7 377.8 L501.9 401.6';
 const pwPulse = Math.abs(pwPowV) >= 50;
 
@@ -710,7 +733,7 @@ const flow = (d, w, src, sw, into) => { const t = w < 50 ? 0 : pace(), at = hs &
 // wire.
 const flowMix = (d, parts, sw) => { const on = parts.filter((q) => q.w >= 50), t = on.length ? pace() : 0, at = hs && hs.lead && hs.lead[d] || 0; const ws = sw ? `stroke-width:${sw}px;` : ''; return t ? on.map((q, k) => `<g class="flow" style="color:${SRC[q.src]}">` + PULSE.map(([l, h, a]) => `<path d="${d}" stroke-dasharray="${l + h} ${90 - l - h}" style="--o:${(l - 54 - at + k * 90 / on.length).toFixed(2)}px;${ws}opacity:${a};animation-duration:${t}s"/>`).join('') + `</g>`).join('') : ''; };
 
-const watts = (id) => { const s = states[id]; return s ? parseFloat(s.state) * ((s.attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN; };
+const watts = (id) => { const s = states[id]; return s ? parseFloat(s.state) : NaN; };
 const solarId = look.noSolar !== true && states.solar_power ? 'solar_power' : '';
 const loadId = states.home_power ? 'home_power' : '';
 const solarW = Math.max(0, solarId ? watts(solarId) : 0) || 0;
@@ -718,7 +741,7 @@ const useW = loadId && !isNaN(watts(loadId)) ? Math.max(0, watts(loadId)) : 0;
 
 const battS = pwPowId && !isNaN(pwPowV) ? pwPowV * 1 : 0;      // + discharging, - charging
 const homeW = Math.max(0, useW - ev - ev2);
-const gridW = look.gridDown || look.unknown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
+const gridW = look.gridDown || look.noGrid ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
 
 const lv = (w) => (Math.abs(w) >= 50 ? w : 0);
 const srcLeft = { solar: lv(solarW), battery: Math.max(0, lv(battS)), grid: Math.max(0, lv(gridW)) };
@@ -820,28 +843,21 @@ const ghost = plugged && !(st('car_cable') === 'on' && st('car_location') === 'h
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 const rm = (v, a, b, c, d) => c + (d - c) * cl((v - a) / (b - a), 0, 1);
 const sunAt = (states['sun'] && states['sun'].attributes) || {};
-const elev0 = parseFloat(sunAt.elevation), az0 = parseFloat(sunAt.azimuth);
+const elev0 = parseFloat(sunAt.elevation);
 const elev = isNaN(elev0) ? -90 : Math.round(elev0 * 2) / 2;
-const wxS = states['weather'], cond = wxS ? wxS.state : '';
 // cloud cover in percent: the forecast's own figure, or a typical one for the condition, never less than the condition implies
-const ccD = { sunny: 0, 'clear-night': 0, partlycloudy: 45, cloudy: 90, fog: 75, rainy: 90, pouring: 100, lightning: 85, 'lightning-rainy': 95, snowy: 90, 'snowy-rainy': 90, hail: 90, windy: 15, 'windy-variant': 60, exceptional: 50 };
-const ccF = { cloudy: 70, fog: 85, rainy: 75, pouring: 95, lightning: 80, 'lightning-rainy': 90, snowy: 80, 'snowy-rainy': 80, hail: 80 };
-const cc0 = wxS && wxS.attributes ? parseFloat(wxS.attributes.cloud_coverage) : NaN;
-const cc = Math.round(Math.max(isNaN(cc0) ? (ccD[cond] || 0) : cc0, ccF[cond] || 0) / 5) * 5;
 const night = rm(elev, -1, -7, 0, 1);      // 0 by day, 1 once the sun is 7 degrees under the horizon
-const day = rm(elev, 2, 10, 0, 1);         // 0 at sunrise and sunset, 1 once the sun is 10 degrees up
 // daylight on the house, 0 to 1: it comes up with the sun and is taken away again by cloud from 30 percent cover
-const hb = Math.min(rm(elev, 0, 20, 0, 1), rm(cc, 30, 100, 1, 0));
 
 const pwSocId = look.noBattery !== true && states.battery_level ? 'battery_level' : '';
 const pwSocV = pwSocId ? parseFloat(states[pwSocId].state) : NaN;
 // As in the app, the strip pulses while the Powerwall is charging or discharging and is steady on standby. That needs its
 // power sensor: the one named beside the charge sensor (..._battery_power, ..._battery_now), or a Powerwall ..._power.
 const pwPowId = states.battery_power ? 'battery_power' : '';
-const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) * ((states[pwPowId].attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN;
+const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) : NaN;
 const pwPulse = Math.abs(pwPowV) >= 50;
 
-const watts = (id) => { const s = states[id]; return s ? parseFloat(s.state) * ((s.attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN; };
+const watts = (id) => { const s = states[id]; return s ? parseFloat(s.state) : NaN; };
 const solarId = look.noSolar !== true && states.solar_power ? 'solar_power' : '';
 const loadId = states.home_power ? 'home_power' : '';
 const solarW = Math.max(0, solarId ? watts(solarId) : 0) || 0;
@@ -849,7 +865,7 @@ const useW = loadId && !isNaN(watts(loadId)) ? Math.max(0, watts(loadId)) : 0;
 
 const battS = pwPowId && !isNaN(pwPowV) ? pwPowV * 1 : 0;      // + discharging, - charging
 const homeW = Math.max(0, useW - ev - Math.max(0, num('car2_power')));
-const gridW = look.gridDown || look.unknown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
+const gridW = look.gridDown || look.noGrid ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
 
 const kw = (w) => (w < 50 ? '0 kW' : (w / 1000).toFixed(1) + ' kW');
 const soc = parseFloat(st('car_battery'));
@@ -868,8 +884,8 @@ return `
 <svg viewBox="0 0 1000 660" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" class="${night < 0.6 ? 'day' : ''}">
   ${here ? lbl(...at('ev', 368.0, 90), ghost ? 'ELECTRIC VEHICLE' : look.car, plugged ? (charging || ghost ? kw(ev) + (ghost || !pct ? '' : pct + arw(true)) : `<tspan class="off">${kw(ev)}${isNaN(soc) ? '' : ' ·'}</tspan>${isNaN(soc) ? '' : ' ' + soc.toFixed(0) + '%'}`) : (isNaN(soc) ? 'Parked' : soc.toFixed(0) + '%'), charging || !ghost) : ''}
   ${((here, plugged, charging, ghost, ev, soc, pct, look) => `${here ? lbl(...at('ev2', 368.0, 90), ghost ? 'ELECTRIC VEHICLE' : look.car, plugged ? (charging || ghost ? kw(ev) + (ghost || !pct ? '' : pct + arw(true)) : `<tspan class="off">${kw(ev)}${isNaN(soc) ? '' : ' ·'}</tspan>${isNaN(soc) ? '' : ' ' + soc.toFixed(0) + '%'}`) : (isNaN(soc) ? 'Parked' : soc.toFixed(0) + '%'), charging || !ghost) : ''}`)(here2, plugged2, charging2, ghost2, ev2, soc2, pct2, { ...look, car: look.car2Name })}
-  ${lbl(...at('home', 835.9, 149), 'HOME', look.unknown ? 'Unavailable' : kw(homeW), homeW >= 50)}
-  ${look.gridDown ? '' : lbl(...at('grid', 761.7, 576.0 - 42), 'GRID', look.unknown ? 'Unavailable' : kw(Math.abs(gridW)), Math.abs(gridW) >= 50)}
+  ${lbl(...at('home', 835.9, 149), 'HOME', look.noHome ? 'Unavailable' : kw(homeW), homeW >= 50)}
+  ${look.gridDown ? '' : lbl(...at('grid', 761.7, 576.0 - 42), 'GRID', look.noGrid ? 'Unavailable' : kw(Math.abs(gridW)), Math.abs(gridW) >= 50)}
   ${solarId ? lbl(...at('solar', 641.1, 97), 'SOLAR', isNaN(watts(solarId)) ? 'Unavailable' : kw(solarW), solarW >= 50) : ''}
   ${pwSocId || pwPowId ? lbl(...at('batt', 498.6, 534.0), look.batteryCaps, pwText, pwPc || pwPulse) : ''}
 </svg>`;
@@ -889,7 +905,6 @@ const PULSE = [[2.25, 0, 0.877], [4.5, 0, 0.602], [6.75, 0, 0.435], [9, 0, 0.329
   [15.75, 0, 0.163], [18, 0, 0.132], [20.25, 0, 0.107], [22.5, 0, 0.086], [24.75, 0, 0.069], [27, 0, 0.054],
   [29.25, 0, 0.042], [31.5, 0, 0.032], [33.75, 0, 0.024], [36, 0, 0.017], [38.25, 0, 0.012], [40.5, 0, 0.007],
   [42.75, 0, 0.004], [2.25, 1.125, 0.864], [2.25, 2.25, 0.538], [2.25, 3.375, 0.285], [2.25, 4.5, 0.043]];
-const flow = (d, w, src, sw) => { const t = dur(w); const ws = sw ? `stroke-width:${sw}px;` : ''; return t ? `<g class="flow" style="color:${SRC[src || 'grid']}">` + PULSE.map(([l, h, a]) => `<path d="${d}" stroke-dasharray="${l + h} ${90 - l - h}" style="--o:${l - 54}px;${ws}opacity:${a};animation-duration:${t}s"/>`).join('') + `</g>` : ''; };
 const kw = (w) => (w < 50 ? '0 kW' : (w / 1000).toFixed(1) + ' kW');
 const val = (id) => (states[id] ? parseFloat(states[id].state) : NaN);
 const money = (id) => look.money(id);
@@ -921,7 +936,7 @@ const pwSocV = pwSocId ? parseFloat(states[pwSocId].state) : NaN;
 // As in the app, the strip pulses while the Powerwall is charging or discharging and is steady on standby. That needs its
 // power sensor: the one named beside the charge sensor (..._battery_power, ..._battery_now), or a Powerwall ..._power.
 const pwPowId = states.battery_power ? 'battery_power' : '';
-const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) * ((states[pwPowId].attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN;
+const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) : NaN;
 const pwPulse = Math.abs(pwPowV) >= 50;
 
 const pwPct = !pwSocId || isNaN(pwSocV) ? NaN : Math.max(0, Math.min(100, pwSocV));
@@ -938,20 +953,21 @@ const pwBlock = `<div class="es-pw">
     <div class="es-bar">${isNaN(pwPct) ? '' : `<i class="${look.barMove(pwDir)}" style="width:${pwPct.toFixed(1)}%;color:${pwCol};--t:${dur(Math.abs(pwPowV)) || 2}s"></i>`}${look.reserve === null ? '' : `<b style="left:${look.reserve}%"></b>`}</div>
   </div>`;
 
-const watts = (id) => { const s = states[id]; return s ? parseFloat(s.state) * ((s.attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN; };
+const watts = (id) => { const s = states[id]; return s ? parseFloat(s.state) : NaN; };
 const solarId = look.noSolar !== true && states.solar_power ? 'solar_power' : '';
 const loadId = states.home_power ? 'home_power' : '';
 const solarW = Math.max(0, solarId ? watts(solarId) : 0) || 0;
 const battW = Math.max(0, (isNaN(pwPowV) ? 0 : pwPowV) * 1);
 const useW = loadId && !isNaN(watts(loadId)) ? Math.max(0, watts(loadId)) : 0;
-const fromSolar = Math.min(useW, solarW), fromBatt = Math.min(useW - fromSolar, battW), fromGrid = Math.max(0, useW - fromSolar - fromBatt);
-const fedBy = [['Solar', fromSolar], [look.battery, fromBatt], ['Grid', fromGrid]].filter((s) => s[1] >= 50).sort((a, b) => b[1] - a[1]).map((s) => s[0]);
-const headline = look.gridDown ? (look.gridDown === 'off' ? 'Off-Grid' : 'Grid Outage') : look.unknown ? 'Unavailable' : fedBy.length ? 'Powered by ' + fedBy.join(' · ') : 'Idle';
+const fromSolar = Math.min(useW, solarW), fromBatt = Math.min(useW - fromSolar, battW), rest = useW - fromSolar - fromBatt;
 
 const live = (w) => (Math.abs(w) >= 50 ? w : 0);
 const battS = pwPowId && !isNaN(pwPowV) ? pwPowV * 1 : 0;      // + discharging, - charging
 const homeW = Math.max(0, useW - ev - ev2);
-const gridW = look.gridDown || look.unknown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
+const gridW = look.gridDown || look.noGrid ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
+const fromGrid = Math.min(rest, Math.max(fromSolar, fromBatt) < 50 && gridW > -50 ? rest : Math.max(0, gridW));
+const fedBy = [['Solar', fromSolar], [look.battery, fromBatt], ['Grid', fromGrid]].filter((s) => s[1] >= 50).sort((a, b) => b[1] - a[1]).map((s) => s[0]);
+const headline = look.gridDown ? (look.gridDown === 'off' ? 'Off-Grid' : 'Grid Outage') : look.noHome || (look.noGrid && rest >= 50) ? 'Unavailable' : fedBy.length ? 'Powered by ' + fedBy.join(' · ') : gridW <= -50 ? 'Exporting to Grid' : 'Idle';
 // Above the bus: what can supply the house. Below it: what uses power. inj: watts put on the bus (+) or taken off (-).
 // A supplier with nothing flowing (under 50 W either way) is left out. If none has, the grid (while it is down: the battery, else solar) alone stays, idle, so the
 // home is never drawn on its own.
@@ -978,19 +994,18 @@ for (const id of ['home', 'car', 'car2', 'battery', 'grid']) {
   }
 }
 // the biggest supplier of a stop that is taking power
-const supplier = (s) => { const f = links.filter((l) => l.b === stops.indexOf(s) && l.w >= 50).sort((p, q) => q.w - p.w); return f.length ? f[0].src : ''; };
 // The bill sits on the grid's line while the grid is the only supplier shown, otherwise on the home's.
 const many = !(above.length === 1 && above[0].id === 'grid');
 const sub = {
-  solar: solarW >= 50 ? 'Producing' : 'Not producing',
-  battery: battS >= 50 ? 'Discharging' : battS <= -50 ? 'Charging' : 'Standby',
+  solar: isNaN(watts(solarId)) ? '' : solarW >= 50 ? 'Producing' : 'Not producing',
+  battery: isNaN(pwPowV) ? '' : battS >= 50 ? 'Discharging' : battS <= -50 ? 'Charging' : 'Standby',
   grid: many ? (gridW >= 50 ? 'Importing' : gridW <= -50 ? 'Exporting' : 'Idle')
-             : join([soFar && soFar + ' so far', forecast && forecast + ' forecast']),
+             : join([gridW <= -50 && 'Exporting', soFar && soFar + ' so far', forecast && forecast + ' forecast']),
   home: isNaN(month) ? (many ? soFar && soFar + ' so far' : '')
                      : many ? join([Math.round(month) + ' kWh', soFar && soFar + ' so far']) : Math.round(month) + ' kWh this month',
   car: car.sub, car2: car2.sub,
 };
-const value = { solar: kw(solarW), battery: kw(Math.abs(battS)), grid: look.unknown && !look.gridDown ? 'Unavailable' : kw(Math.abs(gridW)), home: look.unknown ? 'Unavailable' : kw(homeW), car: car.value, car2: car2.value };
+const value = { solar: isNaN(watts(solarId)) ? 'Unavailable' : kw(solarW), battery: isNaN(pwPowV) ? 'Unavailable' : kw(Math.abs(battS)), grid: look.noGrid && !look.gridDown ? 'Unavailable' : kw(Math.abs(gridW)), home: look.noHome ? 'Unavailable' : kw(homeW), car: car.value, car2: car2.value };
 // One supplier needs no bus: a single wire from it down to the home.
 const plain = above.length === 1;
 // With one supplier the stops are spaced as they always were; under a bus the home sits a little closer to it.
@@ -1055,7 +1070,7 @@ window.dispatchEvent(new Event('energy-house-part'));
 // Energy House card: the house with its live power flows, and the status column beside it.
 // Built by build_card.py from the Energy page's own drawing code. The pictures and the drawing are separate resources
 // (Home Assistant limits how much one stored resource holds); this one waits for them.
-const VERSION = '0.56.0';
+const VERSION = '0.57.0';
 const PARTS = (window.__energyHouse = window.__energyHouse || {});
 const CSS = `:host { display: block; }
 ha-card { display: flex; flex-direction: column; justify-content: center; text-align: center; position: relative; box-sizing: border-box; line-height: normal; font-family: var(--ha-font-family-body, Roboto, 'Helvetica Neue', Arial, sans-serif); }
@@ -1169,6 +1184,15 @@ const BAR_CSS = `
 .es-bar { position: relative; }
 .es-bar b { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: #f5f5f5; box-shadow: 0 0 0 2px #141517; }
 .eh-stat, .eh-links { display: contents; }
+/* on a narrower card the status column keeps the room three suppliers' readings need side by side */
+@container (900px < width <= 1370px) {
+  #container { grid-template-columns: minmax(0, 1fr) max(33.3333%, 392px); }
+  .es { padding-right: 20px; }
+  .es-cell .es-node { left: 32px; right: 2px; }
+  .es-cell .es-node .v { font-size: 22px; }
+  .es-cell .es-node .n { font-size: 12px; letter-spacing: .2px; }
+  .es-cell .es-node .s { font-size: 13px; }
+}
 /* Storm Watch, at the end of the System Status line, so nothing below it moves */
 .es-storm { float: right; padding-right: 4px; color: #ffb020; letter-spacing: 0; white-space: nowrap; }
 .es-storm svg { width: 11px; height: 14px; margin-right: 6px; vertical-align: -2px; fill: currentColor; }
@@ -1252,6 +1276,7 @@ const connected = (id, s) => {
     && /charg(?!er)|wait|pending|start(?!_?up)|stop|complet|finish|done|reached|paus|suspend|prepar|schedul|negotiat|calibrat|conserv|no_?power$|(vehicle|ev|car)_detected|^vehicle_locked$|auth|insert|_end$|in_progress|^(sleep|active)_mode$|^(sae|iec|gb)(_|$)/.test(v));
 };
 const saysPlugged = (c, hass, key) => { const s = c[key] && hass.states[c[key]]; return !!s && connected(c[key], s); };
+const saysOff = (c, hass, key) => { const s = c[key] && hass.states[c[key]]; return !!s && !['unknown', 'unavailable'].includes(s.state) && !connected(c[key], s); };
 // Where a car ('car' or 'car2') is. Without a Car Location (Sentry USB has none), a car whose own charging state says plugged in
 // while the charger has a car on it is home; so is one whose Car Location has no reading just now, by either kind of cable
 // sensor.
@@ -1267,8 +1292,7 @@ const elsewhere = (c, hass, car) => c[car + '_plugged_in'] === c[car + '_cable']
 // The charger's own sensor says nothing is plugged in while the car is somewhere else: if there is a charging power, it is the
 // car's own sensor's, at another charger.
 const chargesAway = (c, hass, car) => {
-  const s = c[car + '_plugged_in'] && hass.states[c[car + '_plugged_in']];
-  return !!s && c[car + '_plugged_in'] !== c[car + '_cable'] && !['unknown', 'unavailable'].includes(s.state) && !saysPlugged(c, hass, car + '_plugged_in') && !['', 'home'].includes(placeOf(c, hass, car));
+  return c[car + '_plugged_in'] !== c[car + '_cable'] && saysOff(c, hass, car + '_plugged_in') && !['', 'home'].includes(placeOf(c, hass, car));
 };
 const pluggedIn = (c, hass, key) => saysPlugged(c, hass, key) && !elsewhere(c, hass, key.split('_')[0]);
 const unitFor = (name) => (/^(tesla )?powerwall( 3)?$/i.test(name) ? undefined : PARTS.units[name.toLowerCase()] || PARTS.units.battery);
@@ -1280,7 +1304,7 @@ const HELP = {
   meter_facing: "Optional - The wall the meter box hangs on: the one facing left or the one facing right. The card draws it at the meter's spot, over the conduits.",
   meter_size: "Optional - The meter box's size.",
   garage_door: "Optional - The garage door's four corners: horizontal,vertical in percent, like 21,65 32,71 32,49 21,42. While the car is home, the card opens the door and parks the car inside.",
-  garage_door_2: "Optional - The second car's garage door, the same way.",
+  garage_door_2: "Optional - The second car's garage door, the same way. For one wide door, enter the same corners: the cars park side by side.",
   garage_door_style: "Optional - How the garage door looks while it is shut. Default: the house's own (on Custom, the door in your picture). On a Custom house, the others need Garage Door set. With No Car, a garage with the charger in it stays open.",
   garage_door_picture: 'Needed for Custom. Your garage door seen straight on, shut, cut to its edges. The card fits it into the door.',
   ...Object.fromEntries(['solar', 'home', 'battery', 'grid'].map((n) => [`conduit_${n}`, 'Optional - Points the conduit bends at on its way to the meter, in order: horizontal,vertical in percent, like 40,30 45,60. Empty runs it straight.'])),
@@ -1378,11 +1402,24 @@ const inWatts = (s, sign) => {
   return { state: isNaN(v) ? s.state : String(v), attributes: { unit_of_measurement: 'W' } };
 };
 
+const sunOf = (c, hass) => (hass.states[c.sun] || {}).attributes || {};
+// Whether the sun passes north of the home at noon, as it does south of the tropics (and in them for part of the year):
+// worked out from where it stands now. The drawing then follows it by way of the north.
+const sunNorth = (c, hass) => {
+  const rad = Math.PI / 180, { elevation, azimuth } = sunOf(c, hass), up = elevation * rad, lat = (hass.config || {}).latitude * rad;
+  return Math.sin(lat) * Math.sin(up) + Math.cos(lat) * Math.cos(up) * Math.cos(azimuth * rad) > Math.sin(lat);
+};
+
 // The sky follows Home Assistant's own sun and weather; 'sun' and 'weather' in the card's YAML override them.
 const skyOf = (hass, config) => ({
   sun: config.sun || 'sun.sun',
   weather: config.weather || (hass.states['weather.forecast_home'] ? 'weather.forecast_home' : Object.keys(hass.states).find((id) => id.startsWith('weather.'))),
 });
+
+// A battery, or solar with the sun well up, that is chosen but has no reading just now: a figure worked out from the other
+// sensors would leave its power out, so it is not known. (A solar inverter sleeps while the sun is low: no reading is then
+// no solar power.)
+const lost = (c, hass) => ['battery_power', 'solar_power'].some((k) => c[k] && isNaN(numOf(hass.states[c[k]])) && (k === 'battery_power' || sunOf(c, hass).elevation >= 10));
 
 // For sensors that count the other way, 'battery_invert: true' and 'grid_invert: true' can be set in the card's YAML.
 // The sensors the drawing sees: the chosen ones under their config keys, all power in watts, importing and discharging positive.
@@ -1398,14 +1435,14 @@ const view = (hass, config) => {
     else out[key] = s;
   }
   // no home reading: what the sources put in is what the home uses (while the grid is down, without the grid's reading,
-  // which need not be there); nothing is made up when none of them has a reading either
+  // which need not be there); nothing is made up when none of them has a reading either, or when one is lost
   const down = gridDownOf(config, hass);
   let sure = !isNaN(numOf(out.home_power));      // whether it is all the home uses
   if (isNaN(numOf(out.home_power)) && (down || !isNaN(numOf(out.grid_power)))) {
     const from = ['solar_power', 'battery_power', ...(down ? [] : ['grid_power'])];
     const sum = from.reduce((t, k) => t + (numOf(out[k]) || 0), 0), set = from.filter((k) => config[k]);
-    sure = set.length > 0 && set.every((k) => !isNaN(numOf(out[k])));
-    if (!set.length || set.some((k) => !isNaN(numOf(out[k])))) out.home_power = { state: String(Math.max(0, sum)), attributes: { unit_of_measurement: 'W' } };
+    sure = !lost(config, hass) && set.some((k) => !isNaN(numOf(out[k])));
+    if (!set.length || (!lost(config, hass) && set.some((k) => !isNaN(numOf(out[k]))))) out.home_power = { state: String(Math.max(0, sum)), attributes: { unit_of_measurement: 'W' } };
   }
   // One sensor in both plug settings says plugged in, and no Car Location says where: power far beyond all the home uses (the
   // car included) is not taken here.
@@ -1413,6 +1450,15 @@ const view = (hass, config) => {
     const w = numOf(out[car + '_power']), at = (hass.states[config[car + '_location']] || {}).state;
     if (sure && w >= 50 && numOf(out.home_power) < w / 2 && (!at || at === 'unknown' || at === 'unavailable')
       && config[car + '_plugged_in'] === config[car + '_cable'] && saysPlugged(config, hass, car + '_cable')) delete out[car + '_power'];
+    // A charging power with no charger sensor to say a car is plugged in, or before it says so of a car that is home: one is.
+    // It is this car, unless the car's own cable sensor says it is not plugged in. (Not where nothing says the car is home and
+    // the power is far beyond all this home uses, or is given, or beyond any home charger while that is not known.)
+    const plug = car + '_plugged_in', cable = car + '_cable', place = placeOf(config, hass, car), off = saysOff(config, hass, cable), on = { state: 'on', attributes: {} };
+    const most = Math.max(...[['home_power'], ['solar_power', 'battery_power', ...(down ? [] : ['grid_power'])]].map((l) => l.reduce((t, k) => t + (numOf(out[k]) || 0), 0)));
+    if (!place && (sure ? most < w / 2 : w > 25000)) continue;
+    if (numOf(out[car + '_power']) >= 50 && !pluggedIn(config, hass, plug) && (saysOff(config, hass, plug) ? place === 'home' && !off : place === 'home' || !place)) {
+      Object.assign(out, { [plug]: on, [car + '_location']: { state: 'home', attributes: {} } }, off ? {} : { [cable]: on });
+    }
   }
   return out;
 };
@@ -1440,17 +1486,17 @@ const pictureOf = (value, hass) => {
 };
 // 0 by day to 1 at night
 const darkOf = (c, hass) => {
-  const sun = hass.states[c.sun], up = parseFloat(((sun && sun.attributes) || {}).elevation);
+  const up = parseFloat(sunOf(c, hass).elevation);
   return isNaN(up) ? 1 : Math.max(0, Math.min(1, (-1 - Math.round(up * 2) / 2) / 6));
 };
 // The Custom car, drawn from its lower left corner, or smaller and around a spot on the Custom house; none: the generic car.
 // k: a size to draw it at (a Custom house's garage draws it at that house's size). While this car is the one plugged in (as
 // draw.js tells it from any other car on the charger), its picture with the charge port open takes its place once that has
 // loaded, in the same box, so the car does not move; asked for from the start, so it is ready by then.
-const carOf = (c, hass, n = '') => {
+const carOf = (c, hass, states, n = '') => {
   const own = (k) => (c['car' + n] === 'custom' ? pictureOf(c[`car${n}_picture${k}`], hass) : null), p = own(''), port = own('_port_open');
   if (!p || !p.w) return null;
-  const now = port && port.w && placeOf(c, hass, 'car' + n) === 'home' && pluggedIn(c, hass, `car${n}_plugged_in`) && pluggedIn(c, hass, `car${n}_cable`) ? port : p;
+  const is = (k, v) => (states[`car${n}_${k}`] || {}).state === v, now = port && port.w && is('location', 'home') && is('plugged_in', 'on') && is('cable', 'on') ? port : p;
   return (x, y, around, size = 1) => {
     const k = Math.min(360 / p.w, 160 / p.h) * Math.max(10, Math.min(400, percentOf(c[`car${n}_picture_size`], 100))) / 100 * (around ? 0.6 : 1) * size, w = p.w * k, h = p.h * k;
     const left = x - (around ? w / 2 : 0) + percentOf(c[`car${n}_picture_x`], 0), top = y - h / (around ? 2 : 1) + percentOf(c[`car${n}_picture_y`], 0);
@@ -1470,14 +1516,11 @@ const houseOf = (c, hass) => {
 const SPOTS = { solar: [50, 22], home: [70, 58], battery: [30, 78], grid: [88, 88], car: [14, 62], meter: [50, 68], charger: [6, 50], car2: [30, 66], charger2: [22, 50] };
 // the labels' own spots (line end horizontal, vertical, text vertical), apart from the conduits: the same as LABEL_AT in custom_house.js
 const LABEL_AT = { solar: [50, 22, 14.5], home: [70, 58, 14.5], battery: [30, 78, 80.9], grid: [88, 88, 80.9], car: [14, 62, 14.5], car2: [30, 66, 21.8] };
-// The middle of a Custom house's garage door (percent of the picture), where its car's label points unless set (the same
-// as doorMid in custom_house.js: none for a door under 1 percent wide or high), as the label settings it stands for
+// The middle of a Custom house's garage door, or of this car's half of one both cars share (percent of the picture; from
+// custom_house.js), where its car's label points unless set, as the label settings it stands for
 const doorMid = (c, n) => {
-  const v = (String(c[n ? 'garage_door_2' : 'garage_door'] || '').match(/-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)/g) || []).slice(0, 8).map((s) => Math.max(0, Math.min(100, Number(s))));
-  if (v.length < 8) return null;
-  const s = [0, 2, 4, 6].map((i) => [v[i], v[i + 1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const [tl, bl] = s.slice(0, 2).sort((a, b) => a[1] - b[1]), [tr, br] = s.slice(2).sort((a, b) => a[1] - b[1]);
-  return br[0] - bl[0] < 1 || Math.min(bl[1] - tl[1], br[1] - tr[1]) < 1 ? null : [0, 1].map((i) => Math.round((v[i] + v[i + 2] + v[i + 4] + v[i + 6]) / 4));
+  const { custom } = PARTS.houses || {}, v = c.house_picture, p = PICTURES[(v && v.media_content_id) || v];
+  return custom && custom.doorMid ? custom.doorMid(c, n, p && p.w ? p.w / p.h : undefined) : null;
 };
 // a Custom house with this car's garage door set: its generic car parks in the garage, at its Car Size
 const inGarage = (c, n) => (c.house || 'classic') === 'custom' && !!doorMid(c, n);
@@ -1515,12 +1558,13 @@ class EnergyHouseCardEditor extends HTMLElement {
         this._empty = Object.entries(defaultsFor(this._hass)).filter(([k, v]) => (typeof v === 'number' || /^car2?_name$/.test(k)) && none(config[k]) && !none(was[k])).map(([k]) => k)[0];
         this._box = this._inUse(); this._shown = { ...config };
         // what the card uses for each setting left out (with a garage door, the car's label points at its middle)
-        for (const [k, v] of Object.entries({ ...defaultsFor(this._hass), ...doorLabels(this._config) })) if (config[k] === v && !(k in this._config)) delete config[k];
+        for (const [k, v] of Object.entries(this._normal)) if (config[k] === v && !(k in this._config)) delete config[k];
         this.dispatchEvent(new CustomEvent('config-changed', { detail: { config }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
-    const data = { ...defaultsFor(this._hass), ...doorLabels(this._config), ...this._config };
+    this._normal = { ...defaultsFor(this._hass), ...doorLabels(this._config) };
+    const data = { ...this._normal, ...this._config };
     if (this._empty && this._inUse() !== this._box) this._empty = undefined;
     if (this._empty) delete data[this._empty];
     // a field with `when` shows only while it holds (Solar's sensor without solar, and so on); the form is given a new
@@ -1712,17 +1756,19 @@ class EnergyHouseCard extends HTMLElement {
     if (noBattery(c)) ['battery_power', 'battery_level', 'battery_reserve'].forEach((k) => delete c[k]);
     const used = KEYS.map((k) => (c[k] ? this._hass.states[c[k]] : undefined));
     if (this._last && used.every((s, i) => s === this._last[i])) return;
+    let fresh = !this._last;                               // put on the page just now, perhaps: its animations start over
     this._last = used;
     if (!this._at) this._build();
     const links = [1, 2].filter((n) => c[`button_${n}_name`] && c[`button_${n}_path`])
       .map((n) => `<div role="link" tabindex="0" data-path="${esc(c[`button_${n}_path`])}"><span>${esc(c[`button_${n}_name`])}</span><svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M7 4 L12 9 L7 14" fill="none" stroke="#858585" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`).join('');
     const states = view(this._hass, c), rangeUnit = (k) => esc(unitOf(states[k]) || 'mi');
+    const noHome = POWER.some((k) => c[k]) && isNaN(numOf(states.home_power));
     const battery = String(c.battery_name || '').trim().replace(/^generic$/i, '') || 'Battery';  // Generic reads "Battery" on the card
-    const look = { house: houseOf(c, this._hass), carPic: carOf(c, this._hass), unit: unitFor(battery), car: esc(String(c.car_name || 'Car').toUpperCase()), battery: esc(battery), batteryCaps: esc(battery.toUpperCase()), 
-      car2, charger2, carPic2: carOf(c, this._hass, '2'), body2: c.car2 === 'suv' ? 'suv' : 'sedan', car2Name: esc(String(c.car2_name || 'Car 2').toUpperCase()),
+    const look = { house: houseOf(c, this._hass), carPic: carOf(c, this._hass, states), unit: unitFor(battery), car: esc(String(c.car_name || 'Car').toUpperCase()), battery: esc(battery), batteryCaps: esc(battery.toUpperCase()), 
+      car2, charger2, carPic2: carOf(c, this._hass, states, '2'), body2: c.car2 === 'suv' ? 'suv' : 'sedan', car2Name: esc(String(c.car2_name || 'Car 2').toUpperCase()),
       body: c.car === 'suv' ? 'suv' : 'sedan', noCar: carGone, noCharger: chargerGone, noSolar: !!c.solar_none, noBattery: noBattery(c), gridDown: gridDownOf(c, this._hass), storm: !!states.storm_watch && states.storm_watch.state === 'on', bar: !c.bar_hide && !noBattery(c), barColor: barColor(c), barMove: barMove(c), reserve: reserveOf(c, this._hass),
       money: (k) => moneyOf(states[k]), range: rangeUnit('car_range'), range2: rangeUnit('car2_range'),
-      unknown: POWER.some((k) => c[k]) && isNaN(numOf(states.home_power)) };       // no reading says what the home uses, nor the grid's
+      north: sunNorth(c, this._hass), noHome, noGrid: isNaN(numOf(states.grid_power)) && (noHome || lost(c, this._hass)) };       // what the home uses, or the grid gives, is not known
     // the buttons are kept apart from the figures above them, which are written again at every change: a button being
     // pressed, or chosen with the keyboard, stays
     const parts = { ...PARTS.draw, links: () => (links ? `<div class="es-links"${c.bar_hide || noBattery(c) ? ' style="margin-top:auto;padding-top:26px"' : ''}>${links}</div>` : '') };
@@ -1730,25 +1776,26 @@ class EnergyHouseCard extends HTMLElement {
       const html = parts[part](states, look);
       if (html === this._shown[part]) continue;            // unchanged: leave it, so its pulses keep running smoothly
       this._shown[part] = html;
+      fresh = fresh || part === 'scene' || part === 'panel';
       this._at[part].innerHTML = html.replace(/@@ART(\d+)@@/g, (_, n) => PARTS.art[+n]);
     }
-    this._beat();
-    // the status column is drawn again whenever a figure changes: keep the bar's animation running on, not starting over
-    const bar = this._at.panel.querySelector('.es-bar i');
-    if (bar && bar.getAnimations) bar.getAnimations({ subtree: true }).forEach((a) => { a.startTime = 0; });
+    if (fresh) this._beat();
   }
 
-  // The pulses on every wire, in the house and in the status column, run on one clock: whatever has been drawn again goes
-  // on in step with the rest, not starting over. When their speed changes they carry on from where they are.
+  // Whatever has been drawn again goes on from where it was, not starting over: the pulses on every wire, in the house and in
+  // the status column, run on one clock, in step (when their speed changes they carry on from where they are); the sky, the
+  // battery's light and the charge bar run on the page's own. (All looked up at once: one wire at a time takes 0.1 s.)
   _beat() {
-    const all = [...this.shadowRoot.querySelectorAll('.flow > *')].flatMap((el) => (el.getAnimations ? el.getAnimations() : []));
-    if (!all.length) return;
-    const now = document.timeline.currentTime || 0, every = all[0].effect.getTiming().duration;
+    const root = this.shadowRoot, all = root.getAnimations ? root.getAnimations() : [], of = (at) => all.filter((a) => a.effect.target.closest(at));
+    of('.eh-pic, .es-bar').forEach((a) => { if (!a.effect.target.closest('.flow')) a.startTime = 0; });
+    const wires = of('.flow');
+    if (!wires.length) return;
+    const now = document.timeline.currentTime || 0, every = wires[0].effect.getTiming().duration;
     if (every !== this._every) {
       this._start = this._every ? now - ((now - this._start) % this._every) / this._every * every : 0;
       this._every = every;
     }
-    all.forEach((a) => { a.startTime = this._start; });
+    wires.forEach((a) => { a.startTime = this._start; });
   }
 }
 

@@ -79,7 +79,7 @@ To read a spot, open the picture in any image editor and hover over the point. N
 | **Battery** | Where the battery's wire leaves it: on its side toward the meter, about meter height | Starts the battery conduit. With **Battery on House Picture**, the card stands its battery here. Set **Battery Faces**. |
 | **Grid** | Where the grid comes in: out on the ground towards the street or the pole | Starts the grid conduit |
 | **Car** (and **Second Car**) | The middle of the parking space, on the driveway | Centres your car picture here (not used with **Garage Door**) |
-| **Garage Door** (and **Second Garage Door**) | The door's four corners as `horizontal,vertical` pairs, in any order, for example `21,65 32,71 32,49 21,42` | Opens the door and parks the car inside while it is home. The car's label line points at the door unless you set it |
+| **Garage Door** (and **Second Garage Door**) | The door's four corners as `horizontal,vertical` pairs, in any order, for example `21,65 32,71 32,49 21,42` | Opens the door and parks the car inside while it is home. The car's label line points at the door unless you set it. One wide door for two cars: enter the same corners for both, and they park side by side |
 | **Charger** (and **Second Charger**) | The middle of the charger, on its wall (under **Charger**, or **Charger → Second Charger**) | Draws its wall charger here, a Tesla Wall Connector (Gen 3). Its handle sits in the charger until the car is plugged in. Set **Charger Faces**. **Plug Horizontal** and **Plug Vertical** say where the car's charge port is, counted from the charger: while the car is plugged in, the cable hangs from the charger to the floor and up into the port. The car is drawn over the plug, so it shows best at the car's edge (with a garage door set and the charger outside it, the plug is on top). |
 
 The second car's and second charger's settings appear once **Add Second Car** (under **Car**) and **Add Second Charger** (under **Charger**) are on.
@@ -168,13 +168,14 @@ The Generic Sedan and Generic SUV are drawn only inside a garage: on the built-i
 The look to aim for is a softly lit scale model on a dark background, not a photo.
 
 - **Simple and clean.** Plain shapes with crisp edges. Leave out clutter: bins, hoses, trees in front of the house, power lines, street cars, people.
-- **Dark, quiet colours.** Charcoal walls, the side in shadow a step darker than the front, a slightly lighter roof, and near-black windows with a faint blue-violet tint. The built-in houses use about:
+- **Dark, quiet colours.** Charcoal walls, the side in shadow a step darker than the front, a slightly lighter roof, and plain grey windows. The built-in houses use about:
   | | |
   |---|---|
   | Front walls | `#37383c` to `#28292c` |
   | Side walls (in shade) | `#1d1e21` to `#141517` |
   | Roof | `#434448` to `#343538` |
-  | Windows | `#2d2b3b` to `#181820` |
+  | Windows | `#73757d` by day, `#3d3f45` in the dark |
+  | Solar panels | `#2d2b3b` to `#181820` |
   | Edges and trim | `#5c5e63`, `#4b4c50` |
 
   Keep accents (a door, a red brick) muted and dark.

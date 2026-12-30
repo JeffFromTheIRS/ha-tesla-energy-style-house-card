@@ -91,7 +91,8 @@ If asked for a car, make it in an image of its own, with its own prompt (see "Th
   | Front walls | `#37383c` → `#28292c` (top → bottom) |
   | Side walls (in shade) | `#1d1e21` → `#141517` |
   | Roof | `#434448` → `#343538` |
-  | Windows | `#2d2b3b` → `#181820` |
+  | Windows | `#73757d` by day, `#3d3f45` in the dark |
+  | Solar panels | `#2d2b3b` → `#181820` |
   | Edges and trim | `#5c5e63`, `#4b4c50`, fascia `#26272a` |
   | Window light (night only) | warm `#f4ecd6` |
 
@@ -209,7 +210,7 @@ Measure every spot on **your finished picture** in percent: `horizontal = x / wi
 | `spot_grid_x/y` | On the ground where the grid comes in, toward the street or the pole, 3–5 m out from the wall. |
 | `spot_car_x/y` | Only if asked for a car: where the middle of the car's picture goes, about 7% above the middle of the parking space's ground. Not used with `garage_door`. |
 | `garage_door_style` | Optional. `default` (the picture's own door), `roller`, `glass`, `panel`, `flush`, `carriage`, or `custom` with `garage_door_picture`: the shut door drawn over the picture's. Needs `garage_door`. |
-| `garage_door` | The garage door's four corners, as `"horizontal,vertical horizontal,vertical horizontal,vertical horizontal,vertical"`, in any order. Measure the opening itself, not its trim. Only if the user asks for a second car: its door's corners go in `garage_door_2`, with `car2_add: true` and its sensor in `car2_location`. Otherwise leave `garage_door_2` and `car2_add` out, even if the house has two garage doors: `garage_door` is then the door the user's car uses (ask which). |
+| `garage_door` | The garage door's four corners, as `"horizontal,vertical horizontal,vertical horizontal,vertical horizontal,vertical"`, in any order. Measure the opening itself, not its trim. Only if the user asks for a second car: its door's corners go in `garage_door_2`, with `car2_add: true` and its sensor in `car2_location` (one wide door for both: the same corners in both, and the cars park side by side). Otherwise leave `garage_door_2` and `car2_add` out, even if the house has two garage doors: `garage_door` is then the door the user's car uses (ask which). |
 | `spot_charger_x/y` | Only if the user wants the card's charger: the middle of where it hangs, on a wall beside the parking space. Also `charger_facing`. |
 | `charger_plug_out`, `charger_plug_down` | Only if the user wants the card's charger: the car's charge port, counted from the charger in percent of the house picture: out on the side the charger faces, and down. While the car is plugged in, the cable hangs from the charger to the floor and up into the port. |
 | `conduit_<solar|home|battery|grid>` | Bend points, in order from the part, as `"horizontal,vertical horizontal,vertical"`. Leave it out for a straight run. |

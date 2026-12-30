@@ -22,11 +22,11 @@ import houses as H
 import pack_houses
 import energy_scene5 as e, energy_merged as m, energy_flow_stops as f, energy_status as st
 
-VERSION = "0.56.0"         # card.js
-DRAW_VERSION = "0.56.0"    # draw.js, raised only when it changes
+VERSION = "0.57.0"         # card.js
+DRAW_VERSION = "0.57.0"    # draw.js, raised only when it changes
 ART_VERSION = "0.19.0"      # art.js, the same
 UNITS_VERSION = "0.9.3"    # units.js, the same
-HOUSES_VERSION = "0.55.1"   # houses.js, the same
+HOUSES_VERSION = "0.57.0"   # houses.js, the same
 # The sensor names written into the drawing code, and the config key each one becomes. They belong to one home, so they
 # are kept in my-names.json beside this file, which Git ignores:
 #   {"sensors": {"sensor.my_home_meter": "home_meter", ...}, "car_label": "MY CAR", "never": ["words that must not be left"]}
@@ -54,9 +54,9 @@ def keyed(t):
     t = once(t, "const solarId = siteSensor('',", "const solarId = look.noSolar === true ? '' : siteSensor('solar_power',")   # no solar, no battery: not looked for
     t = once(t, "const pwSocId = (() => {", "const pwSocId = look.noBattery === true ? '' : (() => {")
     t = once(t, "const loadId = siteSensor('',", "const loadId = siteSensor('home_power',")
-    # (0.42) while the grid is down (Grid Status) its power counts as nothing: see below. (0.54) Neither has a reading
-    # (look.unknown): nothing is worked out from the others, which would make up an export
-    t = once(t, "const gridW = useW - solarW - battS;", "const gridW = look.gridDown || look.unknown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');")
+    # (0.42) while the grid is down (Grid Status) its power counts as nothing: see below. (0.54) Where it is not known
+    # (look.noGrid; look.noHome is the same for what the home uses) nothing is worked out from the others, which would make one up
+    t = once(t, "const gridW = useW - solarW - battS;", "const gridW = look.gridDown || look.noGrid ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');")
     t = t.replace("'%s'" % MINE["car_label"], "look.car")
     # (the moon's phase is worked out from the date; the page's own test sensor for it is not the card's)
     t = t.replace("states['sensor.demo_moon_phase'] ? num('sensor.demo_moon_phase') : ", "")
@@ -66,6 +66,8 @@ def keyed(t):
 
 
 scene, labels = m._scene, m._labels
+# (0.57) where the sun passes north of the home (look.north) it is followed by way of the north, so that it still crosses the sky
+scene = once(scene, "const az = isNaN(az0) ? 180 : Math.round(az0);", "const az = isNaN(az0) ? 180 : look.north ? (540 - Math.round(az0)) % 360 : Math.round(az0);")
 # the buttons, and the box round the column, are the card's own (card.js): they stay while the figures are written again
 panel = once(f.PANEL_JS, m.LINKS_HTML + "\n</div>`;", "`;")
 panel = once(panel, 'return `<div class="es">\n', "return `\n")
@@ -226,9 +228,9 @@ labels = once(labels, "lbl(%s, %s - %s," % (e.GRID_X, e.GRID_BOTTOM, e.LBL_H), "
 # (0.54) the battery's label shows with its power alone too, and so does its line (the drawn houses' above, the hip roof's here)
 labels = once(labels, "${pwSocId ? lbl(...at('batt',", "${pwSocId || pwPowId ? lbl(...at('batt',")
 scene = once(scene, "${pwSocId ? '<path", "${pwSocId || pwPowId ? '<path")
-# (0.54) no reading says what the home uses, nor the grid's: they say so
-labels = once(labels, "'HOME', kw(homeW)", "'HOME', look.unknown ? 'Unavailable' : kw(homeW)")
-labels = once(labels, "'GRID', kw(Math.abs(gridW))", "'GRID', look.unknown ? 'Unavailable' : kw(Math.abs(gridW))")
+# (0.54) what is not known says so
+labels = once(labels, "'HOME', kw(homeW)", "'HOME', look.noHome ? 'Unavailable' : kw(homeW)")
+labels = once(labels, "'GRID', kw(Math.abs(gridW))", "'GRID', look.noGrid ? 'Unavailable' : kw(Math.abs(gridW))")
 # a small arrow after the charge: up while charging, down while discharging (the car only charges)
 # (0.41) the arrow after a charge: a small triangle, green going up (charging), red going down (discharging)
 labels = once(labels, "const pwText = ", "const arw = (up) => `<tspan dx=\"3\" dy=\"-1.5\" font-size=\"62%\" fill=\"${up ? '#00E286' : '#ff453a'}\">${up ? '\u25b2' : '\u25bc'}</tspan>`;\nconst pwText = ")
@@ -354,8 +356,23 @@ scene = once(scene, "const evParts = take(lv(ev));", "const evRest = !look.gridD
 scene = once(scene, "evParts[2].w += Math.max(0, lv(ev) - ", "(evParts[evRest] || {}).w += Math.max(0, lv(ev) - ")
 # (0.56) Storm Watch (look.storm): said at the end of the status column's first line, where it moves nothing
 panel = once(panel, '<div class="es-k">SYSTEM STATUS</div>', '<div class="es-k">SYSTEM STATUS${look.storm ? \'<span class="es-storm"><svg viewBox="0 0 11 14"><path d="M7 0L0 8H4.5L3.5 14L11 5.5H6.2Z"/></svg>Storm Watch Active</span>\' : \'\'}</div>')
-panel = once(panel, "const headline = fedBy.length ?", "const headline = look.gridDown ? (look.gridDown === 'off' ? 'Off-Grid' : 'Grid Outage') : look.unknown ? 'Unavailable' : fedBy.length ?")
-panel = once(panel, "grid: kw(Math.abs(gridW)), home: kw(homeW)", "grid: look.unknown && !look.gridDown ? 'Unavailable' : kw(Math.abs(gridW)), home: look.unknown ? 'Unavailable' : kw(homeW)")
+panel = once(panel, "const headline = fedBy.length ?", "const headline = look.gridDown ? (look.gridDown === 'off' ? 'Off-Grid' : 'Grid Outage') : look.noHome || (look.noGrid && rest >= 50) ? 'Unavailable' : fedBy.length ?")
+panel = once(panel, "grid: kw(Math.abs(gridW)), home: kw(homeW)", "grid: look.noGrid && !look.gridDown ? 'Unavailable' : kw(Math.abs(gridW)), home: look.noHome ? 'Unavailable' : kw(homeW)")
+# (0.57) The headline names the grid for no more than it gives: the meters need not agree, nor change at the same moment.
+# Where nothing listed gives what the home uses, the grid is named after all, unless power is going out to it.
+panel = once(panel, ", fromGrid = Math.max(0, useW - fromSolar - fromBatt);", ", rest = useW - fromSolar - fromBatt;")
+_i = panel.index("const fedBy = "); _j = panel.index("\n", panel.index("const headline = ")) + 1
+_said = panel[_i:_j]
+assert _said.count("\n") == 2
+panel = panel[:_i] + panel[_j:]
+_i = panel.index("\n", panel.index("const gridW = ")) + 1
+panel = panel[:_i] + ("const fromGrid = Math.min(rest, Math.max(fromSolar, fromBatt) < 50 && gridW > -50 ? rest : Math.max(0, gridW));\n"
+                      + once(_said, ": 'Idle';", ": gridW <= -50 ? 'Exporting to Grid' : 'Idle';")) + panel[_i:]
+# a battery or solar without a reading says so where it is the only supplier listed, and exporting is said there too
+panel = once(panel, "solar: solarW >= 50 ? 'Producing' :", "solar: isNaN(watts(solarId)) ? '' : solarW >= 50 ? 'Producing' :")
+panel = once(panel, "battery: battS >= 50 ? 'Discharging' :", "battery: isNaN(pwPowV) ? '' : battS >= 50 ? 'Discharging' :")
+panel = once(panel, "solar: kw(solarW), battery: kw(Math.abs(battS)),", "solar: isNaN(watts(solarId)) ? 'Unavailable' : kw(solarW), battery: isNaN(pwPowV) ? 'Unavailable' : kw(Math.abs(battS)),")
+panel = once(panel, ": join([soFar && soFar + ' so far', forecast && forecast + ' forecast']),", ": join([gridW <= -50 && 'Exporting', soFar && soFar + ' so far', forecast && forecast + ' forecast']),")
 # With nothing flowing, the idle supplier kept above the home is the battery (or else solar) while the grid is down, not the grid
 panel = once(panel, "If none has, the grid alone stays, idle,", "If none has, the grid (while it is down: the battery, else solar) alone stays, idle,")
 panel = once(panel, ": fitted.filter((s) => s.id === 'grid');", ": [fitted[fitted.length - (look.gridDown && fitted.length > 1 ? 2 : 1)]];")
@@ -477,8 +494,9 @@ def lean(*parts):
     """(0.54) What the page needs and the card does not: its searches for sensors by name (the card is told them), its one-meter
     total, and lines a part carries without using them."""
     out = []
-    for part, names in zip(parts, (("home", "mine"), ("home", "mine", "az", "rising", "sunnyH", "pwLit"), ("home", "mine", "here", "pwLit"))):
-        t = part
+    for part, names in zip(parts, (("home", "mine"), ("home", "mine", "az", "rising", "sunnyH", "pwLit", "hb", "cc", "cc0", "ccD", "ccF", "wxS", "day"), ("home", "mine", "here", "pwLit", "flow", "supplier"))):
+        t = part.replace(" * ((states[pwPowId].attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1)", "").replace(" * ((s.attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1)", "")
+        assert "'kW'" not in t                # (card.js gives every power in watts)
         for a, b in (("const pwSocId = ", "look.noBattery !== true && states.battery_level ? 'battery_level' : ''"), ("const pwPowId = ", "states.battery_power ? 'battery_power' : ''")):
             assert t.count(a) == 1
             i = t.index(a); j = t.index("\n})();", i) + len("\n})();")
@@ -492,8 +510,10 @@ def lean(*parts):
             i = t.index(a); t = t[:i] + a + b + t[t.index("\n", i):]
         t = once(t, "Math.max(0, watts(loadId)) : total;", "Math.max(0, watts(loadId)) : 0;")
         for name in names + ("total",):
-            assert not re.search(r"(?<!['.\w])%s(?!['\w:])" % name, re.sub(r"(?m)//.*$", "", unused(t, "const %s = " % name))), (name, "is used")
+            assert not re.search(r"(?<!['\".\w])(?<!\w-)%s(?!['\w:])" % name, re.sub(r"(?m)//.*$", "", unused(t, "const %s = " % name))), (name, "is used")
             t = unused(t, "const %s = " % name)
+        if "az" in names:
+            t = once(t, ", az0 = parseFloat(sunAt.azimuth);", ";")
         out.append(t)
     return out
 
@@ -503,7 +523,7 @@ parts = "// Energy House card %s: "
 done = "window.dispatchEvent(new Event('energy-house-part'));\n"
 # (0.44) the garage door styles (door_styles.js) go in first: the Custom house draws its doors with them too
 own = (open(os.path.join(HERE, "door_styles.js"), encoding="utf-8").read() + open(os.path.join(HERE, "custom_house.js"), encoding="utf-8").read()
-       + "window.__energyHouse.houses.custom = custom;\n")
+       + "window.__energyHouse.houses.custom = Object.assign(custom, { doorMid });\n")
 # the card's own charger pictures, from art.js: facing right and facing left, each without its handle and with it; and their hung-up cables
 own = once(own, "'@@CHARGERS@@'", "[%s]" % ", ".join("['%s', '%s', '%s', '%s']" % ('x="%s" y="%s" width="%s" height="%s"' % tuple(PACK[n]["rect"]), "@@ART%d@@" % art.index(uri(n)),
                                                                           "@@ART%d@@" % art.index(uri(n + "_docked")), hung(PACK[n + "_docked"]["cord"])) for n in ("charger", "charger_left")))
