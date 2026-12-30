@@ -46,7 +46,7 @@ A Home Assistant dashboard card that draws your home with its power flowing live
 
 ## Customizable
 
-Create your own house by importing your own home picture and adjust the conduits as needed. Add your own car to the garage
+Create your own house by importing your own home picture and adjust the conduits as needed. Add your own car to the garage.
 
 <img width="3060" height="1250" alt="The card with a personalized house and car" src="https://raw.githubusercontent.com/JeffFromTheIRS/ha-tesla-energy-style-house-card/main/energy-house-card/previews/custom.webp" />
 
@@ -57,8 +57,6 @@ To make your own house and car pictures, follow the [design guide](energy-house-
 Asking an AI tool to make them? Give it the [design brief for AI](energy-house-card/docs/ai-design-brief.md). Include photos of your house from your desired angle with your prompt, either your own photos or screenshots from Google Maps and/or Street View.
 
 ## Installing
-
-If you installed an earlier version with five separate files, first remove those five resources: **Settings → Dashboards**, menu (top right), **Resources**.
 
 ### HACS/Marketplace
 
