@@ -5,11 +5,16 @@ writes art.js, units.js, houses.js, draw.js, card.js, small enough to be stored 
 and, with a third folder, the same five joined in ha-tesla-energy-style-house-card.js: the file people install (../dist).
 The drawing stays in energy_scene5 / energy_merged / energy_flow_stops; here its fixed sensor names become the card's
 config keys, its pictures move to art.js, its house makes room for the others in houses.py (houses.js), and the rest is checked to hold no sensor name of this home.
+
+The page source folder (the author's own Energy page, with pictures that cannot be published) and my-names.json are private: they are
+not in the public project, so this script only runs for its author. The finished card is dist/ha-tesla-energy-style-house-card.js.
 """
 import json, os, re, sys
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+if not os.path.exists(os.path.join(SRC, "energy_scene5.py")):
+    sys.exit("The Energy page's source is not in " + SRC + ". It is private and not part of the public project: the finished card is in dist/.")
 sys.path.insert(0, SRC)
 sys.path.insert(0, os.path.join(HERE, "batteries"))
 import place
@@ -17,11 +22,11 @@ import houses as H
 import pack_houses
 import energy_scene5 as e, energy_merged as m, energy_flow_stops as f, energy_status as st
 
-VERSION = "0.53.0"         # card.js
-DRAW_VERSION = "0.49.2"    # draw.js, raised only when it changes
+VERSION = "0.56.0"         # card.js
+DRAW_VERSION = "0.56.0"    # draw.js, raised only when it changes
 ART_VERSION = "0.19.0"      # art.js, the same
 UNITS_VERSION = "0.9.3"    # units.js, the same
-HOUSES_VERSION = "0.49.2"   # houses.js, the same
+HOUSES_VERSION = "0.55.1"   # houses.js, the same
 # The sensor names written into the drawing code, and the config key each one becomes. They belong to one home, so they
 # are kept in my-names.json beside this file, which Git ignores:
 #   {"sensors": {"sensor.my_home_meter": "home_meter", ...}, "car_label": "MY CAR", "never": ["words that must not be left"]}
@@ -49,16 +54,21 @@ def keyed(t):
     t = once(t, "const solarId = siteSensor('',", "const solarId = look.noSolar === true ? '' : siteSensor('solar_power',")   # no solar, no battery: not looked for
     t = once(t, "const pwSocId = (() => {", "const pwSocId = look.noBattery === true ? '' : (() => {")
     t = once(t, "const loadId = siteSensor('',", "const loadId = siteSensor('home_power',")
-    # (0.42) while the grid is down (Grid Status) its power counts as nothing: see below
-    t = once(t, "const gridW = useW - solarW - battS;", "const gridW = look.gridDown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');")
+    # (0.42) while the grid is down (Grid Status) its power counts as nothing: see below. (0.54) Neither has a reading
+    # (look.unknown): nothing is worked out from the others, which would make up an export
+    t = once(t, "const gridW = useW - solarW - battS;", "const gridW = look.gridDown || look.unknown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');")
     t = t.replace("'%s'" % MINE["car_label"], "look.car")
-    assert not re.search(r"'(?!sensor\.demo_moon_phase)(sensor|binary_sensor|number|device_tracker|update|input_text)\.[a-z0-9_]+'", t), "a fixed sensor name is left"
+    # (the moon's phase is worked out from the date; the page's own test sensor for it is not the card's)
+    t = t.replace("states['sensor.demo_moon_phase'] ? num('sensor.demo_moon_phase') : ", "")
+    assert not re.search(r"'(sensor|binary_sensor|number|device_tracker|update|input_text|weather|sun)\.[a-z0-9_]+'", t), "a fixed sensor name is left"
     assert not any(w in t for w in MINE["never"] + [a for a in MINE["sensors"]]), "a name from my-names.json is left"
     return t
 
 
 scene, labels = m._scene, m._labels
-panel = once(f.PANEL_JS, m.LINKS_HTML, "${look.links}")
+# the buttons, and the box round the column, are the card's own (card.js): they stay while the figures are written again
+panel = once(f.PANEL_JS, m.LINKS_HTML + "\n</div>`;", "`;")
+panel = once(panel, 'return `<div class="es">\n', "return `\n")
 # the battery goes by the product name chosen in the card
 labels = once(labels, "'POWERWALL'", "look.batteryCaps")
 panel = once(panel, "['Powerwall', fromBatt]", "[look.battery, fromBatt]")
@@ -71,6 +81,10 @@ panel = once(panel, '<i class="${pwDir}"', '<i class="${look.barMove(pwDir)}"')
 panel = once(panel, "${pwPulse ? '' : pwNote}</span></div>", "${pwPulse ? '' : pwNote}</span>${look.reserve === null ? '' : `<span class=\"r\">Reserve ${look.reserve.toFixed(0)}%</span>`}</div>")
 panel = once(panel, "--t:${dur(Math.abs(pwPowV)) || 2}s\"></i>`}</div>", "--t:${dur(Math.abs(pwPowV)) || 2}s\"></i>`}${look.reserve === null ? '' : `<b style=\"left:${look.reserve}%\"></b>`}</div>")
 panel = once(panel, "${pwBlock}", "${look.bar ? pwBlock : ''}")
+# (0.54) bills in their sensor's currency
+panel = once(panel, "(isNaN(val(id)) ? '' : '$' + Math.round(val(id)))", "look.money(id)")
+# and the car's range in its sensor's unit
+panel = once(panel, "Math.round(miles) + ' mi'", "Math.round(miles) + ' ' + look.range")
 # the other battery products: each a render of the owner's 3D model, with its own wire (units.js). look.unit is the
 # chosen one; without it the Powerwall 3 is drawn, as on the Energy page.
 RENDERS = os.path.join(HERE, "batteries", "renders")
@@ -204,11 +218,17 @@ slot("flowMix('%s'" % e.WC_CABLE_D, "flowMix((hs ? hs.cableD : '%s')" % e.WC_CAB
 a_, b_ = scene.index('<g stroke="#858585" stroke-opacity=".8"'), scene.rindex("</svg>`;")
 assert scene[a_:b_].count("<path") == 5 and scene[:a_].endswith("${skyFront}")
 lines = scene[a_:b_].rstrip()
-wrap(lines, """`<g stroke="#858585" stroke-opacity=".8" stroke-width="1.5">${Object.keys(hs.at).map((k) => ({ ev: here, solar: solarId, batt: pwSocId }[k] ?? true) ? `<path d="M${hs.at[k][0]} ${hs.at[k][1]} V${hs.at[k][2]}"/>` : '').join('')}</g>`""")
+wrap(lines, """`<g stroke="#858585" stroke-opacity=".8" stroke-width="1.5">${Object.keys(hs.at).map((k) => ({ ev: here, solar: solarId, batt: pwSocId || pwPowId }[k] ?? true) ? `<path d="M${hs.at[k][0]} ${hs.at[k][1]} V${hs.at[k][2]}"/>` : '').join('')}</g>`""")
 slot("${skyFront}${hs", "</g>${skyFront}${hs")
 for k, x_, y_ in (("ev", e.EV_X, e.EV_TOP), ("home", e.HOME_X, e.HOME_TOP), ("solar", e.SOL_X, e.SOL_TOP), ("batt", e.PWL_X, e.GRID_BOTTOM - e.LBL_H)):
     labels = once(labels, "lbl(%s, %s," % (x_, y_), "lbl(...at('%s', %s, %s)," % (k, x_, y_))
 labels = once(labels, "lbl(%s, %s - %s," % (e.GRID_X, e.GRID_BOTTOM, e.LBL_H), "lbl(...at('grid', %s, %s - %s)," % (e.GRID_X, e.GRID_BOTTOM, e.LBL_H))
+# (0.54) the battery's label shows with its power alone too, and so does its line (the drawn houses' above, the hip roof's here)
+labels = once(labels, "${pwSocId ? lbl(...at('batt',", "${pwSocId || pwPowId ? lbl(...at('batt',")
+scene = once(scene, "${pwSocId ? '<path", "${pwSocId || pwPowId ? '<path")
+# (0.54) no reading says what the home uses, nor the grid's: they say so
+labels = once(labels, "'HOME', kw(homeW)", "'HOME', look.unknown ? 'Unavailable' : kw(homeW)")
+labels = once(labels, "'GRID', kw(Math.abs(gridW))", "'GRID', look.unknown ? 'Unavailable' : kw(Math.abs(gridW))")
 # a small arrow after the charge: up while charging, down while discharging (the car only charges)
 # (0.41) the arrow after a charge: a small triangle, green going up (charging), red going down (discharging)
 labels = once(labels, "const pwText = ", "const arw = (up) => `<tspan dx=\"3\" dy=\"-1.5\" font-size=\"62%\" fill=\"${up ? '#00E286' : '#ff453a'}\">${up ? '\u25b2' : '\u25bc'}</tspan>`;\nconst pwText = ")
@@ -281,7 +301,8 @@ scene = once(scene, "${hs ? hs.pv : `", "${hs ? (noSol ? '' : hs.pv) : `")
 scene = once(scene, "${hs ? hs.pv2 + (", "${hs && !noSol ? hs.pv2 + (")
 scene = once(scene, "const pvFx = ", "const pvFx = !noSol && ")
 # the wall conduit up to the panels is one of the house's pipes, the same path the solar pulses run on
-scene = once(scene, "${hs ? hs.pipes + `", "${hs ? (noSol ? hs.pipes.replace(`<path class=\"pipe\" d=\"${hs.solar}\"/>`, '') : hs.pipes) + `")
+# (the Custom house leaves its own out: another part's conduit may run where it would)
+scene = once(scene, "${hs ? hs.pipes + `", "${hs ? (noSol && !hs.bare ? hs.pipes.replace(`<path class=\"pipe\" d=\"${hs.solar}\"/>`, '') : hs.pipes) + `")
 scene = once(scene, "${flow((hs ? hs.solar :", "${noSol ? '' : flow((hs ? hs.solar :")
 scene = once(scene, '<path class="pipe" d="${wireOut}"/>', "${noBat ? '' : `<path class=\"pipe\" d=\"${wireOut}\"/>`}")
 scene = once(scene, "${battS >= 0 ? flow(wireOut", "${noBat ? '' : battS >= 0 ? flow(wireOut")
@@ -313,7 +334,7 @@ assert "'" not in HIP_TOPS + HIP_SIDES + HIP_PIECES and "`" not in HIP_TOPS + HI
 HIP_X = ("((t) => '<g style=\"fill:var(--gxt)\" opacity=\".5\" filter=\"url(#eh-soft2)\">' + t + '</g><g style=\"fill:var(--gxs)\">%s</g>"
          "<g style=\"fill:var(--gxt)\">' + t + '</g>')('%s')" % (HIP_SIDES, HIP_TOPS))
 scene = once(scene, HIP_PIPE, "${look.gridDown ? '%s' : '%s'}" % (HIP_PIECES, HIP_PIPE))
-scene = once(scene, "${hs ? (noSol ? hs.pipes.replace(", "${hs ? (noSol ? (look.gridDown && hs.pipesX || hs.pipes).replace(")
+scene = once(scene, "${hs ? (noSol && !hs.bare ? hs.pipes.replace(", "${hs ? (noSol && !hs.bare ? (look.gridDown && hs.pipesX || hs.pipes).replace(")
 scene = once(scene, ", '') : hs.pipes) + `<g transform", ", '') : (look.gridDown && hs.pipesX || hs.pipes)) + `<g transform")
 scene = once(scene, "${gridW >= 0 ? flow((hs ? hs.grid[0] :",
              "${look.gridDown ? `<g style=\"${look.gridDown === 'off' ? '--gxt:#ffb020;--gxs:#9c6400' : '--gxt:#ff453a;--gxs:#9e141b'}\">"
@@ -323,7 +344,7 @@ scene = once(scene, "${gridW >= 0 ? flow((hs ? hs.grid[0] :",
 # status column's headline says so: Grid Outage, or Off-Grid when it was by choice.
 labels = once(labels, "${lbl(...at('grid', ", "${look.gridDown ? '' : lbl(...at('grid', ")
 # and the GRID label's line with it (drawn with the house: the drawn houses' and Custom's from hs.at, the hip roof's fixed)
-scene = once(scene, "batt: pwSocId }[k] ?? true)", "batt: pwSocId, grid: !look.gridDown }[k] ?? true)")
+scene = once(scene, "batt: pwSocId || pwPowId }[k] ?? true)", "batt: pwSocId || pwPowId, grid: !look.gridDown }[k] ?? true)")
 _GL = '<path d="M%s %s V%s"/>' % (e.GRID_X, 510.0, e.GRID_BOTTOM)
 scene = once(scene, _GL, "${look.gridDown ? '' : '%s'}" % _GL)
 # What the readings leave the car uncovered is put on the grid (its pulses on the car's cable in the grid's colour); while
@@ -331,7 +352,10 @@ scene = once(scene, _GL, "${look.gridDown ? '' : '%s'}" % _GL)
 # which there is not) when there is neither.
 scene = once(scene, "const evParts = take(lv(ev));", "const evRest = !look.gridDown ? 2 : !noBat ? 1 : noSol ? 3 : 0, evParts = take(lv(ev));")
 scene = once(scene, "evParts[2].w += Math.max(0, lv(ev) - ", "(evParts[evRest] || {}).w += Math.max(0, lv(ev) - ")
-panel = once(panel, "const headline = fedBy.length ?", "const headline = look.gridDown ? (look.gridDown === 'off' ? 'Off-Grid' : 'Grid Outage') : fedBy.length ?")
+# (0.56) Storm Watch (look.storm): said at the end of the status column's first line, where it moves nothing
+panel = once(panel, '<div class="es-k">SYSTEM STATUS</div>', '<div class="es-k">SYSTEM STATUS${look.storm ? \'<span class="es-storm"><svg viewBox="0 0 11 14"><path d="M7 0L0 8H4.5L3.5 14L11 5.5H6.2Z"/></svg>Storm Watch Active</span>\' : \'\'}</div>')
+panel = once(panel, "const headline = fedBy.length ?", "const headline = look.gridDown ? (look.gridDown === 'off' ? 'Off-Grid' : 'Grid Outage') : look.unknown ? 'Unavailable' : fedBy.length ?")
+panel = once(panel, "grid: kw(Math.abs(gridW)), home: kw(homeW)", "grid: look.unknown && !look.gridDown ? 'Unavailable' : kw(Math.abs(gridW)), home: look.unknown ? 'Unavailable' : kw(homeW)")
 # With nothing flowing, the idle supplier kept above the home is the battery (or else solar) while the grid is down, not the grid
 panel = once(panel, "If none has, the grid alone stays, idle,", "If none has, the grid (while it is down: the battery, else solar) alone stays, idle,")
 panel = once(panel, ": fitted.filter((s) => s.id === 'grid');", ": [fitted[fitted.length - (look.gridDown && fitted.length > 1 ? 2 : 1)]];")
@@ -378,10 +402,10 @@ def second_car(scene, labels, panel):
     scene = once(scene, "({ ev: here, solar: solarId,", "({ ev: here, ev2: here2, solar: solarId,")
     # (0.43) a Custom house's open garages, under its conduits and the meter as on the drawn houses, each with the charger
     # hung in it (one hung outside is drawn with its car)
-    scene = once(scene, "${hs ? (noSol ? (look.gridDown && hs.pipesX || hs.pipes).replace(",
+    scene = once(scene, "${hs ? (noSol && !hs.bare ? (look.gridDown && hs.pipesX || hs.pipes).replace(",
                  "${hs && hs.bays ? hs.bays([here, !ghost && look.carPic, look.body, wcOnly, plugged, flowMix(hs.carD, evParts), led], "
                  "[here2, !ghost2 && look.carPic2, look.body2, wcOnly2, plugged2, flowMix(hs.carD2, evParts2), led2]) : ''}"
-                 "${hs ? (noSol ? (look.gridDown && hs.pipesX || hs.pipes).replace(")
+                 "${hs ? (noSol && !hs.bare ? (look.gridDown && hs.pipesX || hs.pipes).replace(")
     # the second bay stands open while its car is home, or for its charger alone
     scene = once(scene, "${hs ? hs.front :", "${hs ? (hs.closed2 && (here2 || wcOnly2) ? hs.front.replace(hs.closed2, hs.open2) : hs.front) :")
     # its label, made like the first car's; the HOME label leaves out what the second car takes too, as the status column does
@@ -402,7 +426,7 @@ def second_car(scene, labels, panel):
                  "const ghost2 = plugged2 && !(st('car2_cable') === 'on' && st('car2_location') === 'home');\n"
                  "const soc2 = val('car2_battery'), pct2 = isNaN(soc2) ? '' : ' \u00b7 ' + soc2.toFixed(0) + '%', miles2 = val('car2_range'), limit2 = val('car2_charge_limit');\n"
                  "const car2 = ghost2\n  ? { name: 'ELECTRIC VEHICLE', value: kw(ev2), sub: charging2 ? 'Charging on the Wall Connector' : 'Plugged in to the Wall Connector' }\n"
-                 "  : { name: look.car2Name, value: kw(ev2) + pct2,\n      sub: join([charging2 ? 'Charging' : 'Plugged in', isNaN(miles2) ? '' : Math.round(miles2) + ' mi',\n"
+                 "  : { name: look.car2Name, value: kw(ev2) + pct2,\n      sub: join([charging2 ? 'Charging' : 'Plugged in', isNaN(miles2) ? '' : Math.round(miles2) + ' ' + look.range2,\n"
                  "                 isNaN(limit2) ? '' : 'limit ' + Math.round(limit2) + '%']) };\n")
     panel = once(panel, "const homeW = Math.max(0, useW - ev);", "const homeW = Math.max(0, useW - ev - ev2);")
     panel = once(panel, "if (charging) below.push({ id: 'car', name: car.name, inj: -live(ev), bright: !ghost });",
@@ -417,7 +441,61 @@ def second_car(scene, labels, panel):
                  "+ after.map((s, i) => `<path class=\"pipe\" d=\"M${X} ${yH + 96 * i} V${yH + 96 * (i + 1)}\"/>` + pulses(`path d=\"M${X} ${yH + 96 * i} V${yH + 96 * (i + 1)}\"`, takes(after.slice(i)))).join('')")
     panel = once(panel, "const afterCells = after.map((s) => wrap(0, 100, dot(yC, lead(takes([s]))), s, yC - 15)).join('');",
                  "const afterCells = after.map((s, i) => wrap(0, 100, dot(yH + 96 * (i + 1), lead(takes([s]))), s, yH + 96 * (i + 1) - 15)).join('');")
+    panel = once(panel, "149, yC = yH + 96;", "149;")
     return scene, labels, panel
+
+
+def in_step(scene, labels, panel):
+    """(0.55) The pulses on all the wires run in step. On the page each wire has a speed of its own, set by the power it
+    carries, so the pulses on two wires side by side drift apart. Here they all have the speed for the power the whole home
+    handles, and their places fit together at the meter: the pulses reach it together, and those on the wires out of it leave
+    together at that moment. card.js keeps the house and the status column on one clock (_beat)."""
+    PACE = "const pace = () => dur(Math.max(50, useW, ev + ev2, solarW + Math.max(0, battS) + Math.max(0, gridW)));\n"
+    # a wire that runs to the meter: its pulses are placed from its end, so its length counts
+    FAR = "const far = (d) => d.match(/-?[0-9.]+/g).reduce((s, v, i, a) => (i % 2 && i > 1 ? s + Math.hypot(v - a[i - 2], a[i - 1] - a[i - 3]) : s), 0);\n"
+    scene = once(scene, "const flow = (d, w, src, sw) => { const t = dur(w);", PACE + FAR + "const flow = (d, w, src, sw, into) => { const t = w < 50 ? 0 : pace(), at = hs && hs.lead && hs.lead[d] || (into ? far(d) : 0);")
+    # (0.55.1) on a Custom house the house says where (hs.lead, custom_house.js), for a conduit beside another one run by run
+    scene = once(scene, "PULSE.map(([l, h, a]) => `<path d=\"${d}\" stroke-dasharray=\"${l + h} ${90 - l - h}\" style=\"--o:${l - 54}px;${ws}opacity:${a};animation-duration:${t}s\"/>`).join('')",
+                 "(at.map ? at : [[d, at]]).map(([d, at]) => PULSE.map(([l, h, a]) => `<path d=\"${d}\" stroke-dasharray=\"${l + h} ${90 - l - h}\" style=\"--o:${(l - 54 - at).toFixed(2)}px;${ws}opacity:${a};animation-duration:${t}s\"/>`).join('')).join('')")
+    scene = once(scene, "t = dur(on.reduce((s, q) => s + q.w, 0)); const ws", "t = on.length ? pace() : 0, at = hs && hs.lead && hs.lead[d] || 0; const ws")
+    scene = once(scene, "--o:${(l - 54 + k * 90 / on.length)", "--o:${(l - 54 - at + k * 90 / on.length)")
+    scene = once(scene, "wire, at the speed for the total it carries.", "wire.")
+    scene = once(scene, "flow(wireOut, battS, 'battery')", "flow(wireOut, battS, 'battery', 0, 1)")
+    scene = once(scene, "), gridW, 'grid')", "), gridW, 'grid', 0, 1)")
+    scene = once(scene, "), solarW, 'solar')", "), solarW, 'solar', 0, 1)")
+    # the status column's meter is the dot the suppliers' wires come down to, at 95 (y: where a wire starts, from there)
+    panel = once(panel, "const pulses = (el, parts) => {", PACE + "const pulses = (el, parts, y = 0) => {")
+    panel = once(panel, "dt = dur(on.reduce((s, q) => s + q.w, 0));", "dt = on.length ? pace() : 0;")
+    panel = once(panel, "they share the wire's speed (set by\n// the total it carries) and are spaced", "they are spaced")
+    panel = once(panel, "--o:${(l - 54 + k * 90 / on.length).toFixed(2)}px", "--o:${(l - 54 + y + k * 90 / on.length).toFixed(2)}px")
+    panel = once(panel, "V15\"`, parts)", "V15\"`, parts, s.inj > 0 ? -80 : 0)")
+    panel = once(panel, "takes(after.slice(i)))).join('')", "takes(after.slice(i)), yH + 96 * i - 95)).join('')")
+    return scene, labels, panel
+
+
+def lean(*parts):
+    """(0.54) What the page needs and the card does not: its searches for sensors by name (the card is told them), its one-meter
+    total, and lines a part carries without using them."""
+    out = []
+    for part, names in zip(parts, (("home", "mine"), ("home", "mine", "az", "rising", "sunnyH", "pwLit"), ("home", "mine", "here", "pwLit"))):
+        t = part
+        for a, b in (("const pwSocId = ", "look.noBattery !== true && states.battery_level ? 'battery_level' : ''"), ("const pwPowId = ", "states.battery_power ? 'battery_power' : ''")):
+            assert t.count(a) == 1
+            i = t.index(a); j = t.index("\n})();", i) + len("\n})();")
+            assert "const fixed = '" in t[i:j]
+            t = t[:i] + a + b + ";" + t[j:]
+        i, j = t.index("const isPower = "), t.index("const solarId = ")
+        assert "const siteSensor = " in t[i:j]
+        t = t[:i] + t[j:]
+        for a, b in (("const solarId = ", "look.noSolar !== true && states.solar_power ? 'solar_power' : '';"), ("const loadId = ", "states.home_power ? 'home_power' : '';")):
+            assert t.count(a) == 1
+            i = t.index(a); t = t[:i] + a + b + t[t.index("\n", i):]
+        t = once(t, "Math.max(0, watts(loadId)) : total;", "Math.max(0, watts(loadId)) : 0;")
+        for name in names + ("total",):
+            assert not re.search(r"(?<!['.\w])%s(?!['\w:])" % name, re.sub(r"(?m)//.*$", "", unused(t, "const %s = " % name))), (name, "is used")
+            t = unused(t, "const %s = " % name)
+        out.append(t)
+    return out
 
 
 houses = {k: h for k, h in HOUSES.items() if k != "current"}
@@ -439,7 +517,7 @@ js = {
     "units.js": parts % UNITS_VERSION + "the batteries\n(window.__energyHouse = window.__energyHouse || {}).units = {\n" + ",\n".join(units) + "};\n" + done,
     "houses.js": parts % HOUSES_VERSION + "the houses\n" + pack_houses.pack(houses, H.GRADS, [e.CABLE_FLOOR[0] - 1, e.CABLE_FLOOR[1] - 1, e.CABLE_HANDLE - 1]) + own + done,
     "draw.js": parts % DRAW_VERSION + "the drawing\n(window.__energyHouse = window.__energyHouse || {}).draw = {\n"
-               + ",\n".join("%s: (states, look) => {%s}" % kv for kv in zip(("scene", "labels", "panel"), second_car(*map(keyed, (scene, labels, panel))))) + "};\n" + done,
+               + ",\n".join("%s: (states, look) => {%s}" % kv for kv in zip(("scene", "labels", "panel"), lean(*in_step(*second_car(*map(keyed, (scene, labels, panel))))))) + "};\n" + done,
 }
 rules = lambda sel, rs: sel + " { " + "; ".join("%s: %s" % kv for r in rs for kv in r.items()) + "; }\n"
 S = m.STYLES
@@ -451,7 +529,7 @@ css = (":host { display: block; }\n"
        "#scene, #panel { text-overflow: ellipsis; white-space: nowrap; }\n.eh-pic { line-height: 0; }\n"
        + rules("ha-card", S["card"]) + rules("#container", S["grid"])
        + rules("#scene", [{"grid-area": "scene"}] + S["custom_fields"]["scene"]) + rules("#panel", [{"grid-area": "panel"}] + S["custom_fields"]["panel"])
-       + f.CSS.replace(".eh-stack > svg {", ".eh-pic > svg {"))
+       + once(f.CSS, ".eh-stack > svg {", ".eh-pic > svg {"))
 # stacked (a narrow card), the picture fades into the status panel below it as it does into the panel beside it when wide;
 # only the picture: the labels on it stay sharp
 NARROW = "  #scene { -webkit-mask-image: none; mask-image: none; }\n"

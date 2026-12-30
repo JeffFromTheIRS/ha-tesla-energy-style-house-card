@@ -1,4 +1,4 @@
-// Tesla-Style Energy House Card 0.53.0
+// Tesla-Style Energy House Card 0.56.0
 // https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card
 {
 // Energy House card 0.19.0: the pictures
@@ -41,7 +41,7 @@ window.dispatchEvent(new Event('energy-house-part'));
 window.dispatchEvent(new Event('energy-house-part'));
 }
 {
-// Energy House card 0.49.2: the houses
+// Energy House card 0.55.1: the houses
 const N = (s) => s.replace(/\[([^|\]]*)\|([^|\]]*)\|?([^\]]*)\]/g, (_, p, f, x) => `<polygon points="${p}" fill="${f}" ${x ? x + '/' : '/'}>`)
   .replace(/\{([^|}]*)\|([^|}]*)\|([^}]*)\}/g, (_, d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" />`);
 const grad = (id, x, a, b) => `<linearGradient id="eh-${id}" ${x}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -322,16 +322,17 @@ const custom = (c, pics, dark) => {
     return `<g transform="translate(${at.battery.join(' ')}) scale(${k.toFixed(4)}) translate(${-n[0]} ${-n[1]})">${svg}</g>`;
   };
   // Each conduit runs from its part to the meter through the bends set for it (conduit_<part>: "across,down" pairs in
-  // percent of the picture, in order from the part). off: a parallel wire that far to the side.
+  // percent of the picture, in order from the part). off: a parallel wire that far to the side; from: without its first runs.
   const bends = (k) => {
-    const n = String(c[`conduit_${k}`] || '').match(/-?\d+(?:\.\d+)?/g) || [], out = [];
+    const n = String(c[`conduit_${k}`] || '').match(/-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)/g) || [], out = [];
     for (let i = 0; i + 1 < n.length; i += 2) out.push([x + w * part(n[i], 0), y + h * part(n[i + 1], 0)]);
     return out;
   };
-  const route = (k, toMeter, off = 0) => {
+  const route = (k, toMeter, off = 0, from = 0) => {
     let q = [at[k], ...bends(k), at.meter].filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.5);
     if (!toMeter) q = q.reverse();
     if (q.length < 2) q = [q[0], q[0]];
+    q = q.slice(from);
     const nrm = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
     // the side wire: each corner moved out along the two segments' mean normal, far enough to keep the wire parallel
     const p = off ? q.map((v, i) => {
@@ -351,7 +352,7 @@ const custom = (c, pics, dark) => {
   // edge climbs to the left is on a wall facing left, like the drawn houses' doors; one climbing to the right is on a wall
   // facing right, and is drawn mirrored. Sizes are the drawn houses' (the Classic's door), at the Custom house's size.
   const doorNums = (n) => {
-    const v = (String(c[n ? 'garage_door_2' : 'garage_door'] || '').match(/-?[0-9]+(?:[.][0-9]+)?/g) || []).slice(0, 8).map((s) => Math.max(0, Math.min(100, Number(s))));
+    const v = (String(c[n ? 'garage_door_2' : 'garage_door'] || '').match(/-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)/g) || []).slice(0, 8).map((s) => Math.max(0, Math.min(100, Number(s))));
     return v.length < 8 ? null : v;
   };
   // its corners in percent: the two furthest left are the left jamb, the lower of each jamb its foot (so the corners read
@@ -574,10 +575,53 @@ const custom = (c, pics, dark) => {
   };
   // (with the grid spot on the meter there is no line to break: no X either)
   const gHas = gTot >= 1 && xFree, gridBroken = gHas ? gCut(0, gNear) + gCut(gFar, gTot) : pipe('grid');
+  // Where the pulses stand on each conduit (lead, by its path; the drawing's flow() reads it): how far along it the pulse is
+  // that leaves the meter, counted from the edge of the meter's box, which hides the rest. The home's conduits side by side
+  // take each bend a little shorter or longer than the first one does, so the others' pulses are placed run by run, each
+  // level with the first one's: at the same place across on a run that goes mostly across, at the same height on one that goes
+  // mostly up or down. ([the run, its place] each; the runs reach a little over the bends, so no gap shows there.) They start
+  // where the first one comes out of the box, on that run, or a little before it, where that brings them closer to the box
+  // (and go just under it, if they can): drawn from the meter's middle, a bend under the box would show beside it.
+  const lead = {}, mFaces = mBox ? mk.meter.match(/points="[^"]*"/g).map((p) => p.match(/-?[0-9]+([.][0-9]+)?/g).map(Number)
+    .reduce((q, v, i, a) => (i % 2 ? [...q, [at.meter[0] + (a[i - 1] - mk.meterAt[0]) * mK, at.meter[1] + (v - mk.meterAt[1]) * mK]] : q), [])) : [];
+  const runs = (d) => {            // a path's runs: [from, its length, its direction, how far along the path it starts]
+    const n = d.match(/-?[0-9]+([.][0-9]+)?/g).map(Number), out = [];
+    for (let i = 0, s = 0; i + 3 < n.length; i += 2) {
+      const l = Math.hypot(n[i + 2] - n[i], n[i + 3] - n[i + 1]);
+      out.push([[n[i], n[i + 1]], l, [(n[i + 2] - n[i]) / (l || 1), (n[i + 3] - n[i + 1]) / (l || 1)], s]);
+      s += l;
+    }
+    return out;
+  };
+  const inBox = (p) => mFaces.some((q) => inside(p, q)), home = [route('home', false)];
+  for (const k of ['home', 'solar', 'battery', 'grid']) {
+    const r = runs(route(k, false));
+    let hid = 0;
+    for (const [p, l, u, s] of r) for (let t = 0; t <= l; t += 0.5) if (s + t - hid < 2 && inBox([p[0] + u[0] * t, p[1] + u[1] * t])) hid = s + t;
+    lead[route(k, true)] = r.reduce((t, v) => t + v[1], 0) - hid;
+    lead[route(k, false)] = hid;
+    if (k === 'home') for (const o of [6, -6]) {
+      const m = Math.max(0, r.findIndex(([, l, , s]) => hid < s + l)), d = route(k, false, o, m), [q, long, v] = runs(d)[0], [e, , eu, es] = r[m];
+      const on1 = (t) => [q[0] + v[0] * t, q[1] + v[1] * t], out = [0, 1].map((i) => e[i] + eu[i] * (hid - es));      // out: where the first comes out
+      const gap = (t) => (inBox(on1(t)) ? 0 : Math.min(...mFaces.flatMap((f) => f.map((c, i) => gSeg(on1(t), c, f[(i + 1) % f.length])))));
+      const lvl = Math.max(-30, Math.min(long, (out[0] - q[0]) * v[0] + (out[1] - q[1]) * v[1])), back = [];
+      for (let t = lvl; t >= Math.max(-30, lvl - 30); t -= 0.5) back.push([t, gap(t) + (lvl - t) * 0.35]);
+      let t0 = back.reduce((c, b) => (b[1] < c[1] ? b : c))[0];
+      for (let n = 0; n < 8 && inBox(on1(t0 - 0.5)); n++) t0 -= 0.5;
+      home.push(d.replace(/^M[^L]*/, `M${on1(t0).map(f1).join(' ')} `));
+      const side = runs(home[home.length - 1]);
+      const over = (a, b) => { const c = a[2][0] * b[2][0] + a[2][1] * b[2][1]; return Math.min(4, 2.5 * SIZE * Math.sqrt(Math.max(0, 1 - c) / Math.max(0.01, 1 + c))); };
+      lead[home[home.length - 1]] = side.map(([p, l, u], i) => {
+        const [p0, l0, u0, s0] = r[m + i], j = Math.abs(u0[0]) >= Math.abs(u0[1]) ? 0 : 1, a = i ? over(side[i - 1], side[i]) : 0, b = l + (i + 1 < side.length ? over(side[i], side[i + 1]) : 0);
+        const on = (t) => `${f1(p[0] + u[0] * t)} ${f1(p[1] + u[1] * t)}`;
+        return [`M${on(-a)} L${on(b)}`, hid - s0 - l0 / 2 + (p0[j] + u0[j] * l0 / 2 - p[j]) / (u[j] || 1) + a];   // level halfway along
+      });
+    }
+  }
   const pipesOf = (gridPipe) => meterAt(mk.meterShadow) + gridPipe + pipe('home') + (has.solar ? pipe('solar') : '') + (has.battery ? pipe('battery') : '');
   const note = ok || day.loading ? '' : day.url ? 'This picture could not be loaded' : 'Add a picture of your house in the card settings';
   const none = { view: '', bat: '', back: '', pv2: '', panes2: '', front: '', inside: '', closed: '', frame: '', side: '', frames: '', panes: '', bars: '', roof: '', pv: '', band: '', pvd: '', slide: [0, 0], refl: '<g' };
-  return { ...none, bare: true, street: street ? 1 : 0,
+  return { ...none, bare: true, lead, street: street ? 1 : 0,
     defs: thin + `<filter id="eh-cf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter><mask id="eh-cm" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x + 14}" y="${y + 14}" width="${w - 28}" height="${h - 28}" rx="10" fill="#fff" filter="url(#eh-cf)"/></mask>`
       + (mk.meterG || ''),
     ground: ok ? `<g mask="url(#eh-cm)">${pic()}</g>`
@@ -587,7 +631,7 @@ const custom = (c, pics, dark) => {
     pwOut: has.battery ? route('battery', true) : 'M0 0', pwIn: has.battery ? route('battery', false) : 'M0 0',
     // the battery: drawn by the card as on the drawn houses, then moved onto the picture (batAt), or not drawn at all
     pw3: street && batOn ? modern.pw3 : null, batAt,
-    grid: [route('grid', true), route('grid', false)], home: [0, 6, -6].map((o) => route('home', false, o)), solar: route('solar', true),
+    grid: [route('grid', true), route('grid', false)], home, solar: route('solar', true),
     meter: meterAt(mk.meter),
     // the cars, each with its charger, and their open garages ([here, its picture, its body, wcOnly, plugged, its charge, its
     // charger's light] for each car)
@@ -598,23 +642,20 @@ window.__energyHouse.houses.custom = custom;
 window.dispatchEvent(new Event('energy-house-part'));
 }
 {
-// Energy House card 0.49.2: the drawing
+// Energy House card 0.56.0: the drawing
 (window.__energyHouse = window.__energyHouse || {}).draw = {
 scene: (states, look) => {const hs = look.house, noSol = look.noSolar === true, noBat = look.noBattery === true, noWc = look.noCharger === true, wcOnly = look.noCar === true && !noWc;
 if (hs && hs.street && look.unit) look = { ...look, unit: look.unit.street };
 
 const num = (e) => { const s = states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? 0 : v; };
 const st = (e) => (states[e] ? states[e].state : '');
-const total = Math.max(0, num('home_meter'));
 const ev = Math.max(0, num('car_power'));
-const home = Math.max(0, total - ev);
 const plugged = st('car_plugged_in') === 'on';
 const here = plugged || st('car_location') === 'home';
 const charging = ev >= 50;
 // The Wall Connector only knows that some vehicle is plugged in. It is this car when the car itself reports its
 // charge cable connected while it is at home; anything else plugged in stays an unnamed electric vehicle.
 const ghost = plugged && !(st('car_cable') === 'on' && st('car_location') === 'home');
-const mine = plugged && st('car_cable') === 'on' && st('car_location') === 'home';
 const car2 = look.car2 === true, ch2 = look.charger2 === true;
     const ev2 = Math.max(0, num('car2_power'));
     const plugged2 = car2 && st('car2_plugged_in') === 'on';
@@ -643,26 +684,12 @@ const day = rm(elev, 2, 10, 0, 1);         // 0 at sunrise and sunset, 1 once th
 const hb = Math.min(rm(elev, 0, 20, 0, 1), rm(cc, 30, 100, 1, 0));
 const sunnyH = hb >= 0.395;                // the app's switch to its sunny look (house shading 0.6): windows unlit
 
-const pwSocId = look.noBattery === true ? '' : (() => {
-  const fixed = 'battery_level';
-  if (fixed) return states[fixed] ? fixed : '';
-  const re = /^sensor\.(.*_percentage_charged|.*powerwall.*_(charge|soc|soe|state_of_charge|state_of_energy|battery_level|battery_percentage|battery))$/;
-  return Object.keys(states).find((id) => re.test(id) && (states[id].attributes || {}).unit_of_measurement === '%') || '';
-})();
+const pwSocId = look.noBattery !== true && states.battery_level ? 'battery_level' : '';
 const pwSocV = pwSocId ? parseFloat(states[pwSocId].state) : NaN;
 const pwLit = !pwSocId ? 11.7 : isNaN(pwSocV) ? 0 : +(85.5 * Math.max(3, Math.min(100, pwSocV)) / 100).toFixed(1);
 // As in the app, the strip pulses while the Powerwall is charging or discharging and is steady on standby. That needs its
 // power sensor: the one named beside the charge sensor (..._battery_power, ..._battery_now), or a Powerwall ..._power.
-const pwPowId = (() => {
-  const fixed = 'battery_power';
-  if (fixed) return states[fixed] ? fixed : '';
-  if (!pwSocId) return '';
-  const pre = pwSocId.replace(/_(percentage_charged|charge|soc|soe|state_of_charge|state_of_energy|battery_level|battery_percentage|battery)$/, '');
-  const near = ['_battery_power', '_battery_now', '_battery_instant_power', '_power'].map((s) => pre + s).find((id) => states[id]);
-  if (near) return near;
-  const re = /^sensor\..*powerwall.*_(battery_power|battery_now|instant_power|power)$/;
-  return Object.keys(states).find((id) => re.test(id) && /^k?W$/.test((states[id].attributes || {}).unit_of_measurement || '')) || '';
-})();
+const pwPowId = states.battery_power ? 'battery_power' : '';
 const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) * ((states[pwPowId].attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN;
 const wireOut = hs && hs.bare ? hs.pwOut : look.unit ? look.unit.out : hs && hs.pwOut || 'M501.9 401.6 L606.7 377.8', wireIn = hs && hs.bare ? hs.pwIn : look.unit ? look.unit.in : hs && hs.pwIn || 'M606.7 377.8 L501.9 401.6';
 const pwPulse = Math.abs(pwPowV) >= 50;
@@ -676,27 +703,22 @@ const SRC = { grid: '#aaaaaa', solar: '#ffc107', battery: '#00E286' };
 // [length behind the head px, length ahead of it px, opacity] per layer. The tail fades in 2.25 px steps (fine enough
 // to read as a gradient); the last four layers reach a little ahead of the head so its front edge is soft, not cut.
 const PULSE = [[3.375, 0, 0.877], [6.75, 0, 0.602], [10.125, 0, 0.435], [13.5, 0, 0.329], [16.875, 0, 0.256], [20.25, 0, 0.204], [23.625, 0, 0.163], [27.0, 0, 0.132], [30.375, 0, 0.107], [33.75, 0, 0.086], [37.125, 0, 0.069], [40.5, 0, 0.054], [43.875, 0, 0.042], [47.25, 0, 0.032], [50.625, 0, 0.024], [54.0, 0, 0.017], [57.375, 0, 0.012], [60.75, 0, 0.007], [64.125, 0, 0.004], [2.25, 1.125, 0.864], [2.25, 2.25, 0.538], [2.25, 3.375, 0.285], [2.25, 4.5, 0.043]];
-const flow = (d, w, src, sw) => { const t = dur(w); const ws = sw ? `stroke-width:${sw}px;` : ''; return t ? `<g class="flow" style="color:${SRC[src || 'grid']}">` + PULSE.map(([l, h, a]) => `<path d="${d}" stroke-dasharray="${l + h} ${90 - l - h}" style="--o:${l - 54}px;${ws}opacity:${a};animation-duration:${t}s"/>`).join('') + `</g>` : ''; };
+const pace = () => dur(Math.max(50, useW, ev + ev2, solarW + Math.max(0, battS) + Math.max(0, gridW)));
+const far = (d) => d.match(/-?[0-9.]+/g).reduce((s, v, i, a) => (i % 2 && i > 1 ? s + Math.hypot(v - a[i - 2], a[i - 1] - a[i - 3]) : s), 0);
+const flow = (d, w, src, sw, into) => { const t = w < 50 ? 0 : pace(), at = hs && hs.lead && hs.lead[d] || (into ? far(d) : 0); const ws = sw ? `stroke-width:${sw}px;` : ''; return t ? `<g class="flow" style="color:${SRC[src || 'grid']}">` + (at.map ? at : [[d, at]]).map(([d, at]) => PULSE.map(([l, h, a]) => `<path d="${d}" stroke-dasharray="${l + h} ${90 - l - h}" style="--o:${(l - 54 - at).toFixed(2)}px;${ws}opacity:${a};animation-duration:${t}s"/>`).join('')).join('') + `</g>` : ''; };
 // The same on a wire that carries more than one source: each gets pulses in its own colour, spaced evenly along the
-// wire, at the speed for the total it carries.
-const flowMix = (d, parts, sw) => { const on = parts.filter((q) => q.w >= 50), t = dur(on.reduce((s, q) => s + q.w, 0)); const ws = sw ? `stroke-width:${sw}px;` : ''; return t ? on.map((q, k) => `<g class="flow" style="color:${SRC[q.src]}">` + PULSE.map(([l, h, a]) => `<path d="${d}" stroke-dasharray="${l + h} ${90 - l - h}" style="--o:${(l - 54 + k * 90 / on.length).toFixed(2)}px;${ws}opacity:${a};animation-duration:${t}s"/>`).join('') + `</g>`).join('') : ''; };
+// wire.
+const flowMix = (d, parts, sw) => { const on = parts.filter((q) => q.w >= 50), t = on.length ? pace() : 0, at = hs && hs.lead && hs.lead[d] || 0; const ws = sw ? `stroke-width:${sw}px;` : ''; return t ? on.map((q, k) => `<g class="flow" style="color:${SRC[q.src]}">` + PULSE.map(([l, h, a]) => `<path d="${d}" stroke-dasharray="${l + h} ${90 - l - h}" style="--o:${(l - 54 - at + k * 90 / on.length).toFixed(2)}px;${ws}opacity:${a};animation-duration:${t}s"/>`).join('') + `</g>`).join('') : ''; };
 
 const watts = (id) => { const s = states[id]; return s ? parseFloat(s.state) * ((s.attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN; };
-const isPower = (id) => /^k?W$/.test(((states[id] || {}).attributes || {}).unit_of_measurement || '');
-const sitePre = pwSocId ? pwSocId.replace(/_(percentage_charged|charge|soc|soe|state_of_charge|state_of_energy|battery_level|battery_percentage|battery)$/, '') : '';
-const siteSensor = (fixed, near, re) => {
-  if (fixed) return states[fixed] ? fixed : '';
-  const beside = sitePre ? near.map((s) => sitePre + s).find((id) => states[id]) : '';
-  return beside || Object.keys(states).find((id) => re.test(id) && isPower(id)) || '';
-};
-const solarId = look.noSolar === true ? '' : siteSensor('solar_power', ['_solar_power', '_solar_now'], /^sensor\.(.*_solar_power|.*powerwall.*_solar(_now)?)$/);
-const loadId = siteSensor('home_power', ['_load_power', '_load_now'], /^sensor\.(.*powerwall.*_load(_now|_power)?)$/);
+const solarId = look.noSolar !== true && states.solar_power ? 'solar_power' : '';
+const loadId = states.home_power ? 'home_power' : '';
 const solarW = Math.max(0, solarId ? watts(solarId) : 0) || 0;
-const useW = loadId && !isNaN(watts(loadId)) ? Math.max(0, watts(loadId)) : total;
+const useW = loadId && !isNaN(watts(loadId)) ? Math.max(0, watts(loadId)) : 0;
 
 const battS = pwPowId && !isNaN(pwPowV) ? pwPowV * 1 : 0;      // + discharging, - charging
 const homeW = Math.max(0, useW - ev - ev2);
-const gridW = look.gridDown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
+const gridW = look.gridDown || look.unknown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
 
 const lv = (w) => (Math.abs(w) >= 50 ? w : 0);
 const srcLeft = { solar: lv(solarW), battery: Math.max(0, lv(battS)), grid: Math.max(0, lv(gridW)) };
@@ -724,7 +746,7 @@ const sunA = Math.min(cl(1.1 - cc / 100, 0, 1), rm(elev, -1, 10, 0, 1));
 const grey = rm(cc, 40, 100, 0, 1);
 const skyDay = night < 0.99 ? `<g mask="url(#eh-skym)" opacity="${f2(1 - night)}"><rect ${BIG} fill="${rising ? '#9aa3ff' : '#9f7ff0'}"/><circle cx="${sx}" cy="${sy + 30}" r="640" fill="url(#eh-${rising ? 'rise' : 'set'})"/><rect ${BIG} fill="url(#eh-day)" opacity="${f2(day)}"/><rect ${BIG} fill="${storm ? '#4f5258' : '#7a7a7a'}" opacity="${f2(grey)}"/>${sunA > 0.02 ? `<use href="#eh-sun" transform="translate(${sx - 120} ${sy - 120})" opacity="${f2(sunA)}"/>` : ''}</g>` : '';
 // the moon: its phase from the date (29.53-day cycle counted from the new moon of 6 January 2000), lit side to the right while waxing
-const mp0 = states['sensor.demo_moon_phase'] ? num('sensor.demo_moon_phase') : ((Date.now() / 86400000 - 10962.76) % 29.530588 + 29.530588) % 29.530588 / 29.530588;
+const mp0 = ((Date.now() / 86400000 - 10962.76) % 29.530588 + 29.530588) % 29.530588 / 29.530588;
 const mp = Math.round(mp0 * 50) / 50, mk = Math.cos(2 * Math.PI * mp), MR = 15;
 const moonLit = `M0 ${-MR}A${MR} ${MR} 0 0 1 0 ${MR}A${(Math.abs(mk) * MR).toFixed(1)} ${MR} 0 0 ${mk > 0 ? 0 : 1} 0 ${-MR}Z`;
 const mid = 'eh-mc' + Math.round(mp * 50);
@@ -773,29 +795,26 @@ ${hs ? hs.frame + hs.side : `<polygon points="410.4,494.3 238.6,434.5 237.2,319.
 <polygon points="423.7,498.9 932.4,377.5 935.3,233.5 423.1,344.6" fill="url(#eh-wy)" stroke="#3a3c41" stroke-width=".8" stroke-linejoin="round"/>`}</g>
 ${hs ? hs.refl : `<polygon points="800.3,409.0 868.8,392.7 930.6,411.1 861.9,427.9" fill="url(#eh-refl)" filter="url(#eh-soft2)"`} opacity="${lit ? 1 : sunnyH ? 0.2 : 0}"/>
 ${hs ? hs.frames : `<polygon points="798.7,363.4 873.1,346.2 874.2,286.2 799.6,302.8" fill="#111214" /><polygon points="665.0,357.8 701.3,349.6 701.6,314.4 665.2,322.4" fill="#111214" />`}<g fill="${pane}" ${glow}>${hs ? hs.panes : `<polygon points="802.1,359.0 835.3,351.4 836.1,298.7 802.8,306.1"/><polygon points="840.0,347.4 868.6,340.8 869.4,294.1 840.8,300.5"/><polygon points="668.4,353.3 698.7,346.4 698.9,319.0 668.6,325.8"/>`}</g>${hs ? hs.bars : `<path d="M802.4 359.1 L871.0 343.3" fill="none" stroke="#55575d" stroke-width="1" /><polygon points="839.3,329.4 840.6,329.1 840.7,319.5 839.4,319.8" fill="#a3a6ac" />`}
-${hs && hs.bays ? hs.bays([here, !ghost && look.carPic, look.body, wcOnly, plugged, flowMix(hs.carD, evParts), led], [here2, !ghost2 && look.carPic2, look.body2, wcOnly2, plugged2, flowMix(hs.carD2, evParts2), led2]) : ''}${hs ? (noSol ? (look.gridDown && hs.pipesX || hs.pipes).replace(`<path class="pipe" d="${hs.solar}"/>`, '') : (look.gridDown && hs.pipesX || hs.pipes)) + `<g transform="${hs.bat}">` : `<polygon points="607.7,419.2 631.9,413.5 632.2,364.4 607.9,369.9" fill="#000000" opacity=".55" filter="url(#eh-soft3)"/>${look.gridDown ? '<path class="pipe" d="M613.5 410.9 L613.3 453.6 L645.0 464.0"/><path class="pipe" d="M695.0 480.3 L761.7 502.0"/>' : '<path class="pipe" d="M761.7 502.0 L613.3 453.6 L613.5 410.9"/>'}<path class="pipe" d="M620.6 374.6 L797.7 334.3"/>`}${noBat ? '' : `<path class="pipe" d="${wireOut}"/>`}${hs ? '' : `<path class="pipe" d="M613.7 363.6 L614.0 318.5"/>`}${noBat ? '' : battS >= 0 ? flow(wireOut, battS, 'battery') : flowMix(wireIn, battParts)}${noBat ? '' : ((s_) => hs && hs.batAt ? hs.batAt(s_, look.unit && look.unit.out, 'M501.9 401.6 L606.7 377.8') : s_)(look.unit ? look.unit.svg + (look.unit.mark ? look.unit.mark(pwSocV) : '') : hs && hs.pw3 ? hs.pw3(pwLit / 85.5, pwPulse) : `<polygon points="478.6,501.5 544.6,485.6 517.5,476.5 451.6,492.2" fill="#000000" opacity=".6" filter="url(#eh-soft2)"/><polygon points="505.8,479.3 528.5,473.8 528.6,398.7 505.9,388.5" fill="#000000" opacity=".5" filter="url(#eh-soft2)"/><polygon points="478.6,489.9 518.4,480.4 562.6,497.3 522.8,507.0" fill="#ffffff" opacity=".05" filter="url(#eh-soft2)"/><polygon points="478.6,489.9 468.1,486.3 467.9,396.0 478.5,399.4" fill="#0c0d0f" /><polygon points="478.5,399.4 518.5,390.4 507.9,387.0 467.9,396.0" fill="#1b1c1f" />${pwLit > 0 ? `<polygon points="476.5,486.8 469.8,484.5 469.8,${484.5 - pwLit} 476.5,${486.8 - pwLit}" fill="#00E286" ${pwPulse ? 'class="eh-soe" ' : ''}filter="url(#eh-glow)"/>` : ''}<polygon points="478.6,489.9 518.4,480.4 518.5,390.4 478.5,399.4" fill="#dcdde0" stroke="#dcdde0" stroke-width="3" stroke-linejoin="round"/><polygon points="482.5,399.4 518.1,391.4 518.0,462.5" fill="#ecedef" stroke="#ecedef" stroke-width="1.5" stroke-linejoin="round"/><polygon points="493.0,414.7 495.8,413.0 498.5,412.1 501.3,411.7 504.1,412.2 503.0,413.3 500.8,413.0 498.5,413.2 496.3,414.0 494.1,415.3" fill="#ffffff" /><polygon points="494.5,416.1 496.9,414.7 498.5,414.2 500.2,413.9 502.6,414.2 501.9,415.5 499.9,415.3 499.5,415.3 498.5,426.3 497.6,415.8 497.2,415.9 495.2,417.0" fill="#ffffff" />`)}${hs ? '</g>' : ''}
-${look.gridDown ? `<g style="${look.gridDown === 'off' ? '--gxt:#ffb020;--gxs:#9c6400' : '--gxt:#ff453a;--gxs:#9e141b'}">${hs ? hs.gridX : ((t) => '<g style="fill:var(--gxt)" opacity=".5" filter="url(#eh-soft2)">' + t + '</g><g style="fill:var(--gxs)"><polygon points="649.8,472.8 693.1,473.9 693.1,470.9 649.8,469.9"/><polygon points="693.1,473.9 693.4,472.4 693.4,469.5 693.1,470.9"/><polygon points="667.8,478.7 672.9,478.8 673.0,475.9 667.8,475.7"/><polygon points="672.9,478.8 675.4,466.6 675.5,463.7 673.0,475.9"/></g><g style="fill:var(--gxt)">' + t + '</g>')('<polygon points="649.8,469.9 693.1,470.9 693.4,469.5 650.2,468.4"/><polygon points="670.3,463.5 667.8,475.7 673.0,475.9 675.5,463.7"/>')}</g>` : gridW >= 0 ? flow((hs ? hs.grid[0] : 'M761.7 502.0 L613.3 453.6 L613.5 410.9'), gridW, 'grid') : flowMix((hs ? hs.grid[1] : 'M613.5 410.9 L613.3 453.6 L761.7 502.0'), outParts)}${homeParts.slice(1).map((q, i) => `<path class="pipe" d="${(hs ? hs.home[i + 1] : ['M620.6 381.9 L797.6 341.5', 'M620.5 389.3 L797.5 348.7'][i])}"/>`).join('')}${homeParts.map((q, i) => flow((hs ? hs.home[i] : ['M620.6 374.6 L797.7 334.3', 'M620.6 381.9 L797.6 341.5', 'M620.5 389.3 L797.5 348.7'][i]), q.w, q.src)).join('')}${noSol ? '' : flow((hs ? hs.solar : 'M614.0 318.5 L613.7 363.6'), solarW, 'solar')}
+${hs && hs.bays ? hs.bays([here, !ghost && look.carPic, look.body, wcOnly, plugged, flowMix(hs.carD, evParts), led], [here2, !ghost2 && look.carPic2, look.body2, wcOnly2, plugged2, flowMix(hs.carD2, evParts2), led2]) : ''}${hs ? (noSol && !hs.bare ? (look.gridDown && hs.pipesX || hs.pipes).replace(`<path class="pipe" d="${hs.solar}"/>`, '') : (look.gridDown && hs.pipesX || hs.pipes)) + `<g transform="${hs.bat}">` : `<polygon points="607.7,419.2 631.9,413.5 632.2,364.4 607.9,369.9" fill="#000000" opacity=".55" filter="url(#eh-soft3)"/>${look.gridDown ? '<path class="pipe" d="M613.5 410.9 L613.3 453.6 L645.0 464.0"/><path class="pipe" d="M695.0 480.3 L761.7 502.0"/>' : '<path class="pipe" d="M761.7 502.0 L613.3 453.6 L613.5 410.9"/>'}<path class="pipe" d="M620.6 374.6 L797.7 334.3"/>`}${noBat ? '' : `<path class="pipe" d="${wireOut}"/>`}${hs ? '' : `<path class="pipe" d="M613.7 363.6 L614.0 318.5"/>`}${noBat ? '' : battS >= 0 ? flow(wireOut, battS, 'battery', 0, 1) : flowMix(wireIn, battParts)}${noBat ? '' : ((s_) => hs && hs.batAt ? hs.batAt(s_, look.unit && look.unit.out, 'M501.9 401.6 L606.7 377.8') : s_)(look.unit ? look.unit.svg + (look.unit.mark ? look.unit.mark(pwSocV) : '') : hs && hs.pw3 ? hs.pw3(pwLit / 85.5, pwPulse) : `<polygon points="478.6,501.5 544.6,485.6 517.5,476.5 451.6,492.2" fill="#000000" opacity=".6" filter="url(#eh-soft2)"/><polygon points="505.8,479.3 528.5,473.8 528.6,398.7 505.9,388.5" fill="#000000" opacity=".5" filter="url(#eh-soft2)"/><polygon points="478.6,489.9 518.4,480.4 562.6,497.3 522.8,507.0" fill="#ffffff" opacity=".05" filter="url(#eh-soft2)"/><polygon points="478.6,489.9 468.1,486.3 467.9,396.0 478.5,399.4" fill="#0c0d0f" /><polygon points="478.5,399.4 518.5,390.4 507.9,387.0 467.9,396.0" fill="#1b1c1f" />${pwLit > 0 ? `<polygon points="476.5,486.8 469.8,484.5 469.8,${484.5 - pwLit} 476.5,${486.8 - pwLit}" fill="#00E286" ${pwPulse ? 'class="eh-soe" ' : ''}filter="url(#eh-glow)"/>` : ''}<polygon points="478.6,489.9 518.4,480.4 518.5,390.4 478.5,399.4" fill="#dcdde0" stroke="#dcdde0" stroke-width="3" stroke-linejoin="round"/><polygon points="482.5,399.4 518.1,391.4 518.0,462.5" fill="#ecedef" stroke="#ecedef" stroke-width="1.5" stroke-linejoin="round"/><polygon points="493.0,414.7 495.8,413.0 498.5,412.1 501.3,411.7 504.1,412.2 503.0,413.3 500.8,413.0 498.5,413.2 496.3,414.0 494.1,415.3" fill="#ffffff" /><polygon points="494.5,416.1 496.9,414.7 498.5,414.2 500.2,413.9 502.6,414.2 501.9,415.5 499.9,415.3 499.5,415.3 498.5,426.3 497.6,415.8 497.2,415.9 495.2,417.0" fill="#ffffff" />`)}${hs ? '</g>' : ''}
+${look.gridDown ? `<g style="${look.gridDown === 'off' ? '--gxt:#ffb020;--gxs:#9c6400' : '--gxt:#ff453a;--gxs:#9e141b'}">${hs ? hs.gridX : ((t) => '<g style="fill:var(--gxt)" opacity=".5" filter="url(#eh-soft2)">' + t + '</g><g style="fill:var(--gxs)"><polygon points="649.8,472.8 693.1,473.9 693.1,470.9 649.8,469.9"/><polygon points="693.1,473.9 693.4,472.4 693.4,469.5 693.1,470.9"/><polygon points="667.8,478.7 672.9,478.8 673.0,475.9 667.8,475.7"/><polygon points="672.9,478.8 675.4,466.6 675.5,463.7 673.0,475.9"/></g><g style="fill:var(--gxt)">' + t + '</g>')('<polygon points="649.8,469.9 693.1,470.9 693.4,469.5 650.2,468.4"/><polygon points="670.3,463.5 667.8,475.7 673.0,475.9 675.5,463.7"/>')}</g>` : gridW >= 0 ? flow((hs ? hs.grid[0] : 'M761.7 502.0 L613.3 453.6 L613.5 410.9'), gridW, 'grid', 0, 1) : flowMix((hs ? hs.grid[1] : 'M613.5 410.9 L613.3 453.6 L761.7 502.0'), outParts)}${homeParts.slice(1).map((q, i) => `<path class="pipe" d="${(hs ? hs.home[i + 1] : ['M620.6 381.9 L797.6 341.5', 'M620.5 389.3 L797.5 348.7'][i])}"/>`).join('')}${homeParts.map((q, i) => flow((hs ? hs.home[i] : ['M620.6 374.6 L797.7 334.3', 'M620.6 381.9 L797.6 341.5', 'M620.5 389.3 L797.5 348.7'][i]), q.w, q.src)).join('')}${noSol ? '' : flow((hs ? hs.solar : 'M614.0 318.5 L613.7 363.6'), solarW, 'solar', 0, 1)}
 ${hs ? hs.meter : `<polygon points="610.9,413.9 606.5,412.5 606.8,365.2 611.2,366.5" fill="#55575c" /><polygon points="611.2,366.5 625.1,363.4 620.7,362.0 606.8,365.2" fill="#b9bbbf" /><polygon points="610.9,413.9 624.8,410.7 625.1,363.4 611.2,366.5" fill="url(#eh-meter)" stroke="#8d8f94" stroke-width="1.6" stroke-linejoin="round"/><path d="M610.9 413.9 L611.2 366.5" fill="none" stroke="#6a6c71" stroke-width="1.0" /><circle cx="617.9" cy="402.9" r="5.2" fill="#ffffff" opacity=".22" filter="url(#eh-soft3)"/><circle cx="617.9" cy="402.9" r="3.5" fill="#ffffff" stroke="#73757a" stroke-width=".7"/>`}
 
 <g ${lf}>${hs ? hs.roof : `<polygon points="203.1,283.7 231.3,278.0 472.7,223.2 445.3,228.7" fill="#2a2b30" /><polygon points="420.9,353.0 203.1,283.7 445.3,228.7" fill="url(#eh-rx)" /><path d="M414.2 350.8 L422.4 345.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M400.8 346.6 L425.3 330.3" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M387.6 342.4 L428.2 315.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M374.4 338.2 L431.1 300.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M361.3 334.0 L434.0 286.0" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M348.2 329.9 L436.9 271.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M335.3 325.7 L439.7 257.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M322.4 321.6 L442.5 242.8" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M309.5 317.6 L445.3 228.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M296.8 313.5 L416.6 235.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M284.1 309.5 L388.0 241.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M271.4 305.4 L359.5 248.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M258.9 301.4 L330.9 254.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M246.4 297.5 L302.5 261.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M233.9 293.5 L274.0 267.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M221.6 289.6 L245.6 274.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M209.3 285.7 L217.3 280.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><polygon points="420.9,353.0 956.1,236.3 583.2,136.1 485.5,154.8 472.7,223.2 445.3,228.7" fill="url(#eh-ry)" /><path d="M429.1 351.2 L422.4 345.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M445.4 347.6 L425.3 330.3" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M461.7 344.1 L428.2 315.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M477.9 340.6 L431.1 300.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M494.0 337.0 L434.0 286.0" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M510.0 333.5 L436.9 271.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M526.0 330.1 L439.7 257.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M541.9 326.6 L442.5 242.8" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M557.7 323.1 L445.3 228.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M573.5 319.7 L461.0 225.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M589.2 316.3 L473.3 219.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M604.8 312.9 L475.9 205.8" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M620.3 309.5 L478.5 192.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M635.8 306.1 L481.1 178.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M651.2 302.8 L483.6 164.9" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M666.6 299.4 L489.3 154.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M681.8 296.1 L504.5 151.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M697.0 292.8 L519.6 148.3" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M712.2 289.5 L534.7 145.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M727.2 286.2 L549.7 142.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M742.2 282.9 L564.6 139.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M757.2 279.7 L579.5 136.8" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M772.0 276.4 L603.9 141.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M786.8 273.2 L631.5 149.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M801.6 270.0 L659.1 156.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M816.3 266.8 L686.7 163.9" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M830.9 263.6 L714.3 171.3" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M845.4 260.4 L741.9 178.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M859.9 257.3 L769.5 186.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M874.3 254.1 L797.2 193.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M888.7 251.0 L824.8 201.0" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M903.0 247.9 L852.4 208.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M917.3 244.8 L880.1 215.9" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M931.4 241.7 L907.7 223.3" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M945.6 238.6 L935.4 230.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M420.9 353.0 L445.3 228.7" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><path d="M203.1 283.7 L445.3 228.7" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><path d="M445.3 228.7 L472.7 223.2" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><path d="M472.7 223.2 L485.5 154.8" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><path d="M485.5 154.8 L583.2 136.1" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><path d="M956.1 236.3 L583.2 136.1" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><polygon points="203.1,283.7 420.9,353.0 420.9,362.2 203.3,292.5" fill="#303136" /><path d="M203.1 283.7 L420.9 353.0" fill="none" stroke="#494b51" stroke-width="1" /><polygon points="420.9,353.0 956.1,236.3 955.9,244.9 420.9,362.2" fill="#303136" /><path d="M420.9 353.0 L956.1 236.3" fill="none" stroke="#494b51" stroke-width="1" />`}</g>${hs ? (noSol ? '' : hs.pv) : `<path class="pipe" d="M614.4 319.7 L614.5 309.3 L589.2 287.4"/><polygon points="566.2,301.8 797.4,252.1 797.4,255.5 566.2,305.3" fill="#0b0b0d" /><polygon points="566.2,301.8 481.8,231.4 481.8,234.8 566.2,305.3" fill="#0b0b0d" /><polygon points="566.2,301.8 797.4,252.1 712.5,184.6 481.8,231.4" fill="#2f302c" stroke="#46473f" stroke-width=".8" stroke-linejoin="round"/><polygon points="566.6,298.9 791.8,250.6 712.2,187.3 487.5,232.9" fill="url(#eh-pv)" /><path d="M624.3 286.5 L545.1 221.2" fill="none" stroke="#050506" stroke-width="1.3" /><path d="M681.1 274.4 L601.7 209.8" fill="none" stroke="#050506" stroke-width="1.3" /><path d="M736.9 262.4 L657.4 198.4" fill="none" stroke="#050506" stroke-width="1.3" /><path d="M540.0 276.7 L765.0 229.3" fill="none" stroke="#050506" stroke-width="1.3" /><path d="M513.7 254.7 L738.5 208.2" fill="none" stroke="#050506" stroke-width="1.3" />`}${pvFx}
 ${((carPart) => `${here2 || wcOnly2 || (hs && hs.bare && ch2) ? `<g transform="${hs && hs.bay2 || ''}">${carPart(hs && { ...hs, car: hs.car2, carD: hs.carD2 }, here2, plugged2, ghost2, led2, evParts2, { ...look, carPic: look.carPic2, body: look.body2 }, wcOnly2, noWc2).replace(/eh-(door|front)/g, (m) => m + '2')}</g>` : ''}${carPart(hs, here, plugged, ghost, led, evParts, look, wcOnly, noWc)}`)((hs, here, plugged, ghost, led, evParts, look, wcOnly, noWc) => `${hs && hs.bare ? hs.car(here, plugged, flowMix(hs.carD, evParts), led, !ghost && look.carPic, look.body) : here || wcOnly ? `${here ? '<polygon points="345.6,509.2 409.8,494.0 288.9,452.0 225.3,466.4" fill="#000000" opacity=".55" filter="url(#eh-soft2)"/>' : ''}${noWc ? '' : `${plugged ? `${hs ? hs.cable : `<g filter="url(#eh-soft3)"><path d="M244 416L278 438" fill="none"/><path d="M256.0 428.0 C256.1 430.6 256.0 433.1 256.1 435.3 C256.2 437.5 256.1 439.4 256.5 441.0 C256.9 442.6 258.0 444.1 258.7 444.7 C259.4 445.3 260.0 445.1 260.8 444.7 C261.6 444.3 262.5 443.4 263.4 442.3 C264.3 441.2 265.3 439.7 266.4 438.0" fill="none" stroke="#000000" stroke-opacity=".6" stroke-width="5.5" stroke-linecap="round" transform="translate(0.8 1.6)"/></g>${window.__energyHouse.cord('M252.8 366.2 C252.9 372.2 252.9 373.8 253.0 377.6 C253.1 381.4 253.2 385.2 253.4 388.9 C253.6 392.6 253.8 396.3 254.1 399.8 C254.4 403.3 254.7 406.8 255.0 410.1 C255.3 413.4 255.5 416.5 255.7 419.5 C255.9 422.5 255.9 425.4 256.0 428.0 C256.1 430.6 256.0 433.1 256.1 435.3 C256.2 437.5 256.1 439.4 256.5 441.0 C256.9 442.6 258.0 444.1 258.7 444.7 C259.4 445.3 260.0 445.1 260.8 444.7 C261.6 444.3 262.5 443.4 263.4 442.3 C264.3 441.2 265.3 439.7 266.4 438.0 C267.4 436.3 268.6 434.3 269.7 432.3 C270.8 430.3 272.0 428.1 273.1 425.9 C274.2 423.7 275.3 421.4 276.4 419.2 C277.5 417.0 278.6 414.8 279.6 412.8 C280.6 410.8 281.5 408.9 282.4 407.3 C283.2 405.7 284.0 404.2 284.7 403.1 C285.4 402.0 286.0 401.2 286.7 400.8 C287.4 400.4 287.9 400.6 288.6 400.8 C289.3 401.1 290.1 401.8 290.8 402.3 C291.5 402.8 292.3 403.4 293.0 403.9 C293.7 404.4 294.4 405.0 295.2 405.5 C295.9 406.0 297.1 406.8 297.5 407.1', 1)}<path d="M290.8 402.3 C291.5 402.8 292.3 403.4 293.0 403.9 C293.7 404.4 294.4 405.0 295.2 405.5 C295.9 406.0 297.1 406.8 297.5 407.1" fill="none" stroke="#0d0e10" stroke-width="4.8" stroke-linecap="round"/>`}${flowMix((hs ? hs.cableD : 'M252.8 366.2 C252.9 372.2 252.9 373.8 253.0 377.6 C253.1 381.4 253.2 385.2 253.4 388.9 C253.6 392.6 253.8 396.3 254.1 399.8 C254.4 403.3 254.7 406.8 255.0 410.1 C255.3 413.4 255.5 416.5 255.7 419.5 C255.9 422.5 255.9 425.4 256.0 428.0 C256.1 430.6 256.0 433.1 256.1 435.3 C256.2 437.5 256.1 439.4 256.5 441.0 C256.9 442.6 258.0 444.1 258.7 444.7 C259.4 445.3 260.0 445.1 260.8 444.7 C261.6 444.3 262.5 443.4 263.4 442.3 C264.3 441.2 265.3 439.7 266.4 438.0 C267.4 436.3 268.6 434.3 269.7 432.3 C270.8 430.3 272.0 428.1 273.1 425.9 C274.2 423.7 275.3 421.4 276.4 419.2 C277.5 417.0 278.6 414.8 279.6 412.8 C280.6 410.8 281.5 408.9 282.4 407.3 C283.2 405.7 284.0 404.2 284.7 403.1 C285.4 402.0 286.0 401.2 286.7 400.8 C287.4 400.4 287.9 400.6 288.6 400.8 C289.3 401.1 290.1 401.8 290.8 402.3 C291.5 402.8 292.3 403.4 293.0 403.9 C293.7 404.4 294.4 405.0 295.2 405.5 C295.9 406.0 297.1 406.8 297.5 407.1'), evParts, 3)}` : `<g clip-path="url(#eh-door)"><g transform="${hs ? hs.wc : ''}"><g filter="url(#eh-soft3)"><path d="M238 366H280" fill="none"/><path d="M252.8 366.2 C252.8 410.6 255.1 418.6 258.5 418.6 C261.9 418.6 264.2 410.6 264.2 364.8" fill="none" stroke="#000000" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" transform="translate(2.5 1.5)"/></g>${window.__energyHouse.cord('M252.8 366.2 C252.8 410.6 255.1 418.6 258.5 418.6 C261.9 418.6 264.2 410.6 264.2 364.8', 1)}</g></g>`}<g clip-path="url(#eh-door)"><g transform="${hs ? hs.wc : ''}"><image filter="url(#eh-wcsh)" href="${plugged ? '@@ART5@@' : '@@ART8@@'}" x="243.5" y="332.0" width="23.0" height="36.5" preserveAspectRatio="none"/></g></g><g transform="${hs ? hs.wc : ''}"><g class="wc-led" fill="none" stroke="${led}" stroke-linecap="round"><path d="M256.18 355.7Q255.81 359.9 255.37 362.3" stroke-width="2.6" stroke-opacity=".2"/><path d="M256.18 355.7Q255.60 362.2 254.89 364.4" stroke-width="1.1" stroke-opacity=".45"/><path d="M256.18 355.7Q255.72 360.9 255.17 363.3" stroke-width="1.15" stroke-opacity=".5"/><path d="M256.18 355.7Q255.86 359.3 255.51 361.5" stroke-width="1.2"/></g></g>`}<clipPath id="eh-front"><path d="${hs && hs.cut || 'M238 433L411 493V600H238Z'}"/></clipPath>${!here ? '' : ghost || !look.carPic ? look.body === 'suv' ? `<g clip-path="url(#eh-door)"><image href="@@ART7@@" x="271" y="310" width="143" height="178" preserveAspectRatio="none"/></g><g clip-path="url(#eh-front)"><image href="@@ART7@@" x="271" y="310" width="143" height="178" preserveAspectRatio="none"/></g>` : `<g clip-path="url(#eh-door)"><image href="@@ART6@@" x="272" y="336" width="142" height="152" preserveAspectRatio="none"/></g><g clip-path="url(#eh-front)"><image href="@@ART6@@" x="272" y="336" width="142" height="152" preserveAspectRatio="none"/></g>` : `${['door', 'front'].map((k) => `<g clip-path="url(#eh-${k})">${look.carPic(271.5, 486.4)}</g>`).join('')}`}` : ''}`)}
-</g>${skyFront}${hs ? `<g stroke="#858585" stroke-opacity=".8" stroke-width="1.5">${Object.keys(hs.at).map((k) => ({ ev: here, ev2: here2, solar: solarId, batt: pwSocId, grid: !look.gridDown }[k] ?? true) ? `<path d="M${hs.at[k][0]} ${hs.at[k][1]} V${hs.at[k][2]}"/>` : '').join('')}</g>` : `<g stroke="#858585" stroke-opacity=".8" stroke-width="1.5">${here ? '<path d="M368.0 384.9 V90"/>' : ''}<path d="M835.9 324.5 V149"/>${look.gridDown ? '' : '<path d="M761.7 510.0 V576.0"/>'}${solarId ? '<path d="M641.1 241.8 V97"/>' : ''}${pwSocId ? '<path d="M498.6 495.1 V576.0"/>' : ''}</g>`}
+</g>${skyFront}${hs ? `<g stroke="#858585" stroke-opacity=".8" stroke-width="1.5">${Object.keys(hs.at).map((k) => ({ ev: here, ev2: here2, solar: solarId, batt: pwSocId || pwPowId, grid: !look.gridDown }[k] ?? true) ? `<path d="M${hs.at[k][0]} ${hs.at[k][1]} V${hs.at[k][2]}"/>` : '').join('')}</g>` : `<g stroke="#858585" stroke-opacity=".8" stroke-width="1.5">${here ? '<path d="M368.0 384.9 V90"/>' : ''}<path d="M835.9 324.5 V149"/>${look.gridDown ? '' : '<path d="M761.7 510.0 V576.0"/>'}${solarId ? '<path d="M641.1 241.8 V97"/>' : ''}${pwSocId || pwPowId ? '<path d="M498.6 495.1 V576.0"/>' : ''}</g>`}
 </svg>`;
 },
 labels: (states, look) => {const hs = look.house, at = (k, x, y) => hs ? [hs.at[k][3] ? [hs.at[k][0], 1] : hs.at[k][0], hs.at[k][2] - (k === 'grid' || k === 'batt' ? 42 : 0)] : [x, y];
 
 const num = (e) => { const s = states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? 0 : v; };
 const st = (e) => (states[e] ? states[e].state : '');
-const total = Math.max(0, num('home_meter'));
 const ev = Math.max(0, num('car_power'));
-const home = Math.max(0, total - ev);
 const plugged = st('car_plugged_in') === 'on';
 const here = plugged || st('car_location') === 'home';
 const charging = ev >= 50;
 // The Wall Connector only knows that some vehicle is plugged in. It is this car when the car itself reports its
 // charge cable connected while it is at home; anything else plugged in stays an unnamed electric vehicle.
 const ghost = plugged && !(st('car_cable') === 'on' && st('car_location') === 'home');
-const mine = plugged && st('car_cable') === 'on' && st('car_location') === 'home';
 
 // Sky: the sun's height and direction (sun.sun) and the weather (weather.forecast_home).
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -803,8 +822,6 @@ const rm = (v, a, b, c, d) => c + (d - c) * cl((v - a) / (b - a), 0, 1);
 const sunAt = (states['sun'] && states['sun'].attributes) || {};
 const elev0 = parseFloat(sunAt.elevation), az0 = parseFloat(sunAt.azimuth);
 const elev = isNaN(elev0) ? -90 : Math.round(elev0 * 2) / 2;
-const az = isNaN(az0) ? 180 : Math.round(az0);
-const rising = sunAt.rising === true;
 const wxS = states['weather'], cond = wxS ? wxS.state : '';
 // cloud cover in percent: the forecast's own figure, or a typical one for the condition, never less than the condition implies
 const ccD = { sunny: 0, 'clear-night': 0, partlycloudy: 45, cloudy: 90, fog: 75, rainy: 90, pouring: 100, lightning: 85, 'lightning-rainy': 95, snowy: 90, 'snowy-rainy': 90, hail: 90, windy: 15, 'windy-variant': 60, exceptional: 50 };
@@ -815,47 +832,24 @@ const night = rm(elev, -1, -7, 0, 1);      // 0 by day, 1 once the sun is 7 degr
 const day = rm(elev, 2, 10, 0, 1);         // 0 at sunrise and sunset, 1 once the sun is 10 degrees up
 // daylight on the house, 0 to 1: it comes up with the sun and is taken away again by cloud from 30 percent cover
 const hb = Math.min(rm(elev, 0, 20, 0, 1), rm(cc, 30, 100, 1, 0));
-const sunnyH = hb >= 0.395;                // the app's switch to its sunny look (house shading 0.6): windows unlit
 
-const pwSocId = look.noBattery === true ? '' : (() => {
-  const fixed = 'battery_level';
-  if (fixed) return states[fixed] ? fixed : '';
-  const re = /^sensor\.(.*_percentage_charged|.*powerwall.*_(charge|soc|soe|state_of_charge|state_of_energy|battery_level|battery_percentage|battery))$/;
-  return Object.keys(states).find((id) => re.test(id) && (states[id].attributes || {}).unit_of_measurement === '%') || '';
-})();
+const pwSocId = look.noBattery !== true && states.battery_level ? 'battery_level' : '';
 const pwSocV = pwSocId ? parseFloat(states[pwSocId].state) : NaN;
-const pwLit = !pwSocId ? 11.7 : isNaN(pwSocV) ? 0 : +(85.5 * Math.max(3, Math.min(100, pwSocV)) / 100).toFixed(1);
 // As in the app, the strip pulses while the Powerwall is charging or discharging and is steady on standby. That needs its
 // power sensor: the one named beside the charge sensor (..._battery_power, ..._battery_now), or a Powerwall ..._power.
-const pwPowId = (() => {
-  const fixed = 'battery_power';
-  if (fixed) return states[fixed] ? fixed : '';
-  if (!pwSocId) return '';
-  const pre = pwSocId.replace(/_(percentage_charged|charge|soc|soe|state_of_charge|state_of_energy|battery_level|battery_percentage|battery)$/, '');
-  const near = ['_battery_power', '_battery_now', '_battery_instant_power', '_power'].map((s) => pre + s).find((id) => states[id]);
-  if (near) return near;
-  const re = /^sensor\..*powerwall.*_(battery_power|battery_now|instant_power|power)$/;
-  return Object.keys(states).find((id) => re.test(id) && /^k?W$/.test((states[id].attributes || {}).unit_of_measurement || '')) || '';
-})();
+const pwPowId = states.battery_power ? 'battery_power' : '';
 const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) * ((states[pwPowId].attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN;
 const pwPulse = Math.abs(pwPowV) >= 50;
 
 const watts = (id) => { const s = states[id]; return s ? parseFloat(s.state) * ((s.attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN; };
-const isPower = (id) => /^k?W$/.test(((states[id] || {}).attributes || {}).unit_of_measurement || '');
-const sitePre = pwSocId ? pwSocId.replace(/_(percentage_charged|charge|soc|soe|state_of_charge|state_of_energy|battery_level|battery_percentage|battery)$/, '') : '';
-const siteSensor = (fixed, near, re) => {
-  if (fixed) return states[fixed] ? fixed : '';
-  const beside = sitePre ? near.map((s) => sitePre + s).find((id) => states[id]) : '';
-  return beside || Object.keys(states).find((id) => re.test(id) && isPower(id)) || '';
-};
-const solarId = look.noSolar === true ? '' : siteSensor('solar_power', ['_solar_power', '_solar_now'], /^sensor\.(.*_solar_power|.*powerwall.*_solar(_now)?)$/);
-const loadId = siteSensor('home_power', ['_load_power', '_load_now'], /^sensor\.(.*powerwall.*_load(_now|_power)?)$/);
+const solarId = look.noSolar !== true && states.solar_power ? 'solar_power' : '';
+const loadId = states.home_power ? 'home_power' : '';
 const solarW = Math.max(0, solarId ? watts(solarId) : 0) || 0;
-const useW = loadId && !isNaN(watts(loadId)) ? Math.max(0, watts(loadId)) : total;
+const useW = loadId && !isNaN(watts(loadId)) ? Math.max(0, watts(loadId)) : 0;
 
 const battS = pwPowId && !isNaN(pwPowV) ? pwPowV * 1 : 0;      // + discharging, - charging
 const homeW = Math.max(0, useW - ev - Math.max(0, num('car2_power')));
-const gridW = look.gridDown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
+const gridW = look.gridDown || look.unknown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
 
 const kw = (w) => (w < 50 ? '0 kW' : (w / 1000).toFixed(1) + ' kW');
 const soc = parseFloat(st('car_battery'));
@@ -874,25 +868,21 @@ return `
 <svg viewBox="0 0 1000 660" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" class="${night < 0.6 ? 'day' : ''}">
   ${here ? lbl(...at('ev', 368.0, 90), ghost ? 'ELECTRIC VEHICLE' : look.car, plugged ? (charging || ghost ? kw(ev) + (ghost || !pct ? '' : pct + arw(true)) : `<tspan class="off">${kw(ev)}${isNaN(soc) ? '' : ' ·'}</tspan>${isNaN(soc) ? '' : ' ' + soc.toFixed(0) + '%'}`) : (isNaN(soc) ? 'Parked' : soc.toFixed(0) + '%'), charging || !ghost) : ''}
   ${((here, plugged, charging, ghost, ev, soc, pct, look) => `${here ? lbl(...at('ev2', 368.0, 90), ghost ? 'ELECTRIC VEHICLE' : look.car, plugged ? (charging || ghost ? kw(ev) + (ghost || !pct ? '' : pct + arw(true)) : `<tspan class="off">${kw(ev)}${isNaN(soc) ? '' : ' ·'}</tspan>${isNaN(soc) ? '' : ' ' + soc.toFixed(0) + '%'}`) : (isNaN(soc) ? 'Parked' : soc.toFixed(0) + '%'), charging || !ghost) : ''}`)(here2, plugged2, charging2, ghost2, ev2, soc2, pct2, { ...look, car: look.car2Name })}
-  ${lbl(...at('home', 835.9, 149), 'HOME', kw(homeW), homeW >= 50)}
-  ${look.gridDown ? '' : lbl(...at('grid', 761.7, 576.0 - 42), 'GRID', kw(Math.abs(gridW)), Math.abs(gridW) >= 50)}
+  ${lbl(...at('home', 835.9, 149), 'HOME', look.unknown ? 'Unavailable' : kw(homeW), homeW >= 50)}
+  ${look.gridDown ? '' : lbl(...at('grid', 761.7, 576.0 - 42), 'GRID', look.unknown ? 'Unavailable' : kw(Math.abs(gridW)), Math.abs(gridW) >= 50)}
   ${solarId ? lbl(...at('solar', 641.1, 97), 'SOLAR', isNaN(watts(solarId)) ? 'Unavailable' : kw(solarW), solarW >= 50) : ''}
-  ${pwSocId ? lbl(...at('batt', 498.6, 534.0), look.batteryCaps, pwText, pwPc || pwPulse) : ''}
+  ${pwSocId || pwPowId ? lbl(...at('batt', 498.6, 534.0), look.batteryCaps, pwText, pwPc || pwPulse) : ''}
 </svg>`;
 },
 panel: (states, look) => {
 const num = (e) => { const s = states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? 0 : v; };
 const st = (e) => (states[e] ? states[e].state : '');
-const total = Math.max(0, num('home_meter'));
 const ev = Math.max(0, num('car_power'));
-const home = Math.max(0, total - ev);
 const plugged = st('car_plugged_in') === 'on';
-const here = plugged || st('car_location') === 'home';
 const charging = ev >= 50;
 // The Wall Connector only knows that some vehicle is plugged in. It is this car when the car itself reports its
 // charge cable connected while it is at home; anything else plugged in stays an unnamed electric vehicle.
 const ghost = plugged && !(st('car_cable') === 'on' && st('car_location') === 'home');
-const mine = plugged && st('car_cable') === 'on' && st('car_location') === 'home';
 const dur = (w) => (w < 50 ? 0 : w < 1000 ? 3.0 : w < 4000 ? 2.0 : 1.4);
 const SRC = { grid: '#aaaaaa', solar: '#ffc107', battery: '#00E286' };
 const PULSE = [[2.25, 0, 0.877], [4.5, 0, 0.602], [6.75, 0, 0.435], [9, 0, 0.329], [11.25, 0, 0.256], [13.5, 0, 0.204],
@@ -902,7 +892,7 @@ const PULSE = [[2.25, 0, 0.877], [4.5, 0, 0.602], [6.75, 0, 0.435], [9, 0, 0.329
 const flow = (d, w, src, sw) => { const t = dur(w); const ws = sw ? `stroke-width:${sw}px;` : ''; return t ? `<g class="flow" style="color:${SRC[src || 'grid']}">` + PULSE.map(([l, h, a]) => `<path d="${d}" stroke-dasharray="${l + h} ${90 - l - h}" style="--o:${l - 54}px;${ws}opacity:${a};animation-duration:${t}s"/>`).join('') + `</g>` : ''; };
 const kw = (w) => (w < 50 ? '0 kW' : (w / 1000).toFixed(1) + ' kW');
 const val = (id) => (states[id] ? parseFloat(states[id].state) : NaN);
-const money = (id) => (isNaN(val(id)) ? '' : '$' + Math.round(val(id)));
+const money = (id) => look.money(id);
 const join = (parts) => parts.filter(Boolean).join(' · ');
 const soc = val('car_battery');
 const pct = isNaN(soc) ? '' : ' · ' + soc.toFixed(0) + '%';
@@ -915,7 +905,7 @@ const forecast = money('bill_forecast');
 const car = ghost
   ? { name: 'ELECTRIC VEHICLE', value: kw(ev), sub: charging ? 'Charging on the Wall Connector' : 'Plugged in to the Wall Connector' }
   : { name: look.car, value: kw(ev) + pct,
-      sub: join([charging ? 'Charging' : 'Plugged in', isNaN(miles) ? '' : Math.round(miles) + ' mi',
+      sub: join([charging ? 'Charging' : 'Plugged in', isNaN(miles) ? '' : Math.round(miles) + ' ' + look.range,
                  isNaN(limit) ? '' : 'limit ' + Math.round(limit) + '%']) };
 const ev2 = Math.max(0, num('car2_power')), plugged2 = st('car2_plugged_in') === 'on', charging2 = ev2 >= 50;
 const ghost2 = plugged2 && !(st('car2_cable') === 'on' && st('car2_location') === 'home');
@@ -923,29 +913,14 @@ const soc2 = val('car2_battery'), pct2 = isNaN(soc2) ? '' : ' · ' + soc2.toFixe
 const car2 = ghost2
   ? { name: 'ELECTRIC VEHICLE', value: kw(ev2), sub: charging2 ? 'Charging on the Wall Connector' : 'Plugged in to the Wall Connector' }
   : { name: look.car2Name, value: kw(ev2) + pct2,
-      sub: join([charging2 ? 'Charging' : 'Plugged in', isNaN(miles2) ? '' : Math.round(miles2) + ' mi',
+      sub: join([charging2 ? 'Charging' : 'Plugged in', isNaN(miles2) ? '' : Math.round(miles2) + ' ' + look.range2,
                  isNaN(limit2) ? '' : 'limit ' + Math.round(limit2) + '%']) };
 
-const pwSocId = look.noBattery === true ? '' : (() => {
-  const fixed = 'battery_level';
-  if (fixed) return states[fixed] ? fixed : '';
-  const re = /^sensor\.(.*_percentage_charged|.*powerwall.*_(charge|soc|soe|state_of_charge|state_of_energy|battery_level|battery_percentage|battery))$/;
-  return Object.keys(states).find((id) => re.test(id) && (states[id].attributes || {}).unit_of_measurement === '%') || '';
-})();
+const pwSocId = look.noBattery !== true && states.battery_level ? 'battery_level' : '';
 const pwSocV = pwSocId ? parseFloat(states[pwSocId].state) : NaN;
-const pwLit = !pwSocId ? 11.7 : isNaN(pwSocV) ? 0 : +(85.5 * Math.max(3, Math.min(100, pwSocV)) / 100).toFixed(1);
 // As in the app, the strip pulses while the Powerwall is charging or discharging and is steady on standby. That needs its
 // power sensor: the one named beside the charge sensor (..._battery_power, ..._battery_now), or a Powerwall ..._power.
-const pwPowId = (() => {
-  const fixed = 'battery_power';
-  if (fixed) return states[fixed] ? fixed : '';
-  if (!pwSocId) return '';
-  const pre = pwSocId.replace(/_(percentage_charged|charge|soc|soe|state_of_charge|state_of_energy|battery_level|battery_percentage|battery)$/, '');
-  const near = ['_battery_power', '_battery_now', '_battery_instant_power', '_power'].map((s) => pre + s).find((id) => states[id]);
-  if (near) return near;
-  const re = /^sensor\..*powerwall.*_(battery_power|battery_now|instant_power|power)$/;
-  return Object.keys(states).find((id) => re.test(id) && /^k?W$/.test((states[id].attributes || {}).unit_of_measurement || '')) || '';
-})();
+const pwPowId = states.battery_power ? 'battery_power' : '';
 const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) * ((states[pwPowId].attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN;
 const pwPulse = Math.abs(pwPowV) >= 50;
 
@@ -964,26 +939,19 @@ const pwBlock = `<div class="es-pw">
   </div>`;
 
 const watts = (id) => { const s = states[id]; return s ? parseFloat(s.state) * ((s.attributes || {}).unit_of_measurement === 'kW' ? 1000 : 1) : NaN; };
-const isPower = (id) => /^k?W$/.test(((states[id] || {}).attributes || {}).unit_of_measurement || '');
-const sitePre = pwSocId ? pwSocId.replace(/_(percentage_charged|charge|soc|soe|state_of_charge|state_of_energy|battery_level|battery_percentage|battery)$/, '') : '';
-const siteSensor = (fixed, near, re) => {
-  if (fixed) return states[fixed] ? fixed : '';
-  const beside = sitePre ? near.map((s) => sitePre + s).find((id) => states[id]) : '';
-  return beside || Object.keys(states).find((id) => re.test(id) && isPower(id)) || '';
-};
-const solarId = look.noSolar === true ? '' : siteSensor('solar_power', ['_solar_power', '_solar_now'], /^sensor\.(.*_solar_power|.*powerwall.*_solar(_now)?)$/);
-const loadId = siteSensor('home_power', ['_load_power', '_load_now'], /^sensor\.(.*powerwall.*_load(_now|_power)?)$/);
+const solarId = look.noSolar !== true && states.solar_power ? 'solar_power' : '';
+const loadId = states.home_power ? 'home_power' : '';
 const solarW = Math.max(0, solarId ? watts(solarId) : 0) || 0;
 const battW = Math.max(0, (isNaN(pwPowV) ? 0 : pwPowV) * 1);
-const useW = loadId && !isNaN(watts(loadId)) ? Math.max(0, watts(loadId)) : total;
+const useW = loadId && !isNaN(watts(loadId)) ? Math.max(0, watts(loadId)) : 0;
 const fromSolar = Math.min(useW, solarW), fromBatt = Math.min(useW - fromSolar, battW), fromGrid = Math.max(0, useW - fromSolar - fromBatt);
 const fedBy = [['Solar', fromSolar], [look.battery, fromBatt], ['Grid', fromGrid]].filter((s) => s[1] >= 50).sort((a, b) => b[1] - a[1]).map((s) => s[0]);
-const headline = look.gridDown ? (look.gridDown === 'off' ? 'Off-Grid' : 'Grid Outage') : fedBy.length ? 'Powered by ' + fedBy.join(' · ') : 'Idle';
+const headline = look.gridDown ? (look.gridDown === 'off' ? 'Off-Grid' : 'Grid Outage') : look.unknown ? 'Unavailable' : fedBy.length ? 'Powered by ' + fedBy.join(' · ') : 'Idle';
 
 const live = (w) => (Math.abs(w) >= 50 ? w : 0);
 const battS = pwPowId && !isNaN(pwPowV) ? pwPowV * 1 : 0;      // + discharging, - charging
 const homeW = Math.max(0, useW - ev - ev2);
-const gridW = look.gridDown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
+const gridW = look.gridDown || look.unknown ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
 // Above the bus: what can supply the house. Below it: what uses power. inj: watts put on the bus (+) or taken off (-).
 // A supplier with nothing flowing (under 50 W either way) is left out. If none has, the grid (while it is down: the battery, else solar) alone stays, idle, so the
 // home is never drawn on its own.
@@ -1022,11 +990,11 @@ const sub = {
                      : many ? join([Math.round(month) + ' kWh', soFar && soFar + ' so far']) : Math.round(month) + ' kWh this month',
   car: car.sub, car2: car2.sub,
 };
-const value = { solar: kw(solarW), battery: kw(Math.abs(battS)), grid: kw(Math.abs(gridW)), home: kw(homeW), car: car.value, car2: car2.value };
+const value = { solar: kw(solarW), battery: kw(Math.abs(battS)), grid: look.unknown && !look.gridDown ? 'Unavailable' : kw(Math.abs(gridW)), home: look.unknown ? 'Unavailable' : kw(homeW), car: car.value, car2: car2.value };
 // One supplier needs no bus: a single wire from it down to the home.
 const plain = above.length === 1;
 // With one supplier the stops are spaced as they always were; under a bus the home sits a little closer to it.
-const yH = plain ? 15 + 96 : 149, yC = yH + 96;
+const yH = plain ? 15 + 96 : 149;
 const homeStop = below[0], after = below.slice(1);
 const lastY = yH + 96 * after.length;
 const X = 28 / 2, H = lastY + 15;
@@ -1035,12 +1003,12 @@ const tap = (col) => (col ? `<circle cx="${X}" cy="95" r="3.5" fill="${col}" sty
 const wrap = (at, wide, art, s, top) => `<div class="es-cell" style="left:${at.toFixed(3)}%;width:${wide.toFixed(3)}%">
     <svg class="es-spine" width="28" height="${H}" viewBox="0 0 28 ${H}" xmlns="http://www.w3.org/2000/svg">${art}</svg>
     <div class="es-node" style="top:${top}px"><div class="v ${s.inj || s.bright ? '' : 'off'}">${value[s.id]}</div><div class="n">${s.name}</div><div class="s">${sub[s.id]}</div></div></div>`;
-// Pulses on one wire. Every source the wire carries gets pulses in its own colour; they share the wire's speed (set by
-// the total it carries) and are spaced evenly along it, so two sources on one wire alternate instead of overlapping.
-const pulses = (el, parts) => {
-  const on = parts.filter((q) => q.w >= 50), dt = dur(on.reduce((s, q) => s + q.w, 0));
+// Pulses on one wire. Every source the wire carries gets pulses in its own colour; they are spaced evenly along it, so two sources on one wire alternate instead of overlapping.
+const pace = () => dur(Math.max(50, useW, ev + ev2, solarW + Math.max(0, battS) + Math.max(0, gridW)));
+const pulses = (el, parts, y = 0) => {
+  const on = parts.filter((q) => q.w >= 50), dt = on.length ? pace() : 0;
   return dt ? on.map((q, k) => `<g class="flow" style="color:${SRC[q.src]}">` + PULSE.map(([l, h, a]) =>
-    `<${el} stroke-dasharray="${l + h} ${90 - l - h}" style="--o:${(l - 54 + k * 90 / on.length).toFixed(2)}px;opacity:${a};animation-duration:${dt}s"/>`).join('') + '</g>').join('') : '';
+    `<${el} stroke-dasharray="${l + h} ${90 - l - h}" style="--o:${(l - 54 + y + k * 90 / on.length).toFixed(2)}px;opacity:${a};animation-duration:${dt}s"/>`).join('') + '</g>').join('') : '';
 };
 const bySource = (tot) => ['solar', 'battery', 'grid'].filter((k) => tot[k]).map((k) => ({ src: k, w: tot[k] }));
 // what the given stops take, by source
@@ -1049,7 +1017,7 @@ const lead = (parts) => { const b = parts.filter((q) => q.w >= 50).sort((q, r) =
 // A supplier: its wire runs down to the bus (or, alone, straight to the home). Charging or exporting, it runs up instead.
 const upCell = (s, at, wide) => {
   const parts = s.inj > 0 ? [{ src: s.id, w: s.inj }] : s.inj < 0 ? takes([s]) : [], col = lead(parts), end = plain ? yH : 95;
-  return wrap(at, wide, `<path class="pipe" d="M${X} 15 V${end}"/>` + pulses(s.inj > 0 ? `path d="M${X} 15 V${end}"` : `path d="M${X} ${end} V15"`, parts)
+  return wrap(at, wide, `<path class="pipe" d="M${X} 15 V${end}"/>` + pulses(s.inj > 0 ? `path d="M${X} 15 V${end}"` : `path d="M${X} ${end} V15"`, parts, s.inj > 0 ? -80 : 0)
     + (plain ? '' : tap(col)) + dot(15, col), s, 0);
 };
 // The home, and what comes after it. The wire into the home carries everything the house feeds; each wire onwards
@@ -1057,7 +1025,7 @@ const upCell = (s, at, wide) => {
 const house = takes(below);
 const homeCell = wrap(0, 100,
   (plain ? '' : `<path class="pipe" d="M${X} 95 V${yH}"/>` + pulses(`path d="M${X} 95 V${yH}"`, house) + tap(lead(house)))
-  + after.map((s, i) => `<path class="pipe" d="M${X} ${yH + 96 * i} V${yH + 96 * (i + 1)}"/>` + pulses(`path d="M${X} ${yH + 96 * i} V${yH + 96 * (i + 1)}"`, takes(after.slice(i)))).join('')
+  + after.map((s, i) => `<path class="pipe" d="M${X} ${yH + 96 * i} V${yH + 96 * (i + 1)}"/>` + pulses(`path d="M${X} ${yH + 96 * i} V${yH + 96 * (i + 1)}"`, takes(after.slice(i)), yH + 96 * i - 95)).join('')
   + dot(yH, lead(takes([homeStop]))), homeStop, yH - 15);
 const afterCells = after.map((s, i) => wrap(0, 100, dot(yH + 96 * (i + 1), lead(takes([s]))), s, yH + 96 * (i + 1) - 15)).join('');
 // Suppliers share the width evenly. The bus is a wire from the first one's to the last one's; the home hangs under
@@ -1074,13 +1042,12 @@ const busPart = (j) => {      // the stretch between supplier j and supplier j +
     + pulses('line x1="0" y1="6.5" x2="100%" y2="6.5"', bySource(right)) + pulses('line x1="100%" y1="6.5" x2="0" y2="6.5"', bySource(back)) + '</svg>';
 };
 const bus = plain ? '' : `<svg class="es-bus" height="13" style="top:${95 - 6.5}px;width:${atA[nA - 1].toFixed(3)}%" xmlns="http://www.w3.org/2000/svg"><line class="pipe" x1="0" y1="6.5" x2="100%" y2="6.5"/>${above.slice(1).map((_, j) => busPart(j)).join('')}</svg>`;
-return `<div class="es">
-  <div class="es-k">SYSTEM STATUS</div>
+return `
+  <div class="es-k">SYSTEM STATUS${look.storm ? '<span class="es-storm"><svg viewBox="0 0 11 14"><path d="M7 0L0 8H4.5L3.5 14L11 5.5H6.2Z"/></svg>Storm Watch Active</span>' : ''}</div>
   <div class="es-h">${headline}</div>
   <div class="es-flow es-star" style="height:${lastY - 15 + 70}px">${bus}${above.map((s, i) => upCell(s, atA[i], 100 / above.length)).join('')}${homeCell}${afterCells}
   </div>
-  ${look.bar ? pwBlock : ''}${look.links}
-</div>`;
+  ${look.bar ? pwBlock : ''}`;
 }};
 window.dispatchEvent(new Event('energy-house-part'));
 }
@@ -1088,7 +1055,7 @@ window.dispatchEvent(new Event('energy-house-part'));
 // Energy House card: the house with its live power flows, and the status column beside it.
 // Built by build_card.py from the Energy page's own drawing code. The pictures and the drawing are separate resources
 // (Home Assistant limits how much one stored resource holds); this one waits for them.
-const VERSION = '0.53.0';
+const VERSION = '0.56.0';
 const PARTS = (window.__energyHouse = window.__energyHouse || {});
 const CSS = `:host { display: block; }
 ha-card { display: flex; flex-direction: column; justify-content: center; text-align: center; position: relative; box-sizing: border-box; line-height: normal; font-family: var(--ha-font-family-body, Roboto, 'Helvetica Neue', Arial, sans-serif); }
@@ -1201,13 +1168,17 @@ const BAR_CSS = `
 @keyframes es-glow { 50% { opacity: .35; } }
 .es-bar { position: relative; }
 .es-bar b { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: #f5f5f5; box-shadow: 0 0 0 2px #141517; }
+.eh-stat, .eh-links { display: contents; }
+/* Storm Watch, at the end of the System Status line, so nothing below it moves */
+.es-storm { float: right; padding-right: 4px; color: #ffb020; letter-spacing: 0; white-space: nowrap; }
+.es-storm svg { width: 11px; height: 14px; margin-right: 6px; vertical-align: -2px; fill: currentColor; }
 .es-pw-row .r { margin-left: auto; color: #9b9b9b; font-size: 14px; line-height: 20px; }
 `;
 
 // config key -> what it is. The drawing reads its sensors under these keys.
 const POWER = ['solar_power', 'battery_power', 'grid_power', 'home_power', 'car_power', 'car2_power'];
 const KEYS = [...POWER, 'battery_level', 'battery_reserve', 'month_energy', 'bill_cost', 'bill_forecast', 'grid_status', 'car_plugged_in', 'car_cable',
-  'car_location', 'car_battery', 'car_range', 'car_charge_limit', 'car2_plugged_in', 'car2_cable', 'car2_location', 'car2_battery', 'car2_range', 'car2_charge_limit', 'sun', 'weather'];
+  'car_location', 'car_battery', 'car_range', 'car_charge_limit', 'car2_plugged_in', 'car2_cable', 'car2_location', 'car2_battery', 'car2_range', 'car2_charge_limit', 'sun', 'weather', 'storm_watch'];
 const LABELS = {
   house: 'House', house_picture: 'House Picture', house_picture_night: 'House Picture (Night)',
   ...Object.fromEntries([['Solar', 'solar'], ['Home', 'home'], ['Battery', 'battery'], ['Grid', 'grid'], ['Car', 'car'], ['Meter Box', 'meter']].flatMap(([n, k]) => [[`spot_${k}_x`, `${n} Horizontal`], [`spot_${k}_y`, `${n} Vertical`]])),
@@ -1229,7 +1200,7 @@ const LABELS = {
   car2_battery: 'Car Battery', car2_range: 'Car Range', car2_charge_limit: 'Charge Limit',
   car_power: 'Charging Power', car_plugged_in: 'Charger: Vehicle Connected', car_cable: 'Car: Charge Cable', car_location: 'Car Location',
   car_battery: 'Car Battery', car_range: 'Car Range', car_charge_limit: 'Charge Limit',
-  sun: 'Sun', weather: 'Weather',
+  sun: 'Sun', weather: 'Weather', storm_watch: 'Storm Watch Sensor',
   button_1_name: 'First Button Text', button_1_path: 'First Button Opens', button_2_name: 'Second Button Text', button_2_path: 'Second Button Opens',
 };
 // The houses in PARTS.houses. The first three are laid out like the homes in the Tesla app; Custom is the user's own picture. Anything else draws Classic,
@@ -1282,13 +1253,23 @@ const connected = (id, s) => {
 };
 const saysPlugged = (c, hass, key) => { const s = c[key] && hass.states[c[key]]; return !!s && connected(c[key], s); };
 // Where a car ('car' or 'car2') is. Without a Car Location (Sentry USB has none), a car whose own charging state says plugged in
-// while the charger has a car on it is home.
-const placeOf = (c, hass, car) => (c[car + '_location'] ? (hass.states[c[car + '_location']] || {}).state
-  : !onOff(c[car + '_cable']) && saysPlugged(c, hass, car + '_cable') && saysPlugged(c, hass, car + '_plugged_in') ? 'home' : '') || '';
+// while the charger has a car on it is home; so is one whose Car Location has no reading just now, by either kind of cable
+// sensor.
+const placeOf = (c, hass, car) => {
+  const id = c[car + '_location'], at = id && (hass.states[id] || {}).state;
+  if (at && at !== 'unknown' && at !== 'unavailable') return at;
+  return (id || !onOff(c[car + '_cable'])) && saysPlugged(c, hass, car + '_cable') && saysPlugged(c, hass, car + '_plugged_in') ? 'home' : '';
+};
 // The same sensor in both settings is the car's own. Plugged in while that car is away, it is plugged in somewhere else: not
 // here, and its power is not this home's.
 const elsewhere = (c, hass, car) => c[car + '_plugged_in'] === c[car + '_cable'] && saysPlugged(c, hass, car + '_cable')
-  && !['', 'home', 'unknown', 'unavailable'].includes(placeOf(c, hass, car));
+  && !['', 'home'].includes(placeOf(c, hass, car));
+// The charger's own sensor says nothing is plugged in while the car is somewhere else: if there is a charging power, it is the
+// car's own sensor's, at another charger.
+const chargesAway = (c, hass, car) => {
+  const s = c[car + '_plugged_in'] && hass.states[c[car + '_plugged_in']];
+  return !!s && c[car + '_plugged_in'] !== c[car + '_cable'] && !['unknown', 'unavailable'].includes(s.state) && !saysPlugged(c, hass, car + '_plugged_in') && !['', 'home'].includes(placeOf(c, hass, car));
+};
 const pluggedIn = (c, hass, key) => saysPlugged(c, hass, key) && !elsewhere(c, hass, key.split('_')[0]);
 const unitFor = (name) => (/^(tesla )?powerwall( 3)?$/i.test(name) ? undefined : PARTS.units[name.toLowerCase()] || PARTS.units.battery);
 const HELP = {
@@ -1341,9 +1322,9 @@ const HELP = {
   car_power: 'Needed to show charging.',
   car_plugged_in: "Needed to show a car plugged in. No charger sensor? Use the same one as in Car: Charge Cable.",
   car_cable: "Needed to tell your car from any other car on the charger. No cable sensor? Use your car's charging state.",
-  car_location: 'Needed to show your car parked at home. Also needed to know it on the charger, unless Car: Charge Cable (under Charger) is its charging state.',
+  car_location: 'Needed to show your car parked at home and, with Charger: Vehicle Connected, to leave out charging done elsewhere. Also needed to know it on the charger, unless Car: Charge Cable (under Charger) is its charging state.',
   car_battery: 'Optional - Shows how full the car is.',
-  car_range: 'Optional - Miles left, shown while charging.',
+  car_range: 'Optional - Range left, shown while charging.',
   car_charge_limit: 'Optional - Shown while charging.',
   car2_add: 'Optional - For Compound and Custom houses: a second car, in the second garage bay or at its own spot.',
   charger2_add: 'Optional - For Compound and Custom houses: a second wall charger, for the second car.',
@@ -1352,6 +1333,7 @@ const HELP = {
   bill_forecast: 'Optional - Shown under Grid while only the grid is in use.',
   sun: 'Optional - Sets day, dusk and night.',
   weather: 'Optional - Sets the clouds, rain and snow.',
+  storm_watch: 'Optional - While this sensor is on, System Status shows Storm Watch Active.',
   button_1_name: 'Optional - The text on the button. It shows once it has a page to open.',
   button_1_path: 'Optional - The page the button opens.',
   button_2_name: 'Optional - The text on the button. It shows once it has a page to open.',
@@ -1383,6 +1365,14 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const unitOf = (s) => ((s && s.attributes) || {}).unit_of_measurement || '';
 const numOf = (s) => (s ? parseFloat(s.state) : NaN);
 const SCALE = { W: 1, kW: 1000, MW: 1e6 };
+const IN_KWH = { Wh: 0.001, kWh: 1, MWh: 1000, GWh: 1e6 };
+// a bill in whole units of its sensor's currency (dollars, if it has none): $42, -$12, €42, 42 kr
+const moneyOf = (s) => {
+  const n = Math.round(numOf(s)) || 0, unit = unitOf(s), code = !unit || unit === '$' ? 'USD' : unit;
+  if (isNaN(numOf(s))) return '';
+  if (/^[A-Z]{3}$/.test(code)) return esc(new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: 0, useGrouping: false }).format(n));
+  return esc(code.length === 1 ? (n < 0 ? '-' : '') + code + Math.abs(n) : `${n} ${code}`);
+};
 const inWatts = (s, sign) => {
   const v = numOf(s) * (SCALE[unitOf(s)] || 1) * sign;
   return { state: isNaN(v) ? s.state : String(v), attributes: { unit_of_measurement: 'W' } };
@@ -1400,20 +1390,29 @@ const view = (hass, config) => {
   const out = {};
   for (const key of KEYS) {
     const s = config[key] && hass.states[config[key]], car = key.split('_')[0];
-    if (/^car2?_location$/.test(key) && placeOf(config, hass, car)) out[key] = { state: placeOf(config, hass, car), attributes: {} };
-    if (!s || (/^car2?_power$/.test(key) && elsewhere(config, hass, car))) continue;
+    if (/^car2?_location$/.test(key)) { if (placeOf(config, hass, car)) out[key] = { state: placeOf(config, hass, car), attributes: {} }; continue; }
+    if (!s || (/^car2?_power$/.test(key) && (elsewhere(config, hass, car) || chargesAway(config, hass, car)))) continue;
     if (POWER.includes(key)) out[key] = inWatts(s, (key === 'battery_power' && config.battery_invert) || (key === 'grid_power' && config.grid_invert) ? -1 : 1);
     else if (/_(plugged_in|cable)$/.test(key)) out[key] = { state: pluggedIn(config, hass, key) ? 'on' : 'off', attributes: {} };
-    else if (key === 'month_energy' && unitOf(s) === 'Wh') out[key] = { state: String(numOf(s) / 1000), attributes: {} };
+    else if (key === 'month_energy') out[key] = { state: String(numOf(s) * (IN_KWH[unitOf(s)] || 1)), attributes: {} };
     else out[key] = s;
   }
   // no home reading: what the sources put in is what the home uses (while the grid is down, without the grid's reading,
-  // which need not be there)
+  // which need not be there); nothing is made up when none of them has a reading either
   const down = gridDownOf(config, hass);
+  let sure = !isNaN(numOf(out.home_power));      // whether it is all the home uses
   if (isNaN(numOf(out.home_power)) && (down || !isNaN(numOf(out.grid_power)))) {
     const from = ['solar_power', 'battery_power', ...(down ? [] : ['grid_power'])];
-    const sum = from.reduce((t, k) => t + (numOf(out[k]) || 0), 0);
-    out.home_power = { state: String(Math.max(0, sum)), attributes: { unit_of_measurement: 'W' } };
+    const sum = from.reduce((t, k) => t + (numOf(out[k]) || 0), 0), set = from.filter((k) => config[k]);
+    sure = set.length > 0 && set.every((k) => !isNaN(numOf(out[k])));
+    if (!set.length || set.some((k) => !isNaN(numOf(out[k])))) out.home_power = { state: String(Math.max(0, sum)), attributes: { unit_of_measurement: 'W' } };
+  }
+  // One sensor in both plug settings says plugged in, and no Car Location says where: power far beyond all the home uses (the
+  // car included) is not taken here.
+  for (const car of ['car', 'car2']) {
+    const w = numOf(out[car + '_power']), at = (hass.states[config[car + '_location']] || {}).state;
+    if (sure && w >= 50 && numOf(out.home_power) < w / 2 && (!at || at === 'unknown' || at === 'unavailable')
+      && config[car + '_plugged_in'] === config[car + '_cable'] && saysPlugged(config, hass, car + '_cable')) delete out[car + '_power'];
   }
   return out;
 };
@@ -1474,7 +1473,7 @@ const LABEL_AT = { solar: [50, 22, 14.5], home: [70, 58, 14.5], battery: [30, 78
 // The middle of a Custom house's garage door (percent of the picture), where its car's label points unless set (the same
 // as doorMid in custom_house.js: none for a door under 1 percent wide or high), as the label settings it stands for
 const doorMid = (c, n) => {
-  const v = (String(c[n ? 'garage_door_2' : 'garage_door'] || '').match(/-?[0-9]+(?:[.][0-9]+)?/g) || []).slice(0, 8).map((s) => Math.max(0, Math.min(100, Number(s))));
+  const v = (String(c[n ? 'garage_door_2' : 'garage_door'] || '').match(/-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)/g) || []).slice(0, 8).map((s) => Math.max(0, Math.min(100, Number(s))));
   if (v.length < 8) return null;
   const s = [0, 2, 4, 6].map((i) => [v[i], v[i + 1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const [tl, bl] = s.slice(0, 2).sort((a, b) => a[1] - b[1]), [tr, br] = s.slice(2).sort((a, b) => a[1] - b[1]);
@@ -1497,7 +1496,12 @@ const defaultsFor = (hass) => ({
 // the card only once it is changed; a setting the card already had stays as it was. A number or a car's name that is
 // cleared stays empty while its box is typed in (a minus sign alone counts as cleared), and shows its default again after that.
 class EnergyHouseCardEditor extends HTMLElement {
-  setConfig(config) { this._config = config; this._show(); }
+  // 'car: none' is how older cards said No Car and No Charger: shown, and from then on saved, as those two switches
+  setConfig(config) {
+    const { car, ...rest } = config || {};
+    this._config = car === 'none' ? { ...rest, car_none: true, charger_none: true } : config;
+    this._show();
+  }
   set hass(hass) { this._hass = hass; this._show(); }
   _show() {
     if (!this._config || !this._hass) return;
@@ -1628,7 +1632,8 @@ class EnergyHouseCard extends HTMLElement {
         group('Energy and Bill', 'mdi:cash', [
           entity('month_energy', { domain: 'sensor', device_class: 'energy' }), entity('bill_cost', { domain: 'sensor' }), entity('bill_forecast', { domain: 'sensor' }),
         ]),
-        group('Sun and Weather', 'mdi:weather-partly-cloudy', [entity('sun', { domain: 'sun' }), entity('weather', { domain: 'weather' })]),
+        group('Sun and Weather', 'mdi:weather-partly-cloudy', [entity('sun', { domain: 'sun' }), entity('weather', { domain: 'weather' }),
+          group('Storm Watch', 'mdi:weather-lightning', [entity('storm_watch', { domain: 'binary_sensor' })])]),
         group('Buttons', 'mdi:gesture-tap-button', [
           { name: 'button_1_name', selector: { text: {} } }, { name: 'button_1_path', selector: { navigation: {} } },
           { name: 'button_2_name', selector: { text: {} } }, { name: 'button_2_path', selector: { navigation: {} } },
@@ -1649,6 +1654,7 @@ class EnergyHouseCard extends HTMLElement {
     const guess = {
       battery_level: level, battery_power: near('_battery_power'), grid_power: near('_grid_power'), home_power: near('_load_power'),
       solar_power: near('_solar_power') || find(/^sensor\..*_solar_power$/, /^k?W$/),
+      storm_watch: find(/^binary_sensor[.].*_storm_watch_active$/),
     };
     return Object.fromEntries(Object.entries(guess).filter(([, id]) => id));
   }
@@ -1678,12 +1684,14 @@ class EnergyHouseCard extends HTMLElement {
 
   _build() {
     const root = this.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>${CSS}${BAR_CSS}</style><ha-card><div id="container"><div id="scene"><div class="eh-stack"><div class="eh-pic"></div><div class="eh-lbl"></div></div></div><div id="panel"></div></div></ha-card>`;
-    this._at = { scene: root.querySelector('.eh-pic'), labels: root.querySelector('.eh-lbl'), panel: root.querySelector('#panel') };
+    root.innerHTML = `<style>${CSS}${BAR_CSS}</style><ha-card><div id="container"><div id="scene"><div class="eh-stack"><div class="eh-pic"></div><div class="eh-lbl"></div></div></div><div id="panel"><div class="es"><div class="eh-stat"></div><div class="eh-links"></div></div></div></div></ha-card>`;
+    this._at = { scene: root.querySelector('.eh-pic'), labels: root.querySelector('.eh-lbl'), panel: root.querySelector('.eh-stat'), links: root.querySelector('.eh-links') };
     const open = (ev) => {
       const b = ev.target.closest && ev.target.closest('[data-path]');
       if (!b || (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ')) return;
       ev.preventDefault();
+      const to = new URL(b.dataset.path, location.href);
+      if (to.origin !== location.origin && /^https?:$/.test(to.protocol)) { window.open(to.href, '_blank', 'noopener'); return; }   // another site: in its own tab
       history.pushState(null, '', b.dataset.path);
       window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
     };
@@ -1708,20 +1716,39 @@ class EnergyHouseCard extends HTMLElement {
     if (!this._at) this._build();
     const links = [1, 2].filter((n) => c[`button_${n}_name`] && c[`button_${n}_path`])
       .map((n) => `<div role="link" tabindex="0" data-path="${esc(c[`button_${n}_path`])}"><span>${esc(c[`button_${n}_name`])}</span><svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M7 4 L12 9 L7 14" fill="none" stroke="#858585" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`).join('');
+    const states = view(this._hass, c), rangeUnit = (k) => esc(unitOf(states[k]) || 'mi');
     const battery = String(c.battery_name || '').trim().replace(/^generic$/i, '') || 'Battery';  // Generic reads "Battery" on the card
-    const look = { house: houseOf(c, this._hass), carPic: carOf(c, this._hass), unit: unitFor(battery), car: esc(String(c.car_name || 'Car').toUpperCase()), battery: esc(battery), batteryCaps: esc(battery.toUpperCase()), links: links ? `<div class="es-links"${c.bar_hide || noBattery(c) ? ' style="margin-top:auto;padding-top:26px"' : ''}>${links}</div>` : '',
+    const look = { house: houseOf(c, this._hass), carPic: carOf(c, this._hass), unit: unitFor(battery), car: esc(String(c.car_name || 'Car').toUpperCase()), battery: esc(battery), batteryCaps: esc(battery.toUpperCase()), 
       car2, charger2, carPic2: carOf(c, this._hass, '2'), body2: c.car2 === 'suv' ? 'suv' : 'sedan', car2Name: esc(String(c.car2_name || 'Car 2').toUpperCase()),
-      body: c.car === 'suv' ? 'suv' : 'sedan', noCar: carGone, noCharger: chargerGone, noSolar: !!c.solar_none, noBattery: noBattery(c), gridDown: gridDownOf(c, this._hass), bar: !c.bar_hide && !noBattery(c), barColor: barColor(c), barMove: barMove(c), reserve: reserveOf(c, this._hass) };
-    const states = view(this._hass, c);
-    for (const part of ['scene', 'labels', 'panel']) {
-      const html = PARTS.draw[part](states, look);
+      body: c.car === 'suv' ? 'suv' : 'sedan', noCar: carGone, noCharger: chargerGone, noSolar: !!c.solar_none, noBattery: noBattery(c), gridDown: gridDownOf(c, this._hass), storm: !!states.storm_watch && states.storm_watch.state === 'on', bar: !c.bar_hide && !noBattery(c), barColor: barColor(c), barMove: barMove(c), reserve: reserveOf(c, this._hass),
+      money: (k) => moneyOf(states[k]), range: rangeUnit('car_range'), range2: rangeUnit('car2_range'),
+      unknown: POWER.some((k) => c[k]) && isNaN(numOf(states.home_power)) };       // no reading says what the home uses, nor the grid's
+    // the buttons are kept apart from the figures above them, which are written again at every change: a button being
+    // pressed, or chosen with the keyboard, stays
+    const parts = { ...PARTS.draw, links: () => (links ? `<div class="es-links"${c.bar_hide || noBattery(c) ? ' style="margin-top:auto;padding-top:26px"' : ''}>${links}</div>` : '') };
+    for (const part of ['scene', 'labels', 'panel', 'links']) {
+      const html = parts[part](states, look);
       if (html === this._shown[part]) continue;            // unchanged: leave it, so its pulses keep running smoothly
       this._shown[part] = html;
       this._at[part].innerHTML = html.replace(/@@ART(\d+)@@/g, (_, n) => PARTS.art[+n]);
     }
+    this._beat();
     // the status column is drawn again whenever a figure changes: keep the bar's animation running on, not starting over
     const bar = this._at.panel.querySelector('.es-bar i');
     if (bar && bar.getAnimations) bar.getAnimations({ subtree: true }).forEach((a) => { a.startTime = 0; });
+  }
+
+  // The pulses on every wire, in the house and in the status column, run on one clock: whatever has been drawn again goes
+  // on in step with the rest, not starting over. When their speed changes they carry on from where they are.
+  _beat() {
+    const all = [...this.shadowRoot.querySelectorAll('.flow > *')].flatMap((el) => (el.getAnimations ? el.getAnimations() : []));
+    if (!all.length) return;
+    const now = document.timeline.currentTime || 0, every = all[0].effect.getTiming().duration;
+    if (every !== this._every) {
+      this._start = this._every ? now - ((now - this._start) % this._every) / this._every * every : 0;
+      this._every = every;
+    }
+    all.forEach((a) => { a.startTime = this._start; });
   }
 }
 

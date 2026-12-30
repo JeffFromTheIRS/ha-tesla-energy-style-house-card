@@ -35,16 +35,17 @@ const custom = (c, pics, dark) => {
     return `<g transform="translate(${at.battery.join(' ')}) scale(${k.toFixed(4)}) translate(${-n[0]} ${-n[1]})">${svg}</g>`;
   };
   // Each conduit runs from its part to the meter through the bends set for it (conduit_<part>: "across,down" pairs in
-  // percent of the picture, in order from the part). off: a parallel wire that far to the side.
+  // percent of the picture, in order from the part). off: a parallel wire that far to the side; from: without its first runs.
   const bends = (k) => {
-    const n = String(c[`conduit_${k}`] || '').match(/-?\d+(?:\.\d+)?/g) || [], out = [];
+    const n = String(c[`conduit_${k}`] || '').match(/-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)/g) || [], out = [];
     for (let i = 0; i + 1 < n.length; i += 2) out.push([x + w * part(n[i], 0), y + h * part(n[i + 1], 0)]);
     return out;
   };
-  const route = (k, toMeter, off = 0) => {
+  const route = (k, toMeter, off = 0, from = 0) => {
     let q = [at[k], ...bends(k), at.meter].filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.5);
     if (!toMeter) q = q.reverse();
     if (q.length < 2) q = [q[0], q[0]];
+    q = q.slice(from);
     const nrm = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
     // the side wire: each corner moved out along the two segments' mean normal, far enough to keep the wire parallel
     const p = off ? q.map((v, i) => {
@@ -64,7 +65,7 @@ const custom = (c, pics, dark) => {
   // edge climbs to the left is on a wall facing left, like the drawn houses' doors; one climbing to the right is on a wall
   // facing right, and is drawn mirrored. Sizes are the drawn houses' (the Classic's door), at the Custom house's size.
   const doorNums = (n) => {
-    const v = (String(c[n ? 'garage_door_2' : 'garage_door'] || '').match(/-?[0-9]+(?:[.][0-9]+)?/g) || []).slice(0, 8).map((s) => Math.max(0, Math.min(100, Number(s))));
+    const v = (String(c[n ? 'garage_door_2' : 'garage_door'] || '').match(/-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)/g) || []).slice(0, 8).map((s) => Math.max(0, Math.min(100, Number(s))));
     return v.length < 8 ? null : v;
   };
   // its corners in percent: the two furthest left are the left jamb, the lower of each jamb its foot (so the corners read
@@ -287,10 +288,53 @@ const custom = (c, pics, dark) => {
   };
   // (with the grid spot on the meter there is no line to break: no X either)
   const gHas = gTot >= 1 && xFree, gridBroken = gHas ? gCut(0, gNear) + gCut(gFar, gTot) : pipe('grid');
+  // Where the pulses stand on each conduit (lead, by its path; the drawing's flow() reads it): how far along it the pulse is
+  // that leaves the meter, counted from the edge of the meter's box, which hides the rest. The home's conduits side by side
+  // take each bend a little shorter or longer than the first one does, so the others' pulses are placed run by run, each
+  // level with the first one's: at the same place across on a run that goes mostly across, at the same height on one that goes
+  // mostly up or down. ([the run, its place] each; the runs reach a little over the bends, so no gap shows there.) They start
+  // where the first one comes out of the box, on that run, or a little before it, where that brings them closer to the box
+  // (and go just under it, if they can): drawn from the meter's middle, a bend under the box would show beside it.
+  const lead = {}, mFaces = mBox ? mk.meter.match(/points="[^"]*"/g).map((p) => p.match(/-?[0-9]+([.][0-9]+)?/g).map(Number)
+    .reduce((q, v, i, a) => (i % 2 ? [...q, [at.meter[0] + (a[i - 1] - mk.meterAt[0]) * mK, at.meter[1] + (v - mk.meterAt[1]) * mK]] : q), [])) : [];
+  const runs = (d) => {            // a path's runs: [from, its length, its direction, how far along the path it starts]
+    const n = d.match(/-?[0-9]+([.][0-9]+)?/g).map(Number), out = [];
+    for (let i = 0, s = 0; i + 3 < n.length; i += 2) {
+      const l = Math.hypot(n[i + 2] - n[i], n[i + 3] - n[i + 1]);
+      out.push([[n[i], n[i + 1]], l, [(n[i + 2] - n[i]) / (l || 1), (n[i + 3] - n[i + 1]) / (l || 1)], s]);
+      s += l;
+    }
+    return out;
+  };
+  const inBox = (p) => mFaces.some((q) => inside(p, q)), home = [route('home', false)];
+  for (const k of ['home', 'solar', 'battery', 'grid']) {
+    const r = runs(route(k, false));
+    let hid = 0;
+    for (const [p, l, u, s] of r) for (let t = 0; t <= l; t += 0.5) if (s + t - hid < 2 && inBox([p[0] + u[0] * t, p[1] + u[1] * t])) hid = s + t;
+    lead[route(k, true)] = r.reduce((t, v) => t + v[1], 0) - hid;
+    lead[route(k, false)] = hid;
+    if (k === 'home') for (const o of [6, -6]) {
+      const m = Math.max(0, r.findIndex(([, l, , s]) => hid < s + l)), d = route(k, false, o, m), [q, long, v] = runs(d)[0], [e, , eu, es] = r[m];
+      const on1 = (t) => [q[0] + v[0] * t, q[1] + v[1] * t], out = [0, 1].map((i) => e[i] + eu[i] * (hid - es));      // out: where the first comes out
+      const gap = (t) => (inBox(on1(t)) ? 0 : Math.min(...mFaces.flatMap((f) => f.map((c, i) => gSeg(on1(t), c, f[(i + 1) % f.length])))));
+      const lvl = Math.max(-30, Math.min(long, (out[0] - q[0]) * v[0] + (out[1] - q[1]) * v[1])), back = [];
+      for (let t = lvl; t >= Math.max(-30, lvl - 30); t -= 0.5) back.push([t, gap(t) + (lvl - t) * 0.35]);
+      let t0 = back.reduce((c, b) => (b[1] < c[1] ? b : c))[0];
+      for (let n = 0; n < 8 && inBox(on1(t0 - 0.5)); n++) t0 -= 0.5;
+      home.push(d.replace(/^M[^L]*/, `M${on1(t0).map(f1).join(' ')} `));
+      const side = runs(home[home.length - 1]);
+      const over = (a, b) => { const c = a[2][0] * b[2][0] + a[2][1] * b[2][1]; return Math.min(4, 2.5 * SIZE * Math.sqrt(Math.max(0, 1 - c) / Math.max(0.01, 1 + c))); };
+      lead[home[home.length - 1]] = side.map(([p, l, u], i) => {
+        const [p0, l0, u0, s0] = r[m + i], j = Math.abs(u0[0]) >= Math.abs(u0[1]) ? 0 : 1, a = i ? over(side[i - 1], side[i]) : 0, b = l + (i + 1 < side.length ? over(side[i], side[i + 1]) : 0);
+        const on = (t) => `${f1(p[0] + u[0] * t)} ${f1(p[1] + u[1] * t)}`;
+        return [`M${on(-a)} L${on(b)}`, hid - s0 - l0 / 2 + (p0[j] + u0[j] * l0 / 2 - p[j]) / (u[j] || 1) + a];   // level halfway along
+      });
+    }
+  }
   const pipesOf = (gridPipe) => meterAt(mk.meterShadow) + gridPipe + pipe('home') + (has.solar ? pipe('solar') : '') + (has.battery ? pipe('battery') : '');
   const note = ok || day.loading ? '' : day.url ? 'This picture could not be loaded' : 'Add a picture of your house in the card settings';
   const none = { view: '', bat: '', back: '', pv2: '', panes2: '', front: '', inside: '', closed: '', frame: '', side: '', frames: '', panes: '', bars: '', roof: '', pv: '', band: '', pvd: '', slide: [0, 0], refl: '<g' };
-  return { ...none, bare: true, street: street ? 1 : 0,
+  return { ...none, bare: true, lead, street: street ? 1 : 0,
     defs: thin + `<filter id="eh-cf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter><mask id="eh-cm" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x + 14}" y="${y + 14}" width="${w - 28}" height="${h - 28}" rx="10" fill="#fff" filter="url(#eh-cf)"/></mask>`
       + (mk.meterG || ''),
     ground: ok ? `<g mask="url(#eh-cm)">${pic()}</g>`
@@ -300,7 +344,7 @@ const custom = (c, pics, dark) => {
     pwOut: has.battery ? route('battery', true) : 'M0 0', pwIn: has.battery ? route('battery', false) : 'M0 0',
     // the battery: drawn by the card as on the drawn houses, then moved onto the picture (batAt), or not drawn at all
     pw3: street && batOn ? modern.pw3 : null, batAt,
-    grid: [route('grid', true), route('grid', false)], home: [0, 6, -6].map((o) => route('home', false, o)), solar: route('solar', true),
+    grid: [route('grid', true), route('grid', false)], home, solar: route('solar', true),
     meter: meterAt(mk.meter),
     // the cars, each with its charger, and their open garages ([here, its picture, its body, wcOnly, plugged, its charge, its
     // charger's light] for each car)
