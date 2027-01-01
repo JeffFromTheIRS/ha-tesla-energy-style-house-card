@@ -86,6 +86,7 @@ Asking an AI tool to make them? Give it the [design brief for AI](energy-house-c
 | Grid | Grid power, and Grid Status (an on/off grid sensor or an island status sensor): while the grid is down, an X crosses out the grid line, red for an outage or amber when off-grid by choice |
 | Car | No Car, Generic Sedan, Generic SUV or Custom image (with an optional second picture, charge port open, shown while the car is plugged in), the car's name, location, battery, range and charge limit. Add Second Car (Compound and Custom houses) |
 | Charger | No Charger, charging power, charger and cable sensors (on/off sensors, or the car's charging state, as with Sentry USB). The cable sensor, with the car's location, is what tells your car from another one on the charger. Add Second Charger (Compound and Custom houses) |
+| System Status | Hide System Status: shows the house alone, across the whole card |
 | Energy and Bill | Energy this month, bill so far, bill forecast |
 | Sun and Weather | The sun the sky follows for day, dusk and night (default `sun.sun`), and the weather it follows for clouds, rain and snow (default `weather.forecast_home`, or the first weather entity). Storm Watch: an on/off sensor; while it is on, System Status shows Storm Watch Active |
 | Buttons | Up to two buttons, each with its text and the page (or web address) it opens |

@@ -22,11 +22,11 @@ import houses as H
 import pack_houses
 import energy_scene5 as e, energy_merged as m, energy_flow_stops as f, energy_status as st
 
-VERSION = "0.57.0"         # card.js
-DRAW_VERSION = "0.57.0"    # draw.js, raised only when it changes
+VERSION = "0.59.2"         # card.js
+DRAW_VERSION = "0.59.1"    # draw.js, raised only when it changes
 ART_VERSION = "0.19.0"      # art.js, the same
 UNITS_VERSION = "0.9.3"    # units.js, the same
-HOUSES_VERSION = "0.57.0"   # houses.js, the same
+HOUSES_VERSION = "0.59.0"   # houses.js, the same
 # The sensor names written into the drawing code, and the config key each one becomes. They belong to one home, so they
 # are kept in my-names.json beside this file, which Git ignores:
 #   {"sensors": {"sensor.my_home_meter": "home_meter", ...}, "car_label": "MY CAR", "never": ["words that must not be left"]}
@@ -518,6 +518,25 @@ def lean(*parts):
     return out
 
 
+def one_each(scene, labels, panel):
+    """(0.59) Each pulse moves as one. On the page every one of its 23 layers has an animation of its own, often two
+    hundred or more in all, which was nearly all the work the card gave the browser. Here the layers stand in a group that moves them: their
+    dashes begin where the group's offset puts them (65 px on is the head), so they share it. card.js moves the groups
+    (0.59.1; steps() in the style sheet did not keep time with the screen)."""
+    BEAD = ("// One pulse: its layers in a group, which card.js moves (o: how far back it starts, in px; t: the seconds it takes to the next one's place).\n"
+            "const bead = (el, o, t, ws = '') => `<g data-t=\"${t}\" style=\"--o:${(11 + o).toFixed(2)}px;${ws}stroke-dashoffset:var(--o)\">`"
+            " + PULSE.map(([l, h, a]) => `<${el} stroke-dasharray=\"0 ${65 - l} ${l + h} ${25 - h}\" opacity=\"${a}\"/>`).join('') + '</g>';\n")
+    layer = "PULSE.map(([l, h, a]) => `<path d=\"${d}\" stroke-dasharray=\"${l + h} ${90 - l - h}\" style=\"--o:${(l - 54 - at%s).toFixed(2)}px;${ws}opacity:${a};animation-duration:${t}s\"/>`).join('')"
+    scene = once(scene, layer % "", "bead(`path d=\"${d}\"`, -at, t, ws)")
+    scene = once(scene, layer % " + k * 90 / on.length", "bead(`path d=\"${d}\"`, k * 90 / on.length - at, t, ws)")
+    scene = once(scene, "const pace = () => ", BEAD + "const pace = () => ")
+    panel = once(panel, "PULSE.map(([l, h, a]) =>\n    `<${el} stroke-dasharray=\"${l + h} ${90 - l - h}\" style=\"--o:${(l - 54 + y + k * 90 / on.length).toFixed(2)}px;opacity:${a};animation-duration:${dt}s\"/>`).join('')",
+                 "bead(el, y + k * 90 / on.length, dt)")
+    panel = once(panel, "const pace = () => ", BEAD + "const pace = () => ")
+    assert all(t.count("PULSE.map(") == 1 and "animation-duration:${" not in t for t in (scene, panel))
+    return scene, labels, panel
+
+
 houses = {k: h for k, h in HOUSES.items() if k != "current"}
 parts = "// Energy House card %s: "
 done = "window.dispatchEvent(new Event('energy-house-part'));\n"
@@ -537,7 +556,7 @@ js = {
     "units.js": parts % UNITS_VERSION + "the batteries\n(window.__energyHouse = window.__energyHouse || {}).units = {\n" + ",\n".join(units) + "};\n" + done,
     "houses.js": parts % HOUSES_VERSION + "the houses\n" + pack_houses.pack(houses, H.GRADS, [e.CABLE_FLOOR[0] - 1, e.CABLE_FLOOR[1] - 1, e.CABLE_HANDLE - 1]) + own + done,
     "draw.js": parts % DRAW_VERSION + "the drawing\n(window.__energyHouse = window.__energyHouse || {}).draw = {\n"
-               + ",\n".join("%s: (states, look) => {%s}" % kv for kv in zip(("scene", "labels", "panel"), lean(*in_step(*second_car(*map(keyed, (scene, labels, panel))))))) + "};\n" + done,
+               + ",\n".join("%s: (states, look) => {%s}" % kv for kv in zip(("scene", "labels", "panel"), one_each(*lean(*in_step(*second_car(*map(keyed, (scene, labels, panel)))))))) + "};\n" + done,
 }
 rules = lambda sel, rs: sel + " { " + "; ".join("%s: %s" % kv for r in rs for kv in r.items()) + "; }\n"
 S = m.STYLES
@@ -561,6 +580,11 @@ EDGE = "linear-gradient(90deg, #000 calc(100% - 90px), transparent)"
 EASED = "linear-gradient(90deg, " + ", ".join("rgba(0,0,0,%.3f) calc(100%% - %dpx)" % (0.5 * (1 + math.cos(math.pi * i / 8)), round(150 * (1 - i / 8))) for i in range(9)) + ")"
 assert css.count(EDGE) == 2
 css = css.replace(EDGE, EASED)
+# (0.59) a pulse's layers take their line from the group they stand in, which card.js moves (one_each)
+css = once(css, "@keyframes eh-flow { from { stroke-dashoffset: var(--o); } to { stroke-dashoffset: calc(var(--o) - 90px); } }\n", "", 2)
+css = once(css, """.flow path { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: butt; stroke-linejoin: round;
+             animation: eh-flow 2s linear infinite; }""", ".flow { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: butt; stroke-linejoin: round; }", 2)
+css = once(css, ".flow line { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: butt; animation: eh-flow 2s linear infinite; }\n", "")
 assert "`" not in css and "${" not in css and "\\" not in css and "`" not in st.CHEVRON
 card = open(os.path.join(HERE, "card.js"), encoding="utf-8").read()
 js["card.js"] = once(once(once(card, "__CSS__", css), "__VERSION__", VERSION), "__CHEVRON__", st.CHEVRON)
