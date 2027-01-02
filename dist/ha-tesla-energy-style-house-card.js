@@ -1,8 +1,10 @@
-// Tesla-Style Energy House Card 0.59.2
+// Tesla-Style Energy House Card 0.61.0
 // https://github.com/JeffFromTheIRS/ha-tesla-energy-style-house-card
 {
+let held = {};
+{
 // Energy House card 0.19.0: the pictures
-(window.__energyHouse = window.__energyHouse || {}).art = [
+(held = held || {}).art = [
 "data:image/webp;base64,UklGRtQEAABXRUJQVlA4WAoAAAAQAAAAXwAAXwAAQUxQSEkEAAAB58OgbSRHl5m5zp/x9ycQEVn4S4C4FkcDIsZYFSnNkqub3XtGUrPqbq21hMIASBpBbfL/w9QPEf2fgHC8IyIBoMrSxqhCMFPSqDkR3JI0naRJhyS7rftxpqRttcqym+SaE1Bm/vAizUFHkm3RbdMD73/LPMF7AAFCkaOImAD/J++F/Xs6fr1/Rj65f0Ce99KefH/ueedufVOuQb8azNm35AyCXhrM877jDKG3DCPf2RGiS87ssMucHf21p5FEyH1QEvnWiJ5ECMPkFtE3nB1JIs+HJJIvTilJ9GQsiXxNOpTSW0Qu6e9dS5XSr0SQbw2q1C1k2I3c+zu98LSnipxj6/LNocrTJs+n3KsQ0uc6hpFrN2FhYe5zhiD6SAzmaTlzb2hQXcrzXPvEfTDEpXV7udwIcyYfjfw6WuvoyQ43v0z0vnO3MYQWhIWFpVvYsw9HbNvlxWgtry7B5tUh0bte3MzYkbO1NDRruR5jmE9HQskZmiCNMJpO8vpI9J57ccnZtOT3JdFL89GOkBdDaB2RsUMO7DJjdPQORJFuLU20lJyzkTNmxzln/moLkeUhz+cn5T47ZnZ8Mnqh5QweOcIOLewwgxnTmyLKq0205j/KDMmWMWOzi5kz+t0vt0MWrQePbY+F9VNhsxk7NmbH+0Oi5GyRPLa8uvoxY809EnofQudCCx7aHlZDW35qfmANU4W8P4qcubaIlj3m3k/WGGvOnFH0hrwY0kWjMnuYMPlJttG8mhf7zYtRueYMe2iroa3mJ8w5jKJnH89iQphozsaEYWL5u11oZEHLNGGarMEymh19Lte8mk/O7/sU/e7PduTju72+j/TKNfvUq4sxWJNlyDIt58S6yce7DXMfMpZzkSHXefEPYOTcZejHagurLY+hy33k/Xvputtim/QjQ+YxUzF2O3thv8HYfrWNsaaf3PeYFscuu2Fj3r/YYWwGP1Y/2sJqHlsemDl3xHxyng4qVCo1r7Y9JFIlk/ve93Su5SLjp/ppaI9tDx4tovzBMbawm4vU2CTMFP9Zi3hpY+x317nvuBexMYaIHpDfDvMX94rr/BxP89BEv/n02LGXFGY2u6S0yF6YMWNvGszT3eY6gzERtJA9wWCwdzzdMbN7xC6/TcvuZsxfLGfKmesshliCDEqXT0eCLuT5WrOwtJYz4mJI9K6nlePFMWtebS3y/PiDkVwjjJkxNDQELUMvJHrf22cGcw9ay1/v1hF2Mbv8tuUcOrr1iTPI0x32ZGHdBPM0yN8MMa8PDQ25ByPku4ucY+tmG+Z5n9oLPduxEjLM1pGvH+wm9zHI7Ng3JAxj+FXTZPPtY/YGWpYx+4LoGDOLPB9rLTu+NHLODCEM01rLFxF5upD7sDwd+xKhY8iZOccY87VByL3j6VwMO/YFcga9x2C+Odcgvx3MdV9DB/LOuc93dzl7aZ7P9/fkvfOv7C3zz+2FHf8XBwBWUDggZAAAADAFAJ0BKmAAYAA+tVqoT6clI6Ig6OjgFolpANX0AoAgFVAEHl0z3en197vWVU2yRehAAP7yyn/lnN/IcjhN2C5JdVESDfUQCvQNemQkO+9x+sx0/weMG22KVOWoGOig8AAAAAA=",
 "data:image/webp;base64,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",
 "data:image/webp;base64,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",
@@ -19,7 +21,7 @@ window.dispatchEvent(new Event('energy-house-part'));
 }
 {
 // Energy House card 0.9.3: the batteries
-(window.__energyHouse = window.__energyHouse || {}).units = {
+(held = held || {}).units = {
 "battery": { svg: "<polygon points=\"476.4,503.5 551.9,485.3 522.2,475.4 446.9,493.3\" fill=\"#000000\" opacity=\".6\" filter=\"url(#eh-soft2)\"/><polygon points=\"510.5,478.1 533.2,472.7 533.3,395.4 510.6,385.2\" fill=\"#000000\" opacity=\".5\" filter=\"url(#eh-soft2)\"/><image href=\"data:image/webp;base64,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\" x=\"463.1\" y=\"384.5\" width=\"62.8\" height=\"108.4\" preserveAspectRatio=\"none\"/>", out: 'M506.6 400.5 L606.7 377.8', in: 'M606.7 377.8 L506.6 400.5', mark: (level) => { const f = isNaN(level) ? 1 : Math.max(0.04, Math.min(1, level / 100)); const at = (a, b) => (a + (b - a) * f).toFixed(1); return `<polygon points="522.7,391.1 520.2,396.8 521.9,396.5 521.3,400.9 523.8,395.1 522.1,395.5" fill="#9da1a8" /><path d="M523.7,406.2 L523.6,405.4 L523.2,404.8 L522.7,404.5 L522.0,404.5 L521.4,404.8 L520.8,405.4 L520.4,406.1 L520.3,407.0 L520.3,472.3 L520.4,473.1 L520.7,473.7 L521.3,474.0 L521.9,474.1 L522.6,473.7 L523.1,473.1 L523.5,472.4 L523.6,471.5 Z" fill="#b4b8be"/>${isNaN(level) ? '' : `<polygon points="520.5,473.5 523.4,472.9 ${at(523.4, 523.5)},${at(472.9, 405.0)} ${at(520.5, 520.6)},${at(473.5, 405.7)}" fill="#00e08a" opacity=".55" stroke="#00e08a" stroke-width="4" filter="url(#eh-soft2)"/>`}<polygon points="520.5,473.5 523.4,472.9 ${at(523.4, 523.5)},${at(472.9, 405.0)} ${at(520.5, 520.6)},${at(473.5, 405.7)}" fill="${isNaN(level) ? '#b4b8be' : '#00d37e'}"/>`; },
  street: { svg: "<polygon points=\"163.2,428.4 220.7,448.7 256.3,440.7 198.6,420.6\" fill=\"#000000\" opacity=\".6\" filter=\"url(#eh-soft2)\"/><polygon points=\"191.2,418.0 207.6,423.7 206.3,332.6 190.1,343.1\" fill=\"#000000\" opacity=\".5\" filter=\"url(#eh-soft2)\"/><image href=\"data:image/webp;base64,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\" x=\"189.0\" y=\"332.9\" width=\"54.8\" height=\"105.8\" preserveAspectRatio=\"none\"/>", out: 'M209.6 348.6 L174.7 337.0', in: 'M174.7 337.0 L209.6 348.6', mark: (level) => { const f = isNaN(level) ? 1 : Math.max(0.04, Math.min(1, level / 100)); const at = (a, b) => (a + (b - a) * f).toFixed(1); return `<polygon points="224.3,349.4 222.4,353.9 223.8,354.3 223.3,358.3 225.2,353.8 223.9,353.4" fill="#9da1a8" /><path d="M225.3,364.7 L225.2,363.8 L224.9,363.1 L224.4,362.5 L223.9,362.2 L223.4,362.1 L223.0,362.5 L222.7,363.0 L222.6,363.8 L223.5,427.5 L223.6,428.3 L223.9,429.1 L224.3,429.7 L224.8,430.0 L225.3,430.1 L225.7,429.8 L226.0,429.2 L226.1,428.4 Z" fill="#b4b8be"/>${isNaN(level) ? '' : `<polygon points="223.7,428.8 225.9,429.6 ${at(225.9, 225.1)},${at(429.6, 363.4)} ${at(223.7, 222.8)},${at(428.8, 362.6)}" fill="#00e08a" opacity=".55" stroke="#00e08a" stroke-width="4" filter="url(#eh-soft2)"/>`}<polygon points="223.7,428.8 225.9,429.6 ${at(225.9, 225.1)},${at(429.6, 363.4)} ${at(223.7, 222.8)},${at(428.8, 362.6)}" fill="${isNaN(level) ? '#b4b8be' : '#00d37e'}"/>`; } } },
 "powerwall 2": { svg: "<polygon points=\"471.4,501.8 546.8,483.6 522.2,475.4 446.9,493.3\" fill=\"#000000\" opacity=\".6\" filter=\"url(#eh-soft2)\"/><polygon points=\"510.5,478.1 533.2,472.7 533.3,395.4 510.6,385.2\" fill=\"#000000\" opacity=\".5\" filter=\"url(#eh-soft2)\"/><image href=\"data:image/webp;base64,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\" x=\"463.7\" y=\"383.9\" width=\"57.4\" height=\"107.5\" preserveAspectRatio=\"none\"/>", out: 'M506.6 400.5 L606.7 377.8', in: 'M606.7 377.8 L506.6 400.5',
@@ -41,7 +43,7 @@ window.dispatchEvent(new Event('energy-house-part'));
 window.dispatchEvent(new Event('energy-house-part'));
 }
 {
-// Energy House card 0.59.0: the houses
+// Energy House card 0.61.0: the houses
 const N = (s) => s.replace(/\[([^|\]]*)\|([^|\]]*)\|?([^\]]*)\]/g, (_, p, f, x) => `<polygon points="${p}" fill="${f}" ${x ? x + '/' : '/'}>`)
   .replace(/\{([^|}]*)\|([^|}]*)\|([^}]*)\}/g, (_, d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" />`);
 const grad = (id, x, a, b) => `<linearGradient id="eh-${id}" ${x}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -70,8 +72,8 @@ const cord = (d, f0, f1, h) => {
 };
 const house = (h) => { h.cable = cord(h.cableD, ...CORD); for (const k in h) if (typeof h[k] === 'string') h[k] = N(h[k]); h.defs = ROOF + h.defs; return h; };
 const CORD = [6, 12, 21];
-(window.__energyHouse = window.__energyHouse || {}).cord = chargeCord;
-window.__energyHouse.houses = {
+(held = held || {}).cord = chargeCord;
+held.houses = {
 classic: house({
 inside: '[405.2,492.4 231.2,431.9 229.6,305.3 404.6,361.5|#0b0c0d]<g clip-path="url(#eh-door)">[405.2,492.4 693.0,424.2 516.0,368.4 231.2,431.9|#1c1d20]<linearGradient id="eh-iw" gradientUnits="userSpaceOnUse" x1="230.6" y1="383.4" x2="356.8" y2="356.1"><stop offset="0" stop-color="#2b2c31"/><stop offset="1" stop-color="#131417"/></linearGradient>[231.2,431.9 516.0,368.4 516.1,227.5 229.4,285.7|url(#eh-iw)][693.0,424.2 516.0,368.4 516.1,227.5 694.3,278.7|#101113]</g>',
 closed: door([231.2, 431.9], [405.2, 492.4], [404.6, 361.5], [229.6, 305.3], 17, 0.03612, 0.05189, 0.01540, 0.93398),
@@ -284,7 +286,7 @@ const restyle = (hs, key, style, pic) => {
   }
   return seen.get(tag);
 };
-(window.__energyHouse = window.__energyHouse || {}).doors = { restyle };
+(held = held || {}).doors = { restyle };
 // The Custom house: the user's own picture, with conduits on it between the parts (none to the car). It answers the drawing's
 // questions like the other houses do. c: the card's settings, pics: the loaded pictures { day, night, and door: the Custom
 // garage door's }, dark: 0 by day to 1 at night.
@@ -343,7 +345,7 @@ const custom = (c, pics, dark) => {
   const f1 = (v) => v.toFixed(1);
   // The card's battery on the picture, if asked for: the chosen product, facing either wall, with its wire's end on the battery's spot
   const batOn = !!c.battery_show && !c.battery_none && !!has.battery, street = c.battery_facing === 'left', batK = size('battery_size');
-  const modern = (window.__energyHouse.houses || {}).modern || {};
+  const modern = (held.houses || {}).modern || {};
   const batAt = (svg, out, normal) => {
     if (!batOn) return '';
     const n = String(out || (street ? modern.pwOut : normal) || 'M0 0').match(/-?[0-9]+(?:[.][0-9]+)?/g).map(Number);
@@ -477,7 +479,6 @@ const custom = (c, pics, dark) => {
       : `<g transform="${wcG}"><g filter="url(#eh-soft3)"><path d="M238 366H280" fill="none"/><path d="${hung}" ${castOf} stroke-opacity=".55" stroke-width="5" transform="translate(2.5 1.5)"/></g>${chargeCord(hung, 1, wcF)}</g>`);
     const [place, bare, full, hung] = CHARGERS[wcF < 0 ? 1 : 0];
     const unit = (plugged, led) => `<g transform="${wcG}"><image filter="url(#eh-wcsh)" href="${plugged ? bare : full}" ${place} preserveAspectRatio="none"/><g class="wc-led" fill="none" stroke="${led}" stroke-linecap="round"><path d="M256.18 355.7Q255.81 359.9 255.37 362.3" stroke-width="2.6" stroke-opacity=".2"/><path d="M256.18 355.7Q255.60 362.2 254.89 364.4" stroke-width="1.1" stroke-opacity=".45"/><path d="M256.18 355.7Q255.72 360.9 255.17 363.3" stroke-width="1.15" stroke-opacity=".5"/><path d="M256.18 355.7Q255.86 359.3 255.51 361.5" stroke-width="1.2"/></g></g>`;
-    const flowed = (flow) => flow.replace(/style="--o:/g, `style="stroke-width:${f1(CHARGE_CORD * wcK)}px;--o:`);
     // the car has no conduit: with the charger on the picture it charges through the charger's cable, without it the
     // charging shows in its label and the status column only. With a garage door it parks in the garage (bay: drawn under
     // the conduits, the meter and the charger, as the drawn houses' garages are), otherwise its own picture stands at its
@@ -495,14 +496,14 @@ const custom = (c, pics, dark) => {
       return s && `<g style="filter:brightness(${((c.garage_door_style === 'custom' ? 1 : DOOR_DAY) * (1 - 0.55 * dark)).toFixed(2)})">${s}</g>`;
     };
     const cut = (s) => `<clipPath id="eh-gd${n}o"><polygon points="${[d.bl, d.br, d.tr, d.tl].map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ')}"/></clipPath><g clip-path="url(#eh-gd${n}o)">${s}</g>`;
-    const inner = (plugged, flow, led) => (plugged ? cable(true) + flowed(flow) + cut(unit(true, led)) + grip : cut(cable(false) + unit(false, led)));
-    return { carD: wcOn ? cableD : 'M0 0', open, shut,
+    const inner = (plugged, flow, led) => (plugged ? cable(true) + flow + cut(unit(true, led)) + grip : cut(cable(false) + unit(false, led)));
+    return { carD: wcOn ? cableD : 'M0 0', carW: +f1(CHARGE_CORD * wcK), open, shut,
       // the open garage: its bay, the charger hung in it, its car
       bay: ([here, pic, body, , plugged, flow, led]) => { const [back, car] = garage(n, here, pic, body); return [back, wcIn ? inner(here && plugged, flow, led) : '', car]; },
-      car: (here, plugged, flow, led, pic, body) => (wcIn || !wcOn ? '' : here && plugged ? cable(true) + flowed(flow) + unit(true, led) + grip : cable(false) + unit(false, led))
+      car: (here, plugged, flow, led, pic, body) => (wcIn || !wcOn ? '' : here && plugged ? cable(true) + flow + unit(true, led) + grip : cable(false) + unit(false, led))
         + (here && pic && !inGarage ? pic(...spotC, true) : '') };
   };
-  const thin = `<style>.eh-pic .pipe { stroke-width: ${f1(5 * SIZE)}; } .eh-pic .flow { stroke-width: ${f1(5 * SIZE)}px; }</style>`;
+  const thin = `<style>.eh-pic .pipe { stroke-width: ${f1(5 * SIZE)}; }</style>`;
   // the labels' lines, each from its own point up (or down) to its text, and the side of the line the text sits on (1 = left)
   const LABEL = { home: 'home', solar: 'solar', ev: 'car', ev2: 'car2', batt: 'battery', grid: 'grid' };
   const shown = ['home', 'grid', ...(has.solar ? ['solar'] : []), ...(has.battery ? ['batt'] : []), ...(c.car_plugged_in || c.car_location || c.car_power ? ['ev'] : []),
@@ -516,7 +517,7 @@ const custom = (c, pics, dark) => {
   const pic = () => image(day, night ? '' : `filter:brightness(${(1 - 0.55 * dark).toFixed(2)})`) + (night && dark > 0 ? image(night, `opacity:${dark.toFixed(2)}`) : '');
   // The meter box: the drawn houses' own, on a wall facing right (the Classic's) or left (the Modern's), its face centred on
   // the meter's spot and drawn over the conduits, its shadow under them
-  const mk = (window.__energyHouse.houses || {})[c.meter_facing === 'left' ? 'modern' : 'classic'] || {}, mK = size('meter_size');
+  const mk = (held.houses || {})[c.meter_facing === 'left' ? 'modern' : 'classic'] || {}, mK = size('meter_size');
   const meterAt = (svg) => (mk.meterAt && svg ? `<g transform="translate(${at.meter.join(' ')}) scale(${mK.toFixed(4)}) translate(${-mk.meterAt[0]} ${-mk.meterAt[1]})">${svg}</g>` : '');
   // Grid Status: while the grid is down an X breaks the grid conduit on its first run, 60 percent of the way from the grid's
   // spot, or nearer the spot where that would put it on the meter (none where it cannot get clear of the meter). The
@@ -644,7 +645,7 @@ const custom = (c, pics, dark) => {
     return back + (a[0] && b[0] ? '' : g1[1]) + g2[1] + car;
   };
   const none = { view: '', bat: '', back: '', pv2: '', panes2: '', front: '', inside: '', closed: '', frame: '', side: '', frames: '', panes: '', bars: '', roof: '', pv: '', band: '', pvd: '', slide: [0, 0], refl: '<g' };
-  return { ...none, bare: true, lead, street: street ? 1 : 0,
+  return { ...none, bare: true, lead, wide: +f1(5 * SIZE), street: street ? 1 : 0,
     defs: thin + `<filter id="eh-cf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter><mask id="eh-cm" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x + 14}" y="${y + 14}" width="${w - 28}" height="${h - 28}" rx="10" fill="#fff" filter="url(#eh-cf)"/></mask>`
       + (mk.meterG || ''),
     ground: ok ? `<g mask="url(#eh-cm)">${pic()}</g>`
@@ -658,17 +659,128 @@ const custom = (c, pics, dark) => {
     meter: meterAt(mk.meter),
     // the cars, each with its charger, and their open garages ([here, its picture, its body, wcOnly, plugged, its charge, its
     // charger's light] for each car)
-    car: b1.car, carD: b1.carD, car2: b2.car, carD2: b2.carD, bays,
+    car: b1.car, carD: b1.carD, carW: b1.carW, car2: b2.car, carD2: b2.carD, carW2: b2.carW, bays,
     at: lines };
 };
-window.__energyHouse.houses.custom = Object.assign(custom, { doorMid });
+held.houses.custom = Object.assign(custom, { doorMid });
 window.dispatchEvent(new Event('energy-house-part'));
 }
 {
-// Energy House card 0.59.1: the drawing
-(window.__energyHouse = window.__energyHouse || {}).draw = {
+// Energy House card 0.61.0: the drawing
+// The pulses on the wires, and the light on a Powerwall 3 (0.61). Each pulse is drawn once, on a strip that slides along its
+// piece of wire, and the browser slides it by itself, on the graphics card: nothing is drawn again while it moves. (Before, each
+// was 23 dashed lines drawn again 30 times a second, nearly all the work of the card.) Firefox does so for HTML only, not for
+// the parts of an SVG picture: there the strips are HTML inside the picture (foreignObject). Other browsers get plain SVG;
+// Safari would put HTML inside a picture in the wrong place.
+const FOX = typeof CSS !== 'undefined' && CSS.supports('-moz-appearance', 'none');
+// Firefox moves what stands exactly level or upright by whole pixels only, which stutters: a tilt nobody can see keeps it even.
+const TILT = FOX ? 0.02 : 0;
+const LAP = 0.1;
+const f2 = (v) => +v.toFixed(2), rad = Math.PI / 180;
+
+// A wire's points, each with its distance along the wire. A curve (the charge cable) becomes short straight pieces, at most 0.3 px beside it.
+const WIRES = new Map();
+const thin = (p, i, j) => {
+  const [x, y] = p[i], dx = p[j][0] - x, dy = p[j][1] - y, l = dx * dx + dy * dy || 1;
+  let far = 0.3, k = 0;
+  for (let m = i + 1; m < j; m++) {
+    const X = p[m][0] - x, Y = p[m][1] - y, u = Math.max(0, Math.min(1, (X * dx + Y * dy) / l)), off = Math.hypot(X - u * dx, Y - u * dy);
+    if (off > far) { far = off; k = m; }
+  }
+  return k ? [...thin(p, i, k), ...thin(p, k, j)] : [p[i]];
+};
+const wireOf = (d) => {
+  if (WIRES.has(d)) return WIRES.get(d);
+  const p = [];
+  const to = (x, y) => { const q = p[p.length - 1], l = q ? Math.hypot(x - q[0], y - q[1]) : 1; if (l) p.push([x, y, q ? q[2] + l : 0]); };
+  for (const [, c, v] of d.matchAll(/([MLHVC])([^MLHVC]*)/g)) {
+    const n = (v.match(/-?[0-9.]+/g) || []).map(Number), [x0, y0] = p[p.length - 1] || [0, 0];
+    if (c === 'H') to(n[0], y0);
+    else if (c === 'V') to(x0, n[0]);
+    else if (c === 'C') for (let i = 1; i < 17; i++) { const t = i / 16, u = 1 - t, b = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; to(b[0] * x0 + b[1] * n[0] + b[2] * n[2] + b[3] * n[4], b[0] * y0 + b[1] * n[1] + b[2] * n[3] + b[3] * n[5]); }
+    else to(n[0], n[1]);
+  }
+  const all = p.length > 1 ? [...thin(p, 0, p.length - 1), p[p.length - 1]] : [];
+  if (WIRES.size > 99) WIRES.clear();
+  WIRES.set(d, all);
+  return all;
+};
+
+// Boxes that show only what lies in them, one inside the other: [x, y (the middle of its left side), the way it points in degrees, width, height]
+const boxes = ([b, ...rest], inner, px, py, pa) => {
+  const [x, y, a, w, h] = b, c = Math.cos(pa * rad), s = Math.sin(pa * rad), dx = x - px, dy = y - py, up = h / 2 + (FOX ? 0 : 1);
+  const X = dx * c + dy * s, Y = dy * c - dx * s, turn = a - pa;
+  const within = rest.length ? boxes(rest, inner, x + Math.sin(a * rad) * up, y - Math.cos(a * rad) * up, a) : inner;
+  return FOX ? `<div class="eh-w" style="width:${f2(w)}px;height:${f2(h)}px;transform:translate(${f2(X)}px,${f2(Y - up)}px) rotate(${+(turn + (pa ? 0 : TILT)).toFixed(3)}deg)">${within}</div>`
+    : `<g transform="translate(${f2(X)} ${f2(Y)}) rotate(${+turn.toFixed(3)})"><svg y="${f2(-up)}" width="${f2(w)}" height="${f2(2 * up)}">${within}</svg></g>`;
+};
+// A strip that slides: a pulse every 90 px, the first q px in; len: the length of wire it must cover; kind: p in the house, c in the
+// status column. Only one of its box's edges and its own is to be seen along the wire (two soft ones over each other make it
+// thinner): in Firefox the strip is the higher of the two by 1 px on both sides, elsewhere the box is. Its width is a whole
+// number of px there, or Firefox would squeeze the pulses to fit.
+const strip = (q, len, h, src, kind) => {
+  const at = f2(((q % 90) + 90) % 90);
+  return FOX ? `<div class="eh-p ${kind} ${src}" style="width:${Math.ceil(len) + 90}px;background-position-x:${at}px"></div>`
+    : `<g class="eh-p"><rect transform="translate(${f2(at - 180)})" width="${f2(len + 180)}" y="1" height="${f2(h)}" fill="url(#eh-${kind}-${src})"/></g>`;
+};
+// The pulses of one source on a wire (d: its path, w: its width, o: how far back the pulses stand, in px)
+const along = (d, o, w, src, kind) => {
+  const p = wireOf(d), n = p.length - 1, way = p.slice(1).map(([x, y], i) => Math.atan2(y - p[i][1], x - p[i][0]) / rad);
+  if (n < 1) return '';
+  const X = Math.floor(Math.min(...p.map((q) => q[0])) - w), Y = Math.floor(Math.min(...p.map((q) => q[1])) - w);
+  const all = way.map((a, i) => {
+    const [x, y, s] = p[i], l = Math.hypot(p[i + 1][0] - x, p[i + 1][1] - y), list = [];
+    // At a corner the two pieces meet on the line halfway between them. Each goes a little (LAP) past it: both edges are soft, and would show as a gap.
+    const [e0, e1] = [[i, way[i - 1], -1], [i < n - 1, way[i + 1], 1]].map(([on, b, k]) => {
+      if (!on) return 0;
+      const t = ((b - a + 540) % 360 - 180) / 2, v = p[k < 0 ? i : i + 1];          // half of how far it turns
+      if (Math.abs(t) < 10 || Math.abs(t) > 75) return LAP;          // hardly a turn, or straight back
+      const to = a + t, r = l + 2 * w, back = k < 0 ? LAP : r;
+      list.push([v[0] - back * Math.cos(to * rad), v[1] - back * Math.sin(to * rad), to, r + LAP, 2 * (r * Math.abs(Math.sin(t * rad)) + w)]);
+      return LAP + Math.min(w, w / 2 * Math.abs(Math.tan(t * rad)));
+    });
+    list.push([x - e0 * Math.cos(a * rad), y - e0 * Math.sin(a * rad), a, l + e0 + e1, w]);
+    return boxes(list, strip(-11 - o - s + e0, l + e0 + e1, w, src, kind), FOX ? X : 0, FOX ? Y : 0, 0);
+  }).join('');
+  return FOX ? `<foreignObject x="${X}" y="${Y}" width="${Math.ceil(Math.max(...p.map((q) => q[0])) + w) - X}" height="${Math.ceil(Math.max(...p.map((q) => q[1])) + w) - Y}">${all}</foreignObject>` : all;
+};
+// The same on a level wire as wide as the SVG it stands in, 5 px high, 4 px down (left: towards the left)
+const across = (left, o, src) => {
+  const s = strip(-11 - o, 2000, 5, src, 'c');
+  return FOX ? `<foreignObject width="100%" height="13"><div class="eh-w" style="top:4px;width:100%;height:5px;transform-origin:50%;transform:rotate(${TILT}deg)${left ? ' scaleX(-1)' : ''}">${s}</div></foreignObject>`
+    : `<svg y="3" width="100%" height="7">${left ? `<svg x="100%" overflow="visible"><g transform="scale(-1 1)">${s}</g></svg>` : s}</svg>`;
+};
+// What the strips are painted with outside Firefox (there the style sheet does it): a pulse's fade, for each source, in the house and in the status column
+const FADES = FOX ? '' : Object.entries({"p": [[0.88, 0], [2.56, 0.004], [5.94, 0.011], [9.31, 0.023], [12.69, 0.039], [16.06, 0.063], [19.44, 0.093], [22.81, 0.131], [26.19, 0.178], [29.56, 0.234], [32.94, 0.3], [36.31, 0.375], [39.69, 0.458], [43.06, 0.546], [46.44, 0.639], [49.81, 0.731], [53.19, 0.82], [56.56, 0.898], [59.94, 0.959], [62.19, 0.995], [63.88, 1.0], [65.56, 0.957], [66.69, 0.684], [67.81, 0.316], [68.94, 0.043], [69.5, 0]], "c": [[22.25, 0], [23.38, 0.004], [25.62, 0.011], [27.88, 0.023], [30.12, 0.039], [32.38, 0.063], [34.62, 0.093], [36.88, 0.131], [39.12, 0.178], [41.38, 0.234], [43.62, 0.3], [45.88, 0.375], [48.12, 0.458], [50.38, 0.546], [52.62, 0.639], [54.88, 0.731], [57.12, 0.82], [59.38, 0.898], [61.62, 0.959], [63.88, 1.0], [65.56, 0.957], [66.69, 0.684], [67.81, 0.316], [68.94, 0.043], [69.5, 0]]}).map(([kind, stops]) => Object.entries({ grid: '#aaaaaa', solar: '#ffc107', battery: '#00E286' }).map(([src, color]) =>
+  `<linearGradient id="eh-${kind}-${src}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="90" y2="0" spreadMethod="repeat">${stops.map(([at, a]) => `<stop offset="${(at / 90).toFixed(4)}" stop-color="${color}" stop-opacity="${a}"/>`).join('')}</linearGradient>`).join('')).join('');
+
+// The Powerwall 3's light, pulsing between a pale and a bright green: the bright one fades in and out over the pale one, and so do their glows.
+// It is as wide and high as the polygon it takes the place of: [lower left, lower right, upper right, upper left], or the other way round.
+const light = (points) => {
+  const q = points.split(' ').map((s) => s.split(',').map(Number)), [a, b] = q[0][0] < q[1][0] ? q : [q[1], q[0]];
+  const w = b[0] - a[0], h = q[0][1] - q[3][1], top = Math.min(a[1], b[1]) - h, H = Math.abs(b[1] - a[1]) + h, X = a[0] - 0.4 * w, Y = top - 0.4 * H;
+  return `<polygon points="${points}" fill="#82b39e"/>` + (FOX
+    ? `<foreignObject x="${f2(X)}" y="${f2(Y)}" width="${f2(1.8 * w)}" height="${f2(1.8 * H)}">${['eh-soe pale', 'eh-soe'].map((c) => `<div class="${c}" style="width:${f2(w)}px;height:${f2(h)}px;transform:matrix(1,${((b[1] - a[1]) / w).toFixed(4)},0,1,${f2(a[0] - X)},${f2(a[1] - h - Y)})"></div>`).join('')}</foreignObject>`
+    : ['eh-soe pale', 'eh-soe'].map((c) => `<g class="${c}"><polygon points="${points}" filter="url(#eh-glow)"/></g>`).join(''));
+};
+
+// Chrome keeps what is drawn over the strips apart from the rest of the picture, and only lines it up with the screen's own
+// pixels if there is text in it: without, all of that would be a little soft. So a blank goes in at the start of each wire
+// and in the middle of each thing drawn after the first.
+const crisp = (svg) => {
+  svg.querySelectorAll('.eh-blank').forEach((t) => t.remove());
+  if (FOX) return;
+  const put = (x, y, e, how) => { const t = document.createElementNS(svg.namespaceURI, 'text'); t.setAttribute('class', 'eh-blank'); t.setAttribute('x', f2(x)); t.setAttribute('y', f2(y)); t.textContent = String.fromCharCode(160); e[how](t); };
+  const flows = [...svg.querySelectorAll('.flow')], over = [];
+  for (let e = flows[0]; e && e !== svg; e = e.parentElement) {
+    while (e.nextElementSibling) { e = e.nextElementSibling; if (e.getBBox && !e.matches('clipPath, .flow, .eh-rain, .eh-snow, .eh-flash')) over.push([e, e.getBBox()]); }
+  }
+  over.forEach(([e, b]) => put(b.x + b.width / 2, b.y + b.height / 2, e, e.tagName === 'g' ? 'append' : 'after'));
+  flows.forEach((e) => { const { e: x, f: y } = e.firstElementChild.transform.baseVal[0].matrix; put(x, y, e, 'after'); });
+};
+(held = held || {}).draw = {
 scene: (states, look) => {const hs = look.house, noSol = look.noSolar === true, noBat = look.noBattery === true, noWc = look.noCharger === true, wcOnly = look.noCar === true && !noWc;
-if (hs && hs.street && look.unit) look = { ...look, unit: look.unit.street };
+if (hs.street && look.unit) look = { ...look, unit: look.unit.street };
 
 const num = (e) => { const s = states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? 0 : v; };
 const st = (e) => (states[e] ? states[e].state : '');
@@ -711,29 +823,26 @@ const pwSocId = look.noBattery !== true && states.battery_level ? 'battery_level
 const pwSocV = pwSocId ? parseFloat(states[pwSocId].state) : NaN;
 const pwLit = !pwSocId ? 11.7 : isNaN(pwSocV) ? 0 : +(85.5 * Math.max(3, Math.min(100, pwSocV)) / 100).toFixed(1);
 // As in the app, the strip pulses while the Powerwall is charging or discharging and is steady on standby. That needs its
-// power sensor: the one named beside the charge sensor (..._battery_power, ..._battery_now), or a Powerwall ..._power.
+// power sensor (Battery Power).
 const pwPowId = states.battery_power ? 'battery_power' : '';
 const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) : NaN;
-const wireOut = hs && hs.bare ? hs.pwOut : look.unit ? look.unit.out : hs && hs.pwOut || 'M501.9 401.6 L606.7 377.8', wireIn = hs && hs.bare ? hs.pwIn : look.unit ? look.unit.in : hs && hs.pwIn || 'M606.7 377.8 L501.9 401.6';
+const wireOut = hs.bare ? hs.pwOut : look.unit ? look.unit.out : hs.pwOut || 'M501.9 401.6 L606.7 377.8', wireIn = hs.bare ? hs.pwIn : look.unit ? look.unit.in : hs.pwIn || 'M606.7 377.8 L501.9 401.6';
 const pwPulse = Math.abs(pwPowV) >= 50;
 
 const dur = (w) => (w < 50 ? 0 : w < 1000 ? 3.0 : w < 4000 ? 2.0 : 1.4);
 // Flow colours are the Tesla app's own (its wire display colours each wire by where the power comes from):
-// solar #ffc107, Powerwall/vehicle #00E286, grid #aaaaaa, on an idle wire of #383838. Everything here is grid power for now.
+// solar #ffc107, Powerwall/vehicle #00E286, grid #aaaaaa, on an idle wire of #383838.
 const SRC = { grid: '#aaaaaa', solar: '#ffc107', battery: '#00E286' };
 // Pulse shape follows the app's wire shader: the wire itself lights up over 60 percent of each pulse period, brightest
 // at the head and fading behind it (smoothstep of a squared ramp). Built from stacked dashes, period 90 px:
 // [length behind the head px, length ahead of it px, opacity] per layer. The tail fades in 2.25 px steps (fine enough
 // to read as a gradient); the last four layers reach a little ahead of the head so its front edge is soft, not cut.
-const PULSE = [[3.375, 0, 0.877], [6.75, 0, 0.602], [10.125, 0, 0.435], [13.5, 0, 0.329], [16.875, 0, 0.256], [20.25, 0, 0.204], [23.625, 0, 0.163], [27.0, 0, 0.132], [30.375, 0, 0.107], [33.75, 0, 0.086], [37.125, 0, 0.069], [40.5, 0, 0.054], [43.875, 0, 0.042], [47.25, 0, 0.032], [50.625, 0, 0.024], [54.0, 0, 0.017], [57.375, 0, 0.012], [60.75, 0, 0.007], [64.125, 0, 0.004], [2.25, 1.125, 0.864], [2.25, 2.25, 0.538], [2.25, 3.375, 0.285], [2.25, 4.5, 0.043]];
-// One pulse: its layers in a group, which card.js moves (o: how far back it starts, in px; t: the seconds it takes to the next one's place).
-const bead = (el, o, t, ws = '') => `<g data-t="${t}" style="--o:${(11 + o).toFixed(2)}px;${ws}stroke-dashoffset:var(--o)">` + PULSE.map(([l, h, a]) => `<${el} stroke-dasharray="0 ${65 - l} ${l + h} ${25 - h}" opacity="${a}"/>`).join('') + '</g>';
-const pace = () => dur(Math.max(50, useW, ev + ev2, solarW + Math.max(0, battS) + Math.max(0, gridW)));
+const pace = () => dur(Math.max(50, useW, ev + ev2, solarW + Math.max(0, battS) + Math.max(0, gridW), unread ? Math.max(useW, ev + ev2) - Math.min(0, battS) - gridW : 0));
 const far = (d) => d.match(/-?[0-9.]+/g).reduce((s, v, i, a) => (i % 2 && i > 1 ? s + Math.hypot(v - a[i - 2], a[i - 1] - a[i - 3]) : s), 0);
-const flow = (d, w, src, sw, into) => { const t = w < 50 ? 0 : pace(), at = hs && hs.lead && hs.lead[d] || (into ? far(d) : 0); const ws = sw ? `stroke-width:${sw}px;` : ''; return t ? `<g class="flow" style="color:${SRC[src || 'grid']}">` + (at.map ? at : [[d, at]]).map(([d, at]) => bead(`path d="${d}"`, -at, t, ws)).join('') + `</g>` : ''; };
+const flow = (d, w, src, sw, into) => { const t = w < 50 ? 0 : pace(), at = hs.lead && hs.lead[d] || (into ? far(d) : 0); return t ? `<g class="flow" data-t="${t}" style="color:${SRC[src || 'grid']}">` + (at.map ? at : [[d, at]]).map(([d, at]) => along(d, -at, sw || hs.wide || 5, src || 'grid', 'p')).join('') + `</g>` : ''; };
 // The same on a wire that carries more than one source: each gets pulses in its own colour, spaced evenly along the
 // wire.
-const flowMix = (d, parts, sw) => { const on = parts.filter((q) => q.w >= 50), t = on.length ? pace() : 0, at = hs && hs.lead && hs.lead[d] || 0; const ws = sw ? `stroke-width:${sw}px;` : ''; return t ? on.map((q, k) => `<g class="flow" style="color:${SRC[q.src]}">` + bead(`path d="${d}"`, k * 90 / on.length - at, t, ws) + `</g>`).join('') : ''; };
+const flowMix = (d, parts, sw) => { const on = parts.filter((q) => q.w >= 50), t = on.length ? pace() : 0, at = hs.lead && hs.lead[d] || 0; return t ? on.map((q, k) => `<g class="flow" data-t="${t}" style="color:${SRC[q.src]}">` + along(d, k * 90 / on.length - at, sw || hs.wide || 5, q.src, 'p') + `</g>`).join('') : ''; };
 
 const watts = (id) => { const s = states[id]; return s ? parseFloat(s.state) : NaN; };
 const solarId = look.noSolar !== true && states.solar_power ? 'solar_power' : '';
@@ -748,12 +857,16 @@ const gridW = look.gridDown || look.noGrid ? 0 : isNaN(watts('grid_power')) ? us
 const lv = (w) => (Math.abs(w) >= 50 ? w : 0);
 const srcLeft = { solar: lv(solarW), battery: Math.max(0, lv(battS)), grid: Math.max(0, lv(gridW)) };
 const take = (need) => ['solar', 'battery', 'grid'].map((k) => { const w = Math.min(need, srcLeft[k]); srcLeft[k] -= w; need -= w; return { src: k, w }; });
-const homeParts = take(lv(homeW)).filter((q) => q.w >= 50);
-const evRest = !look.gridDown ? 2 : !noBat ? 1 : noSol ? 3 : 0, evParts = take(lv(ev));
+const unread = isNaN(watts('grid_power')) || gridW > -50 ? ''
+  : look.noSolar !== true && isNaN(watts('solar_power')) && (states.solar_power || !look.house.bare) && parseFloat(((states.sun || {}).attributes || {}).elevation) > 0 ? 'solar'
+  : pwSocId && !(pwPowId && !isNaN(pwPowV)) ? 'battery' : '';
+const takeAll = (need) => { const parts = take(need); (parts.find((q) => q.src === unread) || {}).w += Math.max(0, need - parts.reduce((s, q) => s + q.w, 0)); return parts; };
+const homeParts = takeAll(lv(homeW)).filter((q) => q.w >= 50);
+const evRest = unread === 'solar' ? 0 : unread === 'battery' ? 1 : !look.gridDown ? 2 : !noBat ? 1 : noSol ? 3 : 0, evParts = take(lv(ev));
 (evParts[evRest] || {}).w += Math.max(0, lv(ev) - evParts.reduce((s, q) => s + q.w, 0));
 const evParts2 = take(lv(ev2));
 (evParts2[evRest] || {}).w += Math.max(0, lv(ev2) - evParts2.reduce((s, q) => s + q.w, 0));
-const battParts = take(Math.max(0, -lv(battS))), outParts = take(Math.max(0, -lv(gridW)));
+const battParts = takeAll(Math.max(0, -lv(battS))), outParts = takeAll(Math.max(0, -lv(gridW)));
 const lit = homeW >= 50 && !sunnyH;
 const led2 = charging2 ? '#35d07f' : plugged2 ? '#3e8cff' : 'none';
 const led = charging ? '#35d07f' : plugged ? '#3e8cff' : 'none';
@@ -789,47 +902,43 @@ const gnd = gndA > 0.01 ? `<g mask="url(#eh-gndm)" opacity="${f2(gndA)}"><rect $
 const skyBack = skyDay + skyNight + clouds + flash + gnd + (hb > 0.01 ? `<rect ${BIG} fill="#b9c2d0" opacity="${f2(0.07 * hb)}"/>` : '');
 const lvl = Math.round(hb * 10), lf = lvl ? `filter="url(#eh-b${lvl})"` : '';
 const shine = Math.min(1 - cc / 100, rm(elev, 0, 30, 0, 1)), st_ = rm(az, 90, 270, -0.3, 0.85);
-const pvFx = !noSol && '566.6,298.9 791.8,250.6 712.2,187.3 487.5,232.9' ? (shine > 0.03 ? `<g clip-path="url(#eh-pvc)"><polygon points="${hs ? hs.band : `566.6,298.9 616.1,288.3 582.1,212.6 532.5,223.2`}" transform="translate(${(st_ * (hs ? hs.slide[0] : 225.2)).toFixed(1)} ${(st_ * (hs ? hs.slide[1] : -48.3)).toFixed(1)})" fill="#eaf2ff" opacity="${f2(0.2 * shine)}" filter="url(#eh-soft2)"/></g>` : '') + (snowing ? `${hs ? `<path d="${hs.pvd}"` : `<polygon points="566.6,298.9 791.8,250.6 712.2,187.3 487.5,232.9"`} fill="#eef3fa" opacity=".5"/>` : '') : '';
+const pvFx = !noSol ? (hs.band && shine > 0.03 ? `<g clip-path="url(#eh-pvc)"><polygon points="${hs.band}" transform="translate(${(st_ * hs.slide[0]).toFixed(1)} ${(st_ * hs.slide[1]).toFixed(1)})" fill="#eaf2ff" opacity="${f2(0.2 * shine)}" filter="url(#eh-soft2)"/></g>` : '') + (snowing && hs.pvd ? `<path d="${hs.pvd}" fill="#eef3fa" opacity=".5"/>` : '') : '';
 const skyFront = (rainN ? `<g class="eh-rain"><path d="M821 0l-5 19" style="animation-duration:0.79s;animation-delay:-0.68s"/><path d="M1396 0l-5 19" style="animation-duration:0.78s;animation-delay:-0.78s"/><path d="M-248 0l-5 19" style="animation-duration:0.72s;animation-delay:-0.80s"/><path d="M868 0l-5 19" style="animation-duration:0.83s;animation-delay:-0.10s"/><path d="M544 0l-5 19" style="animation-duration:0.66s;animation-delay:-0.46s"/><path d="M733 0l-5 19" style="animation-duration:0.60s;animation-delay:-0.18s"/><path d="M203 0l-5 19" style="animation-duration:0.83s;animation-delay:-0.65s"/><path d="M-13 0l-5 19" style="animation-duration:0.80s;animation-delay:-0.12s"/><path d="M811 0l-5 19" style="animation-duration:0.63s;animation-delay:-0.00s"/><path d="M1269 0l-5 19" style="animation-duration:0.65s;animation-delay:-0.18s"/><path d="M1468 0l-5 19" style="animation-duration:0.82s;animation-delay:-0.25s"/><path d="M1431 0l-5 19" style="animation-duration:0.73s;animation-delay:-0.58s"/><path d="M69 0l-5 19" style="animation-duration:0.84s;animation-delay:-0.59s"/><path d="M1440 0l-5 19" style="animation-duration:0.82s;animation-delay:-0.25s"/><path d="M350 0l-5 19" style="animation-duration:0.64s;animation-delay:-0.12s"/><path d="M-183 0l-5 19" style="animation-duration:0.68s;animation-delay:-0.51s"/><path d="M-294 0l-5 19" style="animation-duration:0.77s;animation-delay:-0.29s"/><path d="M258 0l-5 19" style="animation-duration:0.80s;animation-delay:-0.41s"/><path d="M268 0l-5 19" style="animation-duration:0.72s;animation-delay:-0.60s"/><path d="M-197 0l-5 19" style="animation-duration:0.84s;animation-delay:-0.02s"/><path d="M1050 0l-5 19" style="animation-duration:0.81s;animation-delay:-0.02s"/><path d="M1118 0l-5 19" style="animation-duration:0.69s;animation-delay:-0.49s"/><path d="M-284 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.15s"/><path d="M1419 0l-5 19" style="animation-duration:0.65s;animation-delay:-0.64s"/><path d="M1373 0l-5 19" style="animation-duration:0.84s;animation-delay:-0.29s"/><path d="M339 0l-5 19" style="animation-duration:0.73s;animation-delay:-0.66s"/><path d="M-106 0l-5 19" style="animation-duration:0.79s;animation-delay:-0.68s"/><path d="M1247 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.80s"/><path d="M-136 0l-5 19" style="animation-duration:0.69s;animation-delay:-0.52s"/><path d="M1353 0l-5 19" style="animation-duration:0.68s;animation-delay:-0.79s"/><path d="M681 0l-5 19" style="animation-duration:0.68s;animation-delay:-0.27s"/><path d="M19 0l-5 19" style="animation-duration:0.62s;animation-delay:-0.13s"/><path d="M941 0l-5 19" style="animation-duration:0.85s;animation-delay:-0.14s"/><path d="M-213 0l-5 19" style="animation-duration:0.85s;animation-delay:-0.45s"/><path d="M431 0l-5 19" style="animation-duration:0.66s;animation-delay:-0.50s"/><path d="M1187 0l-5 19" style="animation-duration:0.71s;animation-delay:-0.36s"/><path d="M-200 0l-5 19" style="animation-duration:0.83s;animation-delay:-0.03s"/><path d="M588 0l-5 19" style="animation-duration:0.81s;animation-delay:-0.11s"/><path d="M1017 0l-5 19" style="animation-duration:0.84s;animation-delay:-0.54s"/><path d="M1118 0l-5 19" style="animation-duration:0.63s;animation-delay:-0.37s"/><path d="M-31 0l-5 19" style="animation-duration:0.81s;animation-delay:-0.25s"/><path d="M516 0l-5 19" style="animation-duration:0.85s;animation-delay:-0.72s"/><path d="M1457 0l-5 19" style="animation-duration:0.71s;animation-delay:-0.41s"/><path d="M1013 0l-5 19" style="animation-duration:0.72s;animation-delay:-0.25s"/><path d="M427 0l-5 19" style="animation-duration:0.64s;animation-delay:-0.32s"/><path d="M1479 0l-5 19" style="animation-duration:0.84s;animation-delay:-0.53s"/><path d="M599 0l-5 19" style="animation-duration:0.68s;animation-delay:-0.08s"/><path d="M190 0l-5 19" style="animation-duration:0.80s;animation-delay:-0.74s"/><path d="M350 0l-5 19" style="animation-duration:0.80s;animation-delay:-0.66s"/><path d="M950 0l-5 19" style="animation-duration:0.77s;animation-delay:-0.65s"/><path d="M354 0l-5 19" style="animation-duration:0.78s;animation-delay:-0.24s"/><path d="M574 0l-5 19" style="animation-duration:0.79s;animation-delay:-0.59s"/><path d="M229 0l-5 19" style="animation-duration:0.84s;animation-delay:-0.55s"/><path d="M745 0l-5 19" style="animation-duration:0.60s;animation-delay:-0.46s"/><path d="M151 0l-5 19" style="animation-duration:0.77s;animation-delay:-0.39s"/><path d="M1170 0l-5 19" style="animation-duration:0.76s;animation-delay:-0.68s"/><path d="M326 0l-5 19" style="animation-duration:0.76s;animation-delay:-0.63s"/><path d="M1191 0l-5 19" style="animation-duration:0.69s;animation-delay:-0.72s"/><path d="M1266 0l-5 19" style="animation-duration:0.77s;animation-delay:-0.83s"/><path d="M1422 0l-5 19" style="animation-duration:0.73s;animation-delay:-0.45s"/><path d="M-1 0l-5 19" style="animation-duration:0.81s;animation-delay:-0.80s"/><path d="M559 0l-5 19" style="animation-duration:0.77s;animation-delay:-0.61s"/><path d="M1015 0l-5 19" style="animation-duration:0.64s;animation-delay:-0.66s"/><path d="M746 0l-5 19" style="animation-duration:0.77s;animation-delay:-0.36s"/><path d="M823 0l-5 19" style="animation-duration:0.79s;animation-delay:-0.54s"/><path d="M997 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.14s"/><path d="M494 0l-5 19" style="animation-duration:0.76s;animation-delay:-0.19s"/><path d="M935 0l-5 19" style="animation-duration:0.76s;animation-delay:-0.04s"/><path d="M549 0l-5 19" style="animation-duration:0.66s;animation-delay:-0.05s"/><path d="M-60 0l-5 19" style="animation-duration:0.68s;animation-delay:-0.15s"/><path d="M48 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.40s"/><path d="M385 0l-5 19" style="animation-duration:0.75s;animation-delay:-0.50s"/><path d="M128 0l-5 19" style="animation-duration:0.83s;animation-delay:-0.00s"/><path d="M430 0l-5 19" style="animation-duration:0.67s;animation-delay:-0.35s"/><path d="M-93 0l-5 19" style="animation-duration:0.81s;animation-delay:-0.32s"/><path d="M-235 0l-5 19" style="animation-duration:0.75s;animation-delay:-0.08s"/><path d="M681 0l-5 19" style="animation-duration:0.68s;animation-delay:-0.49s"/><path d="M1425 0l-5 19" style="animation-duration:0.80s;animation-delay:-0.36s"/><path d="M1163 0l-5 19" style="animation-duration:0.76s;animation-delay:-0.31s"/><path d="M-44 0l-5 19" style="animation-duration:0.75s;animation-delay:-0.48s"/>${rainN > 1 ? `<path d="M1423 0l-5 19" style="animation-duration:0.84s;animation-delay:-0.52s"/><path d="M332 0l-5 19" style="animation-duration:0.82s;animation-delay:-0.00s"/><path d="M-106 0l-5 19" style="animation-duration:0.74s;animation-delay:-0.52s"/><path d="M-47 0l-5 19" style="animation-duration:0.76s;animation-delay:-0.76s"/><path d="M377 0l-5 19" style="animation-duration:0.71s;animation-delay:-0.19s"/><path d="M225 0l-5 19" style="animation-duration:0.84s;animation-delay:-0.32s"/><path d="M1430 0l-5 19" style="animation-duration:0.83s;animation-delay:-0.51s"/><path d="M168 0l-5 19" style="animation-duration:0.85s;animation-delay:-0.42s"/><path d="M448 0l-5 19" style="animation-duration:0.68s;animation-delay:-0.84s"/><path d="M585 0l-5 19" style="animation-duration:0.67s;animation-delay:-0.41s"/><path d="M-81 0l-5 19" style="animation-duration:0.76s;animation-delay:-0.38s"/><path d="M228 0l-5 19" style="animation-duration:0.80s;animation-delay:-0.70s"/><path d="M-276 0l-5 19" style="animation-duration:0.73s;animation-delay:-0.23s"/><path d="M1383 0l-5 19" style="animation-duration:0.80s;animation-delay:-0.21s"/><path d="M182 0l-5 19" style="animation-duration:0.64s;animation-delay:-0.84s"/><path d="M228 0l-5 19" style="animation-duration:0.75s;animation-delay:-0.40s"/><path d="M861 0l-5 19" style="animation-duration:0.75s;animation-delay:-0.63s"/><path d="M-87 0l-5 19" style="animation-duration:0.79s;animation-delay:-0.26s"/><path d="M660 0l-5 19" style="animation-duration:0.68s;animation-delay:-0.25s"/><path d="M654 0l-5 19" style="animation-duration:0.72s;animation-delay:-0.31s"/><path d="M1041 0l-5 19" style="animation-duration:0.75s;animation-delay:-0.03s"/><path d="M154 0l-5 19" style="animation-duration:0.71s;animation-delay:-0.78s"/><path d="M1298 0l-5 19" style="animation-duration:0.74s;animation-delay:-0.01s"/><path d="M1101 0l-5 19" style="animation-duration:0.71s;animation-delay:-0.49s"/><path d="M975 0l-5 19" style="animation-duration:0.76s;animation-delay:-0.41s"/><path d="M1341 0l-5 19" style="animation-duration:0.70s;animation-delay:-0.33s"/><path d="M1233 0l-5 19" style="animation-duration:0.65s;animation-delay:-0.25s"/><path d="M1194 0l-5 19" style="animation-duration:0.62s;animation-delay:-0.71s"/><path d="M950 0l-5 19" style="animation-duration:0.71s;animation-delay:-0.24s"/><path d="M1105 0l-5 19" style="animation-duration:0.83s;animation-delay:-0.12s"/><path d="M561 0l-5 19" style="animation-duration:0.74s;animation-delay:-0.42s"/><path d="M295 0l-5 19" style="animation-duration:0.64s;animation-delay:-0.50s"/><path d="M1161 0l-5 19" style="animation-duration:0.62s;animation-delay:-0.20s"/><path d="M1175 0l-5 19" style="animation-duration:0.80s;animation-delay:-0.56s"/><path d="M-254 0l-5 19" style="animation-duration:0.78s;animation-delay:-0.83s"/><path d="M1497 0l-5 19" style="animation-duration:0.78s;animation-delay:-0.04s"/><path d="M1216 0l-5 19" style="animation-duration:0.65s;animation-delay:-0.55s"/><path d="M1414 0l-5 19" style="animation-duration:0.78s;animation-delay:-0.11s"/><path d="M226 0l-5 19" style="animation-duration:0.83s;animation-delay:-0.13s"/><path d="M799 0l-5 19" style="animation-duration:0.70s;animation-delay:-0.14s"/><path d="M820 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.09s"/><path d="M383 0l-5 19" style="animation-duration:0.62s;animation-delay:-0.05s"/><path d="M735 0l-5 19" style="animation-duration:0.79s;animation-delay:-0.75s"/><path d="M-58 0l-5 19" style="animation-duration:0.71s;animation-delay:-0.27s"/><path d="M780 0l-5 19" style="animation-duration:0.72s;animation-delay:-0.80s"/><path d="M374 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.59s"/><path d="M-28 0l-5 19" style="animation-duration:0.76s;animation-delay:-0.43s"/><path d="M1339 0l-5 19" style="animation-duration:0.74s;animation-delay:-0.53s"/><path d="M174 0l-5 19" style="animation-duration:0.74s;animation-delay:-0.22s"/><path d="M1051 0l-5 19" style="animation-duration:0.73s;animation-delay:-0.11s"/><path d="M122 0l-5 19" style="animation-duration:0.69s;animation-delay:-0.63s"/><path d="M23 0l-5 19" style="animation-duration:0.78s;animation-delay:-0.56s"/><path d="M-147 0l-5 19" style="animation-duration:0.77s;animation-delay:-0.08s"/><path d="M-75 0l-5 19" style="animation-duration:0.75s;animation-delay:-0.20s"/><path d="M1278 0l-5 19" style="animation-duration:0.72s;animation-delay:-0.27s"/><path d="M1134 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.62s"/><path d="M-203 0l-5 19" style="animation-duration:0.64s;animation-delay:-0.81s"/><path d="M926 0l-5 19" style="animation-duration:0.66s;animation-delay:-0.10s"/><path d="M1451 0l-5 19" style="animation-duration:0.77s;animation-delay:-0.70s"/><path d="M-48 0l-5 19" style="animation-duration:0.76s;animation-delay:-0.30s"/><path d="M123 0l-5 19" style="animation-duration:0.68s;animation-delay:-0.52s"/><path d="M328 0l-5 19" style="animation-duration:0.70s;animation-delay:-0.12s"/><path d="M1196 0l-5 19" style="animation-duration:0.76s;animation-delay:-0.68s"/><path d="M480 0l-5 19" style="animation-duration:0.81s;animation-delay:-0.44s"/><path d="M767 0l-5 19" style="animation-duration:0.74s;animation-delay:-0.63s"/><path d="M412 0l-5 19" style="animation-duration:0.62s;animation-delay:-0.03s"/><path d="M64 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.76s"/><path d="M566 0l-5 19" style="animation-duration:0.79s;animation-delay:-0.00s"/><path d="M546 0l-5 19" style="animation-duration:0.82s;animation-delay:-0.53s"/><path d="M472 0l-5 19" style="animation-duration:0.72s;animation-delay:-0.08s"/><path d="M-22 0l-5 19" style="animation-duration:0.64s;animation-delay:-0.32s"/><path d="M394 0l-5 19" style="animation-duration:0.82s;animation-delay:-0.13s"/><path d="M157 0l-5 19" style="animation-duration:0.67s;animation-delay:-0.14s"/><path d="M217 0l-5 19" style="animation-duration:0.66s;animation-delay:-0.41s"/><path d="M-242 0l-5 19" style="animation-duration:0.83s;animation-delay:-0.31s"/><path d="M1388 0l-5 19" style="animation-duration:0.77s;animation-delay:-0.57s"/><path d="M549 0l-5 19" style="animation-duration:0.84s;animation-delay:-0.10s"/><path d="M903 0l-5 19" style="animation-duration:0.67s;animation-delay:-0.57s"/><path d="M1013 0l-5 19" style="animation-duration:0.64s;animation-delay:-0.17s"/><path d="M-255 0l-5 19" style="animation-duration:0.66s;animation-delay:-0.07s"/><path d="M422 0l-5 19" style="animation-duration:0.84s;animation-delay:-0.31s"/><path d="M261 0l-5 19" style="animation-duration:0.72s;animation-delay:-0.24s"/><path d="M1018 0l-5 19" style="animation-duration:0.78s;animation-delay:-0.14s"/><path d="M133 0l-5 19" style="animation-duration:0.77s;animation-delay:-0.80s"/><path d="M863 0l-5 19" style="animation-duration:0.71s;animation-delay:-0.83s"/><path d="M-289 0l-5 19" style="animation-duration:0.62s;animation-delay:-0.66s"/><path d="M438 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.47s"/><path d="M1481 0l-5 19" style="animation-duration:0.73s;animation-delay:-0.30s"/><path d="M-131 0l-5 19" style="animation-duration:0.62s;animation-delay:-0.76s"/><path d="M584 0l-5 19" style="animation-duration:0.83s;animation-delay:-0.05s"/><path d="M138 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.34s"/><path d="M-192 0l-5 19" style="animation-duration:0.66s;animation-delay:-0.35s"/><path d="M251 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.03s"/><path d="M1449 0l-5 19" style="animation-duration:0.64s;animation-delay:-0.43s"/><path d="M424 0l-5 19" style="animation-duration:0.73s;animation-delay:-0.07s"/><path d="M265 0l-5 19" style="animation-duration:0.63s;animation-delay:-0.46s"/><path d="M1358 0l-5 19" style="animation-duration:0.75s;animation-delay:-0.73s"/><path d="M86 0l-5 19" style="animation-duration:0.60s;animation-delay:-0.46s"/><path d="M576 0l-5 19" style="animation-duration:0.74s;animation-delay:-0.32s"/><path d="M825 0l-5 19" style="animation-duration:0.78s;animation-delay:-0.78s"/><path d="M254 0l-5 19" style="animation-duration:0.71s;animation-delay:-0.70s"/><path d="M103 0l-5 19" style="animation-duration:0.63s;animation-delay:-0.26s"/><path d="M-142 0l-5 19" style="animation-duration:0.79s;animation-delay:-0.70s"/><path d="M263 0l-5 19" style="animation-duration:0.63s;animation-delay:-0.07s"/><path d="M141 0l-5 19" style="animation-duration:0.62s;animation-delay:-0.36s"/><path d="M739 0l-5 19" style="animation-duration:0.66s;animation-delay:-0.05s"/><path d="M961 0l-5 19" style="animation-duration:0.61s;animation-delay:-0.17s"/><path d="M215 0l-5 19" style="animation-duration:0.69s;animation-delay:-0.08s"/><path d="M457 0l-5 19" style="animation-duration:0.68s;animation-delay:-0.64s"/><path d="M701 0l-5 19" style="animation-duration:0.82s;animation-delay:-0.56s"/>` : ''}</g>` : '') + (snowing ? `<g class="eh-snow"><circle cx="926" cy="0" r="2.3" style="animation-duration:6.1s;animation-delay:-1.6s"/><circle cx="808" cy="0" r="1.1" style="animation-duration:9.6s;animation-delay:-7.7s"/><circle cx="119" cy="0" r="1.8" style="animation-duration:8.8s;animation-delay:-3.5s"/><circle cx="183" cy="0" r="1.4" style="animation-duration:7.3s;animation-delay:-7.4s"/><circle cx="148" cy="0" r="1.1" style="animation-duration:8.7s;animation-delay:-8.1s"/><circle cx="-274" cy="0" r="1.1" style="animation-duration:6.3s;animation-delay:-1.4s"/><circle cx="266" cy="0" r="1.4" style="animation-duration:10.7s;animation-delay:-6.7s"/><circle cx="59" cy="0" r="1.8" style="animation-duration:6.6s;animation-delay:-2.2s"/><circle cx="268" cy="0" r="1.4" style="animation-duration:8.9s;animation-delay:-9.1s"/><circle cx="872" cy="0" r="1.1" style="animation-duration:7.3s;animation-delay:-6.7s"/><circle cx="714" cy="0" r="1.4" style="animation-duration:8.2s;animation-delay:-10.3s"/><circle cx="983" cy="0" r="1.1" style="animation-duration:7.7s;animation-delay:-4.9s"/><circle cx="54" cy="0" r="2.3" style="animation-duration:8.2s;animation-delay:-4.9s"/><circle cx="939" cy="0" r="1.4" style="animation-duration:8.7s;animation-delay:-10.7s"/><circle cx="657" cy="0" r="1.1" style="animation-duration:6.6s;animation-delay:-9.4s"/><circle cx="804" cy="0" r="1.4" style="animation-duration:10.9s;animation-delay:-0.4s"/><circle cx="626" cy="0" r="1.8" style="animation-duration:9.5s;animation-delay:-3.9s"/><circle cx="441" cy="0" r="1.4" style="animation-duration:7.4s;animation-delay:-2.2s"/><circle cx="602" cy="0" r="1.4" style="animation-duration:9.8s;animation-delay:-8.6s"/><circle cx="281" cy="0" r="1.4" style="animation-duration:10.1s;animation-delay:-7.3s"/><circle cx="1170" cy="0" r="1.1" style="animation-duration:9.1s;animation-delay:-4.4s"/><circle cx="-85" cy="0" r="1.4" style="animation-duration:8.5s;animation-delay:-0.4s"/><circle cx="-42" cy="0" r="1.1" style="animation-duration:9.8s;animation-delay:-3.1s"/><circle cx="1190" cy="0" r="1.4" style="animation-duration:8.4s;animation-delay:-5.2s"/><circle cx="555" cy="0" r="1.1" style="animation-duration:10.0s;animation-delay:-4.1s"/><circle cx="-303" cy="0" r="2.3" style="animation-duration:9.0s;animation-delay:-6.8s"/><circle cx="1014" cy="0" r="1.1" style="animation-duration:7.6s;animation-delay:-0.3s"/><circle cx="192" cy="0" r="1.8" style="animation-duration:8.5s;animation-delay:-6.0s"/><circle cx="813" cy="0" r="1.8" style="animation-duration:10.9s;animation-delay:-9.0s"/><circle cx="1195" cy="0" r="2.3" style="animation-duration:9.4s;animation-delay:-5.9s"/><circle cx="990" cy="0" r="1.4" style="animation-duration:10.8s;animation-delay:-0.2s"/><circle cx="943" cy="0" r="1.4" style="animation-duration:7.4s;animation-delay:-0.9s"/><circle cx="-177" cy="0" r="1.4" style="animation-duration:9.1s;animation-delay:-9.5s"/><circle cx="1223" cy="0" r="1.8" style="animation-duration:7.5s;animation-delay:-10.2s"/><circle cx="130" cy="0" r="1.4" style="animation-duration:6.4s;animation-delay:-8.3s"/><circle cx="779" cy="0" r="1.4" style="animation-duration:10.5s;animation-delay:-7.6s"/><circle cx="1055" cy="0" r="2.3" style="animation-duration:9.1s;animation-delay:-2.3s"/><circle cx="527" cy="0" r="1.1" style="animation-duration:7.2s;animation-delay:-10.7s"/><circle cx="572" cy="0" r="1.8" style="animation-duration:10.8s;animation-delay:-7.4s"/><circle cx="300" cy="0" r="2.3" style="animation-duration:10.5s;animation-delay:-10.0s"/><circle cx="686" cy="0" r="1.8" style="animation-duration:7.6s;animation-delay:-9.3s"/><circle cx="1138" cy="0" r="1.4" style="animation-duration:7.2s;animation-delay:-1.1s"/><circle cx="162" cy="0" r="1.4" style="animation-duration:10.0s;animation-delay:-0.9s"/><circle cx="1239" cy="0" r="1.1" style="animation-duration:9.2s;animation-delay:-8.4s"/><circle cx="48" cy="0" r="1.1" style="animation-duration:8.8s;animation-delay:-6.9s"/><circle cx="729" cy="0" r="2.3" style="animation-duration:9.6s;animation-delay:-4.6s"/><circle cx="378" cy="0" r="2.3" style="animation-duration:9.0s;animation-delay:-2.7s"/><circle cx="366" cy="0" r="1.1" style="animation-duration:9.0s;animation-delay:-10.6s"/><circle cx="-13" cy="0" r="1.1" style="animation-duration:6.7s;animation-delay:-3.3s"/><circle cx="590" cy="0" r="2.3" style="animation-duration:6.9s;animation-delay:-2.1s"/><circle cx="655" cy="0" r="1.4" style="animation-duration:9.6s;animation-delay:-0.7s"/><circle cx="475" cy="0" r="2.3" style="animation-duration:10.8s;animation-delay:-3.5s"/><circle cx="1075" cy="0" r="1.8" style="animation-duration:10.6s;animation-delay:-2.5s"/><circle cx="823" cy="0" r="1.8" style="animation-duration:10.2s;animation-delay:-0.0s"/><circle cx="783" cy="0" r="1.1" style="animation-duration:6.5s;animation-delay:-1.7s"/><circle cx="690" cy="0" r="1.1" style="animation-duration:8.9s;animation-delay:-4.9s"/><circle cx="209" cy="0" r="1.4" style="animation-duration:9.6s;animation-delay:-10.2s"/><circle cx="1249" cy="0" r="1.1" style="animation-duration:7.8s;animation-delay:-9.0s"/><circle cx="1" cy="0" r="1.4" style="animation-duration:7.9s;animation-delay:-5.0s"/><circle cx="796" cy="0" r="1.1" style="animation-duration:7.2s;animation-delay:-10.4s"/><circle cx="444" cy="0" r="1.1" style="animation-duration:6.6s;animation-delay:-6.6s"/><circle cx="294" cy="0" r="1.1" style="animation-duration:8.5s;animation-delay:-10.6s"/><circle cx="1230" cy="0" r="1.1" style="animation-duration:8.5s;animation-delay:-10.3s"/><circle cx="848" cy="0" r="1.1" style="animation-duration:6.6s;animation-delay:-5.3s"/><circle cx="261" cy="0" r="1.4" style="animation-duration:10.6s;animation-delay:-4.2s"/><circle cx="157" cy="0" r="1.8" style="animation-duration:9.2s;animation-delay:-8.4s"/><circle cx="-175" cy="0" r="1.1" style="animation-duration:7.5s;animation-delay:-3.7s"/><circle cx="1071" cy="0" r="2.3" style="animation-duration:8.2s;animation-delay:-2.4s"/><circle cx="1297" cy="0" r="1.4" style="animation-duration:9.3s;animation-delay:-0.8s"/><circle cx="125" cy="0" r="1.1" style="animation-duration:8.8s;animation-delay:-4.8s"/><circle cx="-25" cy="0" r="1.8" style="animation-duration:10.3s;animation-delay:-2.7s"/><circle cx="422" cy="0" r="1.4" style="animation-duration:10.1s;animation-delay:-0.1s"/><circle cx="936" cy="0" r="1.4" style="animation-duration:10.1s;animation-delay:-0.2s"/><circle cx="602" cy="0" r="1.8" style="animation-duration:10.3s;animation-delay:-0.9s"/><circle cx="1273" cy="0" r="1.4" style="animation-duration:10.9s;animation-delay:-4.9s"/><circle cx="454" cy="0" r="1.1" style="animation-duration:10.8s;animation-delay:-6.6s"/><circle cx="1056" cy="0" r="1.8" style="animation-duration:8.5s;animation-delay:-0.6s"/><circle cx="324" cy="0" r="2.3" style="animation-duration:8.2s;animation-delay:-6.5s"/><circle cx="1160" cy="0" r="2.3" style="animation-duration:9.2s;animation-delay:-0.4s"/><circle cx="-281" cy="0" r="1.8" style="animation-duration:10.1s;animation-delay:-9.1s"/><circle cx="389" cy="0" r="1.8" style="animation-duration:6.1s;animation-delay:-9.0s"/><circle cx="-47" cy="0" r="1.4" style="animation-duration:6.7s;animation-delay:-8.6s"/><circle cx="372" cy="0" r="1.1" style="animation-duration:11.0s;animation-delay:-2.4s"/><circle cx="371" cy="0" r="1.4" style="animation-duration:6.7s;animation-delay:-4.0s"/><circle cx="-316" cy="0" r="1.1" style="animation-duration:9.8s;animation-delay:-8.3s"/><circle cx="-194" cy="0" r="1.8" style="animation-duration:6.2s;animation-delay:-4.5s"/><circle cx="-75" cy="0" r="1.1" style="animation-duration:9.7s;animation-delay:-5.4s"/><circle cx="201" cy="0" r="1.8" style="animation-duration:6.7s;animation-delay:-2.6s"/><circle cx="1189" cy="0" r="2.3" style="animation-duration:6.2s;animation-delay:-2.0s"/><circle cx="384" cy="0" r="1.4" style="animation-duration:6.7s;animation-delay:-7.2s"/></g>` : '') + (cond === 'fog' ? `<rect x="-1500" y="90" width="4000" height="570" fill="url(#eh-fog)"/>` : '');
 return `
 <svg viewBox="0 0 1000 660" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" style="overflow:visible">
-<defs>
-<linearGradient id="eh-wx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3d42"/><stop offset="1" stop-color="#2b2c30"/></linearGradient>
-<linearGradient id="eh-wy" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#27282b"/><stop offset="1" stop-color="#1b1c1e"/></linearGradient>
-<linearGradient id="eh-rx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#27282d"/><stop offset="1" stop-color="#1b1c1f"/></linearGradient>
-<linearGradient id="eh-ry" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e1f23"/><stop offset="1" stop-color="#111214"/></linearGradient>
-<linearGradient id="eh-pv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#23242f"/><stop offset="1" stop-color="#12131a"/></linearGradient>
-${hs ? '' : `<linearGradient id="eh-refl" gradientUnits="userSpaceOnUse" x1="834.7" y1="400.8" x2="896.4" y2="419.5"><stop offset="0" stop-color="#f4ecd6" stop-opacity=".16"/><stop offset="1" stop-color="#f4ecd6" stop-opacity="0"/></linearGradient>`}
-${hs ? '' : `<linearGradient id="eh-drive" gradientUnits="userSpaceOnUse" x1="323.0" y1="463.8" x2="297.9" y2="535.9"><stop offset="0" stop-color="#ffffff" stop-opacity=".09"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>`}
-${hs ? '' : `<linearGradient id="eh-walk" gradientUnits="userSpaceOnUse" x1="229.9" y1="415.6" x2="213.6" y2="462.5"><stop offset="0" stop-color="#ffffff" stop-opacity=".09"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>`}
-${hs ? '' : `<linearGradient id="eh-meter" gradientUnits="userSpaceOnUse" x1="618.1" y1="365.0" x2="617.9" y2="412.3"><stop offset="0" stop-color="#a6a8ad"/><stop offset="1" stop-color="#8d8f94"/></linearGradient>`}
+<defs>${FADES}
+
+
+
+
+
+
+
+
+
 <radialGradient id="eh-floor" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff" stop-opacity=".07"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
 <filter id="eh-soft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
 <filter id="eh-soft3" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
 <filter id="eh-soft2" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
 <filter id="eh-wcsh" x="-60%" y="-40%" width="220%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="3.2"/><feOffset dx="-3.5" dy="2.5"/><feComponentTransfer><feFuncA type="linear" slope=".62"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <filter id="eh-glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-${hs ? hs.defs : `<clipPath id="eh-door"><polygon points="410.4,494.3 238.6,434.5 237.2,319.5 247.6,320.1 258.0,321.1 268.5,322.4 279.1,324.2 289.7,326.3 300.4,328.8 311.1,331.7 321.9,335.0 332.7,338.6 343.6,342.7 354.5,347.1 365.5,352.0 376.5,357.2 387.6,362.9 398.8,368.9 409.9,375.4"/></clipPath>`}<radialGradient id="eh-hzw"><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="eh-skv" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="330"><stop offset="0" stop-color="#ffffff"/><stop offset="0.15" stop-color="#ededed"/><stop offset="0.5" stop-color="#8c8c8c"/><stop offset="0.85" stop-color="#1a1a1a"/><stop offset="1" stop-color="#000000"/></linearGradient><mask id="eh-skym" maskUnits="userSpaceOnUse" x="-1500" y="-300" width="4000" height="1000"><rect x="-1500" y="-300" width="4000" height="1000" fill="url(#eh-skv)"/></mask><mask id="eh-gndm" maskUnits="userSpaceOnUse" x="-1500" y="-300" width="4000" height="1000"><ellipse cx="521" cy="444" rx="1400" ry="172" fill="url(#eh-hzw)"/><rect x="-1500" y="444" width="4000" height="256" fill="#fff"/></mask><linearGradient id="eh-gnd" gradientUnits="userSpaceOnUse" x1="0" y1="272" x2="0" y2="610"><stop offset="0" stop-color="#4e5461" stop-opacity="0"/><stop offset=".24" stop-color="#454a55" stop-opacity=".74"/><stop offset=".45" stop-color="#34373f" stop-opacity=".78"/><stop offset="1" stop-color="#1c1e23" stop-opacity="0"/></linearGradient><linearGradient id="eh-gndg" gradientUnits="userSpaceOnUse" x1="0" y1="272" x2="0" y2="610"><stop offset="0" stop-color="#505257" stop-opacity="0"/><stop offset=".24" stop-color="#46484d" stop-opacity=".74"/><stop offset=".45" stop-color="#34363b" stop-opacity=".78"/><stop offset="1" stop-color="#1c1e23" stop-opacity="0"/></linearGradient><linearGradient id="eh-day" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="420"><stop offset="0" stop-color="#7abaff"/><stop offset="1" stop-color="#5ea8ff"/></linearGradient><radialGradient id="eh-set"><stop offset="0" stop-color="#ff692f"/><stop offset=".48" stop-color="#eda983"/><stop offset=".8" stop-color="#d69ad0"/><stop offset="1" stop-color="#9f7ff0"/></radialGradient><radialGradient id="eh-rise"><stop offset="0" stop-color="#d47027"/><stop offset=".48" stop-color="#bdbcff"/><stop offset=".8" stop-color="#f7cdff"/><stop offset="1" stop-color="#9aa3ff"/></radialGradient><linearGradient id="eh-fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ced6" stop-opacity="0"/><stop offset=".45" stop-color="#c9ced6" stop-opacity=".42"/><stop offset=".8" stop-color="#c9ced6" stop-opacity=".2"/><stop offset="1" stop-color="#c9ced6" stop-opacity="0"/></linearGradient><image id="eh-sun" href="@@ART0@@" width="240" height="240"/><image id="eh-moon" href="@@ART1@@" width="96" height="96"/><image id="eh-c1" href="@@ART2@@" width="440" height="225"/><image id="eh-c2" href="@@ART3@@" width="460" height="113"/><image id="eh-c3" href="@@ART4@@" width="420" height="154"/><filter id="eh-b0" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="0.985" intercept="0.0000"/><feFuncG type="linear" slope="1.000" intercept="0.0000"/><feFuncB type="linear" slope="1.030" intercept="0.0000"/></feComponentTransfer></filter><filter id="eh-b1" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.068" intercept="0.0012"/><feFuncG type="linear" slope="1.084" intercept="0.0014"/><feFuncB type="linear" slope="1.117" intercept="0.0020"/></feComponentTransfer></filter><filter id="eh-b2" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.151" intercept="0.0024"/><feFuncG type="linear" slope="1.169" intercept="0.0028"/><feFuncB type="linear" slope="1.204" intercept="0.0040"/></feComponentTransfer></filter><filter id="eh-b3" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.235" intercept="0.0036"/><feFuncG type="linear" slope="1.253" intercept="0.0042"/><feFuncB type="linear" slope="1.291" intercept="0.0060"/></feComponentTransfer></filter><filter id="eh-b4" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.318" intercept="0.0048"/><feFuncG type="linear" slope="1.338" intercept="0.0056"/><feFuncB type="linear" slope="1.378" intercept="0.0080"/></feComponentTransfer></filter><filter id="eh-b5" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.401" intercept="0.0060"/><feFuncG type="linear" slope="1.422" intercept="0.0070"/><feFuncB type="linear" slope="1.465" intercept="0.0100"/></feComponentTransfer></filter><filter id="eh-b6" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.484" intercept="0.0072"/><feFuncG type="linear" slope="1.507" intercept="0.0084"/><feFuncB type="linear" slope="1.552" intercept="0.0120"/></feComponentTransfer></filter><filter id="eh-b7" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.567" intercept="0.0084"/><feFuncG type="linear" slope="1.591" intercept="0.0098"/><feFuncB type="linear" slope="1.639" intercept="0.0140"/></feComponentTransfer></filter><filter id="eh-b8" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.650" intercept="0.0096"/><feFuncG type="linear" slope="1.676" intercept="0.0112"/><feFuncB type="linear" slope="1.726" intercept="0.0160"/></feComponentTransfer></filter><filter id="eh-b9" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.734" intercept="0.0108"/><feFuncG type="linear" slope="1.760" intercept="0.0126"/><feFuncB type="linear" slope="1.813" intercept="0.0180"/></feComponentTransfer></filter><filter id="eh-b10" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.817" intercept="0.0120"/><feFuncG type="linear" slope="1.844" intercept="0.0140"/><feFuncB type="linear" slope="1.900" intercept="0.0200"/></feComponentTransfer></filter>${hs ? '' : `<clipPath id="eh-pvc"><polygon points="566.6,298.9 791.8,250.6 712.2,187.3 487.5,232.9"/></clipPath>`}
+${hs.defs}<radialGradient id="eh-hzw"><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="eh-skv" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="330"><stop offset="0" stop-color="#ffffff"/><stop offset="0.15" stop-color="#ededed"/><stop offset="0.5" stop-color="#8c8c8c"/><stop offset="0.85" stop-color="#1a1a1a"/><stop offset="1" stop-color="#000000"/></linearGradient><mask id="eh-skym" maskUnits="userSpaceOnUse" x="-1500" y="-300" width="4000" height="1000"><rect x="-1500" y="-300" width="4000" height="1000" fill="url(#eh-skv)"/></mask><mask id="eh-gndm" maskUnits="userSpaceOnUse" x="-1500" y="-300" width="4000" height="1000"><ellipse cx="521" cy="444" rx="1400" ry="172" fill="url(#eh-hzw)"/><rect x="-1500" y="444" width="4000" height="256" fill="#fff"/></mask><linearGradient id="eh-gnd" gradientUnits="userSpaceOnUse" x1="0" y1="272" x2="0" y2="610"><stop offset="0" stop-color="#4e5461" stop-opacity="0"/><stop offset=".24" stop-color="#454a55" stop-opacity=".74"/><stop offset=".45" stop-color="#34373f" stop-opacity=".78"/><stop offset="1" stop-color="#1c1e23" stop-opacity="0"/></linearGradient><linearGradient id="eh-gndg" gradientUnits="userSpaceOnUse" x1="0" y1="272" x2="0" y2="610"><stop offset="0" stop-color="#505257" stop-opacity="0"/><stop offset=".24" stop-color="#46484d" stop-opacity=".74"/><stop offset=".45" stop-color="#34363b" stop-opacity=".78"/><stop offset="1" stop-color="#1c1e23" stop-opacity="0"/></linearGradient><linearGradient id="eh-day" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="420"><stop offset="0" stop-color="#7abaff"/><stop offset="1" stop-color="#5ea8ff"/></linearGradient><radialGradient id="eh-set"><stop offset="0" stop-color="#ff692f"/><stop offset=".48" stop-color="#eda983"/><stop offset=".8" stop-color="#d69ad0"/><stop offset="1" stop-color="#9f7ff0"/></radialGradient><radialGradient id="eh-rise"><stop offset="0" stop-color="#d47027"/><stop offset=".48" stop-color="#bdbcff"/><stop offset=".8" stop-color="#f7cdff"/><stop offset="1" stop-color="#9aa3ff"/></radialGradient><linearGradient id="eh-fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ced6" stop-opacity="0"/><stop offset=".45" stop-color="#c9ced6" stop-opacity=".42"/><stop offset=".8" stop-color="#c9ced6" stop-opacity=".2"/><stop offset="1" stop-color="#c9ced6" stop-opacity="0"/></linearGradient><image id="eh-sun" href="@@ART0@@" width="240" height="240"/><image id="eh-moon" href="@@ART1@@" width="96" height="96"/><image id="eh-c1" href="@@ART2@@" width="440" height="225"/><image id="eh-c2" href="@@ART3@@" width="460" height="113"/><image id="eh-c3" href="@@ART4@@" width="420" height="154"/><filter id="eh-b1" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.068" intercept="0.0012"/><feFuncG type="linear" slope="1.084" intercept="0.0014"/><feFuncB type="linear" slope="1.117" intercept="0.0020"/></feComponentTransfer></filter><filter id="eh-b2" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.151" intercept="0.0024"/><feFuncG type="linear" slope="1.169" intercept="0.0028"/><feFuncB type="linear" slope="1.204" intercept="0.0040"/></feComponentTransfer></filter><filter id="eh-b3" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.235" intercept="0.0036"/><feFuncG type="linear" slope="1.253" intercept="0.0042"/><feFuncB type="linear" slope="1.291" intercept="0.0060"/></feComponentTransfer></filter><filter id="eh-b4" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.318" intercept="0.0048"/><feFuncG type="linear" slope="1.338" intercept="0.0056"/><feFuncB type="linear" slope="1.378" intercept="0.0080"/></feComponentTransfer></filter><filter id="eh-b5" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.401" intercept="0.0060"/><feFuncG type="linear" slope="1.422" intercept="0.0070"/><feFuncB type="linear" slope="1.465" intercept="0.0100"/></feComponentTransfer></filter><filter id="eh-b6" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.484" intercept="0.0072"/><feFuncG type="linear" slope="1.507" intercept="0.0084"/><feFuncB type="linear" slope="1.552" intercept="0.0120"/></feComponentTransfer></filter><filter id="eh-b7" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.567" intercept="0.0084"/><feFuncG type="linear" slope="1.591" intercept="0.0098"/><feFuncB type="linear" slope="1.639" intercept="0.0140"/></feComponentTransfer></filter><filter id="eh-b8" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.650" intercept="0.0096"/><feFuncG type="linear" slope="1.676" intercept="0.0112"/><feFuncB type="linear" slope="1.726" intercept="0.0160"/></feComponentTransfer></filter><filter id="eh-b9" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.734" intercept="0.0108"/><feFuncG type="linear" slope="1.760" intercept="0.0126"/><feFuncB type="linear" slope="1.813" intercept="0.0180"/></feComponentTransfer></filter><filter id="eh-b10" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%"><feComponentTransfer><feFuncR type="linear" slope="1.817" intercept="0.0120"/><feFuncG type="linear" slope="1.844" intercept="0.0140"/><feFuncB type="linear" slope="1.900" intercept="0.0200"/></feComponentTransfer></filter>
 </defs>
-${skyBack}<g transform="${hs ? hs.view : ''}">${hs ? hs.ground : `<ellipse cx="630.5" cy="459.5" rx="580" ry="210" fill="url(#eh-floor)"/><polygon points="410.2,515.8 984.2,377.8 619.0,271.9 57.0,391.4" fill="#000000" opacity=".5" filter="url(#eh-soft)"/><polygon points="210.8,536.7 426.4,485.7 270.2,431.8 57.1,479.6" fill="url(#eh-drive)" filter="url(#eh-soft)"/><polygon points="105.7,448.3 254.8,415.2 236.6,409.0 87.7,441.8" fill="url(#eh-walk)" filter="url(#eh-soft)"/>`}<g ${lf}>${hs ? hs.back : `<polygon points="956.1,236.3 608.5,144.1 583.2,136.1" fill="#2a2b30" /><polygon points="111.8,240.4 608.5,144.1 583.2,136.1 485.5,154.8" fill="#2a2b30" />
-<polygon points="254.2,424.0 134.9,382.9 132.4,238.4 252.5,276.0" fill="url(#eh-wx)" stroke="#3a3c41" stroke-width=".8" stroke-linejoin="round"/><clipPath id="eh-alc"><polygon points="253.8,424.1 205.4,407.4 203.7,287.4 252.4,303.0"/></clipPath><polygon points="253.8,424.1 205.4,407.4 203.7,287.4 252.4,303.0" fill="#0a0b0d" /><g clip-path="url(#eh-alc)"><polygon points="254.2,424.0 317.2,410.0 268.5,393.6 205.8,407.3" fill="#15161a" /><polygon points="205.8,407.3 268.5,393.6 267.2,274.5 204.1,287.3" fill="url(#eh-wy)" /></g><polygon points="189.2,383.1 149.0,369.4 147.9,303.0 148.2,296.8 149.2,291.1 151.0,286.1 153.4,282.0 156.3,278.9 159.8,277.0 163.5,276.4 167.4,277.0 171.4,278.9 175.2,282.0 178.8,286.1 181.9,291.1 184.5,296.9 186.5,303.2 187.7,309.7 188.2,316.1" fill="#111214" />`}</g>${hs && !noSol ? hs.pv2 + (snowing && hs.pv2d ? `<path d="${hs.pv2d}" fill="#eef3fa" opacity=".5"/>` : '') : ''}<g fill="${pane}" ${glow}>${hs ? hs.panes2 : `<polygon points="186.1,377.3 151.8,365.7 150.8,304.0 151.1,298.7 151.9,293.8 153.5,289.5 155.5,286.0 158.0,283.4 161.0,281.8 164.2,281.3 167.5,281.8 170.9,283.4 174.1,286.0 177.2,289.6 179.8,293.9 182.1,298.8 183.7,304.1 184.8,309.6 185.2,315.2"/>`}</g><g ${lf}>${hs ? (hs.closed2 && (here2 || wcOnly2) ? hs.front.replace(hs.closed2, hs.open2) : hs.front) : `<path d="M168.5 371.5 L167.1 281.9" fill="none" stroke="#111214" stroke-width="2.2" /><path d="M184.8 315.3 L150.4 304.0" fill="none" stroke="#111214" stroke-width="2.2" /><path d="M185.3 346.4 L150.9 334.9" fill="none" stroke="#111214" stroke-width="2.2" />
-<polygon points="231.3,278.0 111.8,240.4 485.5,154.8 472.7,223.2" fill="url(#eh-rx)" /><path d="M458.4 226.4 L474.0 216.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M429.9 232.9 L476.6 202.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M401.4 239.4 L479.2 188.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M372.9 245.8 L481.7 175.0" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M344.5 252.3 L484.3 161.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M316.2 258.7 L471.5 158.0" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M287.8 265.2 L443.6 164.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M259.6 271.6 L415.8 170.8" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M231.3 278.0 L387.9 177.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M219.1 274.2 L360.1 183.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M206.9 270.3 L332.4 189.9" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M194.8 266.5 L304.7 196.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M182.8 262.7 L277.0 202.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M170.8 258.9 L249.4 208.9" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M158.9 255.2 L221.8 215.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M147.0 251.5 L194.2 221.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M135.2 247.7 L166.7 227.8" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M123.5 244.0 L139.2 234.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M231.3 278.0 L472.7 223.2" fill="none" stroke="#0b0c0d" stroke-width="2" /><path d="M111.8 240.4 L485.5 154.8" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><polygon points="111.8,240.4 231.3,278.0 231.4,286.8 112.0,248.9" fill="#303136" /><path d="M111.8 240.4 L231.3 278.0" fill="none" stroke="#494b51" stroke-width="1" />
-<polygon points="423.7,498.9 226.3,430.2 224.4,281.7 423.1,344.6" fill="url(#eh-wx)" stroke="#3a3c41" stroke-width=".8" stroke-linejoin="round"/>`}
-${here || wcOnly ? hs ? hs.inside : `<polygon points="410.4,494.3 238.6,434.5 237.2,319.5 247.6,320.1 258.0,321.1 268.5,322.4 279.1,324.2 289.7,326.3 300.4,328.8 311.1,331.7 321.9,335.0 332.7,338.6 343.6,342.7 354.5,347.1 365.5,352.0 376.5,357.2 387.6,362.9 398.8,368.9 409.9,375.4" fill="#0b0c0d" /><g clip-path="url(#eh-door)"><polygon points="410.4,494.3 698.4,425.9 523.5,370.8 238.6,434.5" fill="#1c1d20" /><linearGradient id="eh-iw" gradientUnits="userSpaceOnUse" x1="238.0" y1="385.9" x2="364.2" y2="358.5"><stop offset="0" stop-color="#2b2c31"/><stop offset="1" stop-color="#131417"/></linearGradient><polygon points="238.6,434.5 523.5,370.8 523.6,229.7 236.8,288.1" fill="url(#eh-iw)" /><polygon points="698.4,425.9 523.5,370.8 523.6,229.7 699.7,280.2" fill="#101113" /></g>` : hs ? hs.closed : `<g clip-path="url(#eh-door)"><polygon points="410.4,494.3 238.6,434.5 237.2,319.5 247.6,320.1 258.0,321.1 268.5,322.4 279.1,324.2 289.7,326.3 300.4,328.8 311.1,331.7 321.9,335.0 332.7,338.6 343.6,342.7 354.5,347.1 365.5,352.0 376.5,357.2 387.6,362.9 398.8,368.9 409.9,375.4" fill="#303136" /><polygon points="407.9,489.6 390.7,483.7 390.5,447.8 407.8,453.7" fill="#2a2b30" /><path d="M403.6 488.1 L403.5 452.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M399.3 486.6 L399.1 450.7" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M395.0 485.1 L394.8 449.3" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M407.8 453.7 L390.5 447.8 L390.7 483.7" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M390.7 483.7 L407.9 489.6 L407.8 453.7" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="385.8,481.9 368.7,476.0 368.5,440.3 385.6,446.1" fill="#2a2b30" /><path d="M381.5 480.5 L381.3 444.7" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M377.2 479.0 L377.0 443.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M373.0 477.5 L372.8 441.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M385.6 446.1 L368.5 440.3 L368.7 476.0" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M368.7 476.0 L385.8 481.9 L385.6 446.1" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="363.9,474.3 346.9,468.5 346.7,432.9 363.6,438.7" fill="#2a2b30" /><path d="M359.6 472.9 L359.4 437.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M355.4 471.4 L355.1 435.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M351.1 469.9 L350.9 434.4" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M363.6 438.7 L346.7 432.9 L346.9 468.5" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M346.9 468.5 L363.9 474.3 L363.6 438.7" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="342.1,466.8 325.3,461.0 325.0,425.6 341.8,431.3" fill="#2a2b30" /><path d="M337.9 465.3 L337.6 429.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M333.7 463.9 L333.4 428.4" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M329.5 462.4 L329.2 427.0" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M341.8 431.3 L325.0 425.6 L325.3 461.0" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M325.3 461.0 L342.1 466.8 L341.8 431.3" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="320.6,459.3 303.9,453.5 303.6,418.3 320.3,423.9" fill="#2a2b30" /><path d="M316.4 457.9 L316.1 422.5" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M312.2 456.4 L311.9 421.1" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M308.1 455.0 L307.7 419.7" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M320.3 423.9 L303.6 418.3 L303.9 453.5" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M303.9 453.5 L320.6 459.3 L320.3 423.9" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="299.2,451.9 282.7,446.2 282.3,411.1 298.9,416.7" fill="#2a2b30" /><path d="M295.1 450.5 L294.7 415.3" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M290.9 449.0 L290.6 413.9" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M286.8 447.6 L286.5 412.5" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M298.9 416.7 L282.3 411.1 L282.7 446.2" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M282.7 446.2 L299.2 451.9 L298.9 416.7" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="278.0,444.5 261.7,438.9 261.3,403.9 277.7,409.5" fill="#2a2b30" /><path d="M273.9 443.1 L273.6 408.1" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M269.8 441.7 L269.5 406.7" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M265.8 440.3 L265.4 405.3" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M277.7 409.5 L261.3 403.9 L261.7 438.9" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M261.7 438.9 L278.0 444.5 L277.7 409.5" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="257.0,437.3 240.8,431.6 240.4,396.8 256.6,402.3" fill="#2a2b30" /><path d="M253.0 435.9 L252.6 401.0" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M248.9 434.4 L248.5 399.6" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M244.9 433.0 L244.5 398.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M256.6 402.3 L240.4 396.8 L240.8 431.6" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M240.8 431.6 L257.0 437.3 L256.6 402.3" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="407.8,446.1 390.5,440.3 390.3,404.3 407.6,410.0" fill="#2a2b30" /><path d="M403.4 444.7 L403.3 408.6" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M399.1 443.2 L398.9 407.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M394.8 441.8 L394.6 405.7" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M407.6 410.0 L390.3 404.3 L390.5 440.3" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M390.5 440.3 L407.8 446.1 L407.6 410.0" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="385.6,438.6 368.4,432.8 368.2,397.0 385.4,402.7" fill="#2a2b30" /><path d="M381.3 437.2 L381.1 401.3" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M377.0 435.7 L376.8 399.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M372.7 434.3 L372.5 398.4" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M385.4 402.7 L368.2 397.0 L368.4 432.8" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M368.4 432.8 L385.6 438.6 L385.4 402.7" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="363.6,431.2 346.6,425.5 346.4,389.8 363.3,395.4" fill="#2a2b30" /><path d="M359.3 429.8 L359.1 394.0" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M355.1 428.3 L354.8 392.6" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M350.8 426.9 L350.6 391.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M363.3 395.4 L346.4 389.8 L346.6 425.5" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M346.6 425.5 L363.6 431.2 L363.3 395.4" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="341.8,423.8 325.0,418.1 324.7,382.6 341.5,388.2" fill="#2a2b30" /><path d="M337.6 422.4 L337.3 386.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M333.4 421.0 L333.1 385.4" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M329.2 419.6 L328.9 384.0" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M341.5 388.2 L324.7 382.6 L325.0 418.1" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M325.0 418.1 L341.8 423.8 L341.5 388.2" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="320.2,416.5 303.5,410.9 303.2,375.5 319.9,381.0" fill="#2a2b30" /><path d="M316.0 415.1 L315.7 379.6" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M311.8 413.7 L311.5 378.3" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M307.7 412.3 L307.4 376.9" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M319.9 381.0 L303.2 375.5 L303.5 410.9" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M303.5 410.9 L320.2 416.5 L319.9 381.0" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="298.8,409.3 282.3,403.7 281.9,368.5 298.5,373.9" fill="#2a2b30" /><path d="M294.6 407.9 L294.3 372.6" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M290.5 406.5 L290.2 371.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M286.4 405.1 L286.0 369.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M298.5 373.9 L281.9 368.5 L282.3 403.7" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M282.3 403.7 L298.8 409.3 L298.5 373.9" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="277.6,402.1 261.2,396.6 260.8,361.5 277.2,366.9" fill="#2a2b30" /><path d="M273.5 400.7 L273.1 365.5" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M269.4 399.3 L269.0 364.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M265.3 398.0 L264.9 362.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M277.2 366.9 L260.8 361.5 L261.2 396.6" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M261.2 396.6 L277.6 402.1 L277.2 366.9" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="256.6,395.0 240.3,389.5 239.9,354.6 256.2,359.9" fill="#2a2b30" /><path d="M252.5 393.6 L252.1 358.6" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M248.4 392.3 L248.0 357.3" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M244.4 390.9 L244.0 355.9" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M256.2 359.9 L239.9 354.6 L240.3 389.5" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M240.3 389.5 L256.6 395.0 L256.2 359.9" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="407.6,402.5 390.3,396.8 390.1,360.6 407.4,366.2" fill="#2a2b30" /><path d="M403.2 401.0 L403.1 364.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M398.9 399.6 L398.7 363.4" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M394.6 398.2 L394.4 362.0" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M407.4 366.2 L390.1 360.6 L390.3 396.8" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M390.3 396.8 L407.6 402.5 L407.4 366.2" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="385.3,395.1 368.2,389.5 368.0,353.5 385.1,359.0" fill="#2a2b30" /><path d="M381.0 393.7 L380.8 357.7" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M376.7 392.3 L376.5 356.3" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M372.5 390.9 L372.2 354.9" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M385.1 359.0 L368.0 353.5 L368.2 389.5" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M368.2 389.5 L385.3 395.1 L385.1 359.0" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="363.3,387.9 346.3,382.3 346.0,346.5 363.1,351.9" fill="#2a2b30" /><path d="M359.0 386.5 L358.8 350.6" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M354.8 385.1 L354.5 349.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M350.5 383.7 L350.3 347.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M363.1 351.9 L346.0 346.5 L346.3 382.3" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M346.3 382.3 L363.3 387.9 L363.1 351.9" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="341.5,380.7 324.6,375.2 324.3,339.5 341.2,344.9" fill="#2a2b30" /><path d="M337.2 379.3 L337.0 343.5" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M333.0 377.9 L332.7 342.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M328.8 376.5 L328.5 340.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M341.2 344.9 L324.3 339.5 L324.6 375.2" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M324.6 375.2 L341.5 380.7 L341.2 344.9" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="319.8,373.6 303.1,368.1 302.8,332.5 319.5,337.9" fill="#2a2b30" /><path d="M315.6 372.2 L315.3 336.6" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M311.5 370.8 L311.1 335.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M307.3 369.5 L307.0 333.9" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M319.5 337.9 L302.8 332.5 L303.1 368.1" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M303.1 368.1 L319.8 373.6 L319.5 337.9" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="298.4,366.5 281.8,361.1 281.5,325.7 298.0,331.0" fill="#2a2b30" /><path d="M294.2 365.2 L293.9 329.7" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M290.1 363.8 L289.7 328.3" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M286.0 362.4 L285.6 327.0" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M298.0 331.0 L281.5 325.7 L281.8 361.1" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M281.8 361.1 L298.4 366.5 L298.0 331.0" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="277.1,359.5 260.7,354.1 260.3,318.9 276.8,324.2" fill="#2a2b30" /><path d="M273.0 358.2 L272.6 322.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M268.9 356.8 L268.5 321.5" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M264.8 355.5 L264.4 320.2" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M276.8 324.2 L260.3 318.9 L260.7 354.1" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M260.7 354.1 L277.1 359.5 L276.8 324.2" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><polygon points="256.1,352.6 239.8,347.2 239.4,312.1 255.7,317.4" fill="#2a2b30" /><path d="M252.0 351.2 L251.6 316.1" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M247.9 349.9 L247.5 314.8" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M243.9 348.6 L243.4 313.5" fill="none" stroke="#232428" stroke-width="0.5" /><path d="M255.7 317.4 L239.4 312.1 L239.8 347.2" fill="none" stroke="#17181b" stroke-width="0.8" stroke-linejoin="round"/><path d="M239.8 347.2 L256.1 352.6 L255.7 317.4" fill="none" stroke="#44454b" stroke-width="0.7" stroke-linejoin="round"/><path d="M410.3 450.7 L238.1 392.4" fill="none" stroke="#141517" stroke-width="1.0" /><path d="M410.1 407.1 L237.5 350.1" fill="none" stroke="#141517" stroke-width="1.0" /><path d="M366.5 423.7 L366.4 406.3" fill="none" stroke="#08090a" stroke-width="1.8" stroke-linecap="round"/><path d="M363.0 422.5 L362.8 405.1" fill="none" stroke="#08090a" stroke-width="1.8" stroke-linecap="round"/><path d="M280.3 394.7 L280.2 377.6" fill="none" stroke="#08090a" stroke-width="1.8" stroke-linecap="round"/><path d="M276.9 393.5 L276.7 376.5" fill="none" stroke="#08090a" stroke-width="1.8" stroke-linecap="round"/></g>`}
-${hs ? hs.frame + hs.side : `<polygon points="410.4,494.3 238.6,434.5 237.2,319.5 247.6,320.1 258.0,321.1 268.5,322.4 279.1,324.2 289.7,326.3 300.4,328.8 311.1,331.7 321.9,335.0 332.7,338.6 343.6,342.7 354.5,347.1 365.5,352.0 376.5,357.2 387.6,362.9 398.8,368.9 409.9,375.4" fill="none" stroke="#4a4c52" stroke-width="1.2" stroke-linejoin="round"/><path d="M237.1 314.6 L247.5 315.2 L258.0 316.2 L268.5 317.5 L279.1 319.2 L289.7 321.3 L300.3 323.8 L311.1 326.7 L321.9 330.0 L332.7 333.6 L343.6 337.7 L354.5 342.1 L365.5 346.9 L376.5 352.2 L387.6 357.8 L398.7 363.9 L409.9 370.3" fill="none" stroke="#4b4d53" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon points="423.7,498.9 932.4,377.5 935.3,233.5 423.1,344.6" fill="url(#eh-wy)" stroke="#3a3c41" stroke-width=".8" stroke-linejoin="round"/>`}</g>
-${hs ? hs.refl : `<polygon points="800.3,409.0 868.8,392.7 930.6,411.1 861.9,427.9" fill="url(#eh-refl)" filter="url(#eh-soft2)"`} opacity="${lit ? 1 : sunnyH ? 0.2 : 0}"/>
-${hs ? hs.frames : `<polygon points="798.7,363.4 873.1,346.2 874.2,286.2 799.6,302.8" fill="#111214" /><polygon points="665.0,357.8 701.3,349.6 701.6,314.4 665.2,322.4" fill="#111214" />`}<g fill="${pane}" ${glow}>${hs ? hs.panes : `<polygon points="802.1,359.0 835.3,351.4 836.1,298.7 802.8,306.1"/><polygon points="840.0,347.4 868.6,340.8 869.4,294.1 840.8,300.5"/><polygon points="668.4,353.3 698.7,346.4 698.9,319.0 668.6,325.8"/>`}</g>${hs ? hs.bars : `<path d="M802.4 359.1 L871.0 343.3" fill="none" stroke="#55575d" stroke-width="1" /><polygon points="839.3,329.4 840.6,329.1 840.7,319.5 839.4,319.8" fill="#a3a6ac" />`}
-${hs && hs.bays ? hs.bays([here, !ghost && look.carPic, look.body, wcOnly, plugged, flowMix(hs.carD, evParts), led], [here2, !ghost2 && look.carPic2, look.body2, wcOnly2, plugged2, flowMix(hs.carD2, evParts2), led2]) : ''}${hs ? (noSol && !hs.bare ? (look.gridDown && hs.pipesX || hs.pipes).replace(`<path class="pipe" d="${hs.solar}"/>`, '') : (look.gridDown && hs.pipesX || hs.pipes)) + `<g transform="${hs.bat}">` : `<polygon points="607.7,419.2 631.9,413.5 632.2,364.4 607.9,369.9" fill="#000000" opacity=".55" filter="url(#eh-soft3)"/>${look.gridDown ? '<path class="pipe" d="M613.5 410.9 L613.3 453.6 L645.0 464.0"/><path class="pipe" d="M695.0 480.3 L761.7 502.0"/>' : '<path class="pipe" d="M761.7 502.0 L613.3 453.6 L613.5 410.9"/>'}<path class="pipe" d="M620.6 374.6 L797.7 334.3"/>`}${noBat ? '' : `<path class="pipe" d="${wireOut}"/>`}${hs ? '' : `<path class="pipe" d="M613.7 363.6 L614.0 318.5"/>`}${noBat ? '' : battS >= 0 ? flow(wireOut, battS, 'battery', 0, 1) : flowMix(wireIn, battParts)}${noBat ? '' : ((s_) => hs && hs.batAt ? hs.batAt(s_, look.unit && look.unit.out, 'M501.9 401.6 L606.7 377.8') : s_)(look.unit ? look.unit.svg + (look.unit.mark ? look.unit.mark(pwSocV) : '') : hs && hs.pw3 ? hs.pw3(pwLit / 85.5, pwPulse) : `<polygon points="478.6,501.5 544.6,485.6 517.5,476.5 451.6,492.2" fill="#000000" opacity=".6" filter="url(#eh-soft2)"/><polygon points="505.8,479.3 528.5,473.8 528.6,398.7 505.9,388.5" fill="#000000" opacity=".5" filter="url(#eh-soft2)"/><polygon points="478.6,489.9 518.4,480.4 562.6,497.3 522.8,507.0" fill="#ffffff" opacity=".05" filter="url(#eh-soft2)"/><polygon points="478.6,489.9 468.1,486.3 467.9,396.0 478.5,399.4" fill="#0c0d0f" /><polygon points="478.5,399.4 518.5,390.4 507.9,387.0 467.9,396.0" fill="#1b1c1f" />${pwLit > 0 ? `<polygon points="476.5,486.8 469.8,484.5 469.8,${484.5 - pwLit} 476.5,${486.8 - pwLit}" fill="#00E286" ${pwPulse ? 'class="eh-soe" ' : ''}filter="url(#eh-glow)"/>` : ''}<polygon points="478.6,489.9 518.4,480.4 518.5,390.4 478.5,399.4" fill="#dcdde0" stroke="#dcdde0" stroke-width="3" stroke-linejoin="round"/><polygon points="482.5,399.4 518.1,391.4 518.0,462.5" fill="#ecedef" stroke="#ecedef" stroke-width="1.5" stroke-linejoin="round"/><polygon points="493.0,414.7 495.8,413.0 498.5,412.1 501.3,411.7 504.1,412.2 503.0,413.3 500.8,413.0 498.5,413.2 496.3,414.0 494.1,415.3" fill="#ffffff" /><polygon points="494.5,416.1 496.9,414.7 498.5,414.2 500.2,413.9 502.6,414.2 501.9,415.5 499.9,415.3 499.5,415.3 498.5,426.3 497.6,415.8 497.2,415.9 495.2,417.0" fill="#ffffff" />`)}${hs ? '</g>' : ''}
-${look.gridDown ? `<g style="${look.gridDown === 'off' ? '--gxt:#ffb020;--gxs:#9c6400' : '--gxt:#ff453a;--gxs:#9e141b'}">${hs ? hs.gridX : ((t) => '<g style="fill:var(--gxt)" opacity=".5" filter="url(#eh-soft2)">' + t + '</g><g style="fill:var(--gxs)"><polygon points="649.8,472.8 693.1,473.9 693.1,470.9 649.8,469.9"/><polygon points="693.1,473.9 693.4,472.4 693.4,469.5 693.1,470.9"/><polygon points="667.8,478.7 672.9,478.8 673.0,475.9 667.8,475.7"/><polygon points="672.9,478.8 675.4,466.6 675.5,463.7 673.0,475.9"/></g><g style="fill:var(--gxt)">' + t + '</g>')('<polygon points="649.8,469.9 693.1,470.9 693.4,469.5 650.2,468.4"/><polygon points="670.3,463.5 667.8,475.7 673.0,475.9 675.5,463.7"/>')}</g>` : gridW >= 0 ? flow((hs ? hs.grid[0] : 'M761.7 502.0 L613.3 453.6 L613.5 410.9'), gridW, 'grid', 0, 1) : flowMix((hs ? hs.grid[1] : 'M613.5 410.9 L613.3 453.6 L761.7 502.0'), outParts)}${homeParts.slice(1).map((q, i) => `<path class="pipe" d="${(hs ? hs.home[i + 1] : ['M620.6 381.9 L797.6 341.5', 'M620.5 389.3 L797.5 348.7'][i])}"/>`).join('')}${homeParts.map((q, i) => flow((hs ? hs.home[i] : ['M620.6 374.6 L797.7 334.3', 'M620.6 381.9 L797.6 341.5', 'M620.5 389.3 L797.5 348.7'][i]), q.w, q.src)).join('')}${noSol ? '' : flow((hs ? hs.solar : 'M614.0 318.5 L613.7 363.6'), solarW, 'solar', 0, 1)}
-${hs ? hs.meter : `<polygon points="610.9,413.9 606.5,412.5 606.8,365.2 611.2,366.5" fill="#55575c" /><polygon points="611.2,366.5 625.1,363.4 620.7,362.0 606.8,365.2" fill="#b9bbbf" /><polygon points="610.9,413.9 624.8,410.7 625.1,363.4 611.2,366.5" fill="url(#eh-meter)" stroke="#8d8f94" stroke-width="1.6" stroke-linejoin="round"/><path d="M610.9 413.9 L611.2 366.5" fill="none" stroke="#6a6c71" stroke-width="1.0" /><circle cx="617.9" cy="402.9" r="5.2" fill="#ffffff" opacity=".22" filter="url(#eh-soft3)"/><circle cx="617.9" cy="402.9" r="3.5" fill="#ffffff" stroke="#73757a" stroke-width=".7"/>`}
+${skyBack}<g transform="${hs.view}">${hs.ground}<g ${lf}>${hs.back}</g>${noSol ? '' : hs.pv2 + (snowing && hs.pv2d ? `<path d="${hs.pv2d}" fill="#eef3fa" opacity=".5"/>` : '')}<g fill="${pane}" ${glow}>${hs.panes2}</g><g ${lf}>${hs.closed2 && (here2 || wcOnly2) ? hs.front.replace(hs.closed2, hs.open2) : hs.front}
+${here || wcOnly ? hs.inside : hs.closed}
+${hs.frame + hs.side}</g>
+${hs.refl} opacity="${lit ? 1 : sunnyH ? 0.2 : 0}"/>
+${hs.frames}<g fill="${pane}" ${glow}>${hs.panes}</g>${hs.bars}
+${hs.bays ? hs.bays([here, !ghost && look.carPic, look.body, wcOnly, plugged, flowMix(hs.carD, evParts, hs.carW), led], [here2, !ghost2 && look.carPic2, look.body2, wcOnly2, plugged2, flowMix(hs.carD2, evParts2, hs.carW2), led2]) : ''}${(noSol && !hs.bare ? (look.gridDown && hs.pipesX || hs.pipes).replace(`<path class="pipe" d="${hs.solar}"/>`, '') : (look.gridDown && hs.pipesX || hs.pipes)) + `<g transform="${hs.bat}">`}${noBat || hs.bare ? '' : `<path class="pipe" d="${wireOut}"/>`}${noBat ? '' : battS >= 0 ? flow(wireOut, battS, 'battery', 0, 1) : flowMix(wireIn, battParts)}${noBat ? '' : ((u_) => { const s_ = u_.replace(/<polygon points="([^"]*)" fill="#00E286" class="eh-soe" filter="url[(]#eh-glow[)]"[/]>/, (_, p) => light(p)); return hs.batAt ? hs.batAt(s_, look.unit && look.unit.out, 'M501.9 401.6 L606.7 377.8') : s_; })(look.unit ? look.unit.svg + (look.unit.mark ? look.unit.mark(pwSocV) : '') : hs.pw3 ? hs.pw3(pwLit / 85.5, pwPulse) : `<polygon points="478.6,501.5 544.6,485.6 517.5,476.5 451.6,492.2" fill="#000000" opacity=".6" filter="url(#eh-soft2)"/><polygon points="505.8,479.3 528.5,473.8 528.6,398.7 505.9,388.5" fill="#000000" opacity=".5" filter="url(#eh-soft2)"/><polygon points="478.6,489.9 518.4,480.4 562.6,497.3 522.8,507.0" fill="#ffffff" opacity=".05" filter="url(#eh-soft2)"/><polygon points="478.6,489.9 468.1,486.3 467.9,396.0 478.5,399.4" fill="#0c0d0f" /><polygon points="478.5,399.4 518.5,390.4 507.9,387.0 467.9,396.0" fill="#1b1c1f" />${pwLit > 0 ? `<polygon points="476.5,486.8 469.8,484.5 469.8,${484.5 - pwLit} 476.5,${486.8 - pwLit}" fill="#00E286" ${pwPulse ? 'class="eh-soe" ' : ''}filter="url(#eh-glow)"/>` : ''}<polygon points="478.6,489.9 518.4,480.4 518.5,390.4 478.5,399.4" fill="#dcdde0" stroke="#dcdde0" stroke-width="3" stroke-linejoin="round"/><polygon points="482.5,399.4 518.1,391.4 518.0,462.5" fill="#ecedef" stroke="#ecedef" stroke-width="1.5" stroke-linejoin="round"/><polygon points="493.0,414.7 495.8,413.0 498.5,412.1 501.3,411.7 504.1,412.2 503.0,413.3 500.8,413.0 498.5,413.2 496.3,414.0 494.1,415.3" fill="#ffffff" /><polygon points="494.5,416.1 496.9,414.7 498.5,414.2 500.2,413.9 502.6,414.2 501.9,415.5 499.9,415.3 499.5,415.3 498.5,426.3 497.6,415.8 497.2,415.9 495.2,417.0" fill="#ffffff" />`)}</g>
+${look.gridDown ? `<g style="${look.gridDown === 'off' ? '--gxt:#ffb020;--gxs:#9c6400' : '--gxt:#ff453a;--gxs:#9e141b'}">${hs.gridX}</g>` : gridW >= 0 ? flow(hs.grid[0], gridW, 'grid', 0, 1) : flowMix(hs.grid[1], outParts)}${homeParts.slice(1).map((q, i) => `<path class="pipe" d="${hs.home[i + 1]}"/>`).join('')}${homeParts.map((q, i) => flow(hs.home[i], q.w, q.src)).join('')}${noSol ? '' : flow(hs.solar, solarW, 'solar', 0, 1)}
+${hs.meter}
 
-<g ${lf}>${hs ? hs.roof : `<polygon points="203.1,283.7 231.3,278.0 472.7,223.2 445.3,228.7" fill="#2a2b30" /><polygon points="420.9,353.0 203.1,283.7 445.3,228.7" fill="url(#eh-rx)" /><path d="M414.2 350.8 L422.4 345.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M400.8 346.6 L425.3 330.3" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M387.6 342.4 L428.2 315.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M374.4 338.2 L431.1 300.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M361.3 334.0 L434.0 286.0" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M348.2 329.9 L436.9 271.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M335.3 325.7 L439.7 257.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M322.4 321.6 L442.5 242.8" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M309.5 317.6 L445.3 228.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M296.8 313.5 L416.6 235.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M284.1 309.5 L388.0 241.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M271.4 305.4 L359.5 248.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M258.9 301.4 L330.9 254.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M246.4 297.5 L302.5 261.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M233.9 293.5 L274.0 267.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M221.6 289.6 L245.6 274.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M209.3 285.7 L217.3 280.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><polygon points="420.9,353.0 956.1,236.3 583.2,136.1 485.5,154.8 472.7,223.2 445.3,228.7" fill="url(#eh-ry)" /><path d="M429.1 351.2 L422.4 345.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M445.4 347.6 L425.3 330.3" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M461.7 344.1 L428.2 315.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M477.9 340.6 L431.1 300.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M494.0 337.0 L434.0 286.0" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M510.0 333.5 L436.9 271.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M526.0 330.1 L439.7 257.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M541.9 326.6 L442.5 242.8" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M557.7 323.1 L445.3 228.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M573.5 319.7 L461.0 225.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M589.2 316.3 L473.3 219.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M604.8 312.9 L475.9 205.8" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M620.3 309.5 L478.5 192.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M635.8 306.1 L481.1 178.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M651.2 302.8 L483.6 164.9" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M666.6 299.4 L489.3 154.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M681.8 296.1 L504.5 151.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M697.0 292.8 L519.6 148.3" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M712.2 289.5 L534.7 145.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M727.2 286.2 L549.7 142.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M742.2 282.9 L564.6 139.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M757.2 279.7 L579.5 136.8" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M772.0 276.4 L603.9 141.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M786.8 273.2 L631.5 149.1" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M801.6 270.0 L659.1 156.5" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M816.3 266.8 L686.7 163.9" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M830.9 263.6 L714.3 171.3" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M845.4 260.4 L741.9 178.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M859.9 257.3 L769.5 186.2" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M874.3 254.1 L797.2 193.6" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M888.7 251.0 L824.8 201.0" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M903.0 247.9 L852.4 208.4" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M917.3 244.8 L880.1 215.9" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M931.4 241.7 L907.7 223.3" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M945.6 238.6 L935.4 230.7" fill="none" stroke="#2d2e33" stroke-width="0.8" /><path d="M420.9 353.0 L445.3 228.7" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><path d="M203.1 283.7 L445.3 228.7" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><path d="M445.3 228.7 L472.7 223.2" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><path d="M472.7 223.2 L485.5 154.8" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><path d="M485.5 154.8 L583.2 136.1" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><path d="M956.1 236.3 L583.2 136.1" fill="none" stroke="#505258" stroke-width="2.4" stroke-linecap="round"/><polygon points="203.1,283.7 420.9,353.0 420.9,362.2 203.3,292.5" fill="#303136" /><path d="M203.1 283.7 L420.9 353.0" fill="none" stroke="#494b51" stroke-width="1" /><polygon points="420.9,353.0 956.1,236.3 955.9,244.9 420.9,362.2" fill="#303136" /><path d="M420.9 353.0 L956.1 236.3" fill="none" stroke="#494b51" stroke-width="1" />`}</g>${hs ? (noSol ? '' : hs.pv) : `<path class="pipe" d="M614.4 319.7 L614.5 309.3 L589.2 287.4"/><polygon points="566.2,301.8 797.4,252.1 797.4,255.5 566.2,305.3" fill="#0b0b0d" /><polygon points="566.2,301.8 481.8,231.4 481.8,234.8 566.2,305.3" fill="#0b0b0d" /><polygon points="566.2,301.8 797.4,252.1 712.5,184.6 481.8,231.4" fill="#2f302c" stroke="#46473f" stroke-width=".8" stroke-linejoin="round"/><polygon points="566.6,298.9 791.8,250.6 712.2,187.3 487.5,232.9" fill="url(#eh-pv)" /><path d="M624.3 286.5 L545.1 221.2" fill="none" stroke="#050506" stroke-width="1.3" /><path d="M681.1 274.4 L601.7 209.8" fill="none" stroke="#050506" stroke-width="1.3" /><path d="M736.9 262.4 L657.4 198.4" fill="none" stroke="#050506" stroke-width="1.3" /><path d="M540.0 276.7 L765.0 229.3" fill="none" stroke="#050506" stroke-width="1.3" /><path d="M513.7 254.7 L738.5 208.2" fill="none" stroke="#050506" stroke-width="1.3" />`}${pvFx}
-${((carPart) => `${here2 || wcOnly2 || (hs && hs.bare && ch2) ? `<g transform="${hs && hs.bay2 || ''}">${carPart(hs && { ...hs, car: hs.car2, carD: hs.carD2 }, here2, plugged2, ghost2, led2, evParts2, { ...look, carPic: look.carPic2, body: look.body2 }, wcOnly2, noWc2).replace(/eh-(door|front)/g, (m) => m + '2')}</g>` : ''}${carPart(hs, here, plugged, ghost, led, evParts, look, wcOnly, noWc)}`)((hs, here, plugged, ghost, led, evParts, look, wcOnly, noWc) => `${hs && hs.bare ? hs.car(here, plugged, flowMix(hs.carD, evParts), led, !ghost && look.carPic, look.body) : here || wcOnly ? `${here ? '<polygon points="345.6,509.2 409.8,494.0 288.9,452.0 225.3,466.4" fill="#000000" opacity=".55" filter="url(#eh-soft2)"/>' : ''}${noWc ? '' : `${plugged ? `${hs ? hs.cable : `<g filter="url(#eh-soft3)"><path d="M244 416L278 438" fill="none"/><path d="M256.0 428.0 C256.1 430.6 256.0 433.1 256.1 435.3 C256.2 437.5 256.1 439.4 256.5 441.0 C256.9 442.6 258.0 444.1 258.7 444.7 C259.4 445.3 260.0 445.1 260.8 444.7 C261.6 444.3 262.5 443.4 263.4 442.3 C264.3 441.2 265.3 439.7 266.4 438.0" fill="none" stroke="#000000" stroke-opacity=".6" stroke-width="5.5" stroke-linecap="round" transform="translate(0.8 1.6)"/></g>${window.__energyHouse.cord('M252.8 366.2 C252.9 372.2 252.9 373.8 253.0 377.6 C253.1 381.4 253.2 385.2 253.4 388.9 C253.6 392.6 253.8 396.3 254.1 399.8 C254.4 403.3 254.7 406.8 255.0 410.1 C255.3 413.4 255.5 416.5 255.7 419.5 C255.9 422.5 255.9 425.4 256.0 428.0 C256.1 430.6 256.0 433.1 256.1 435.3 C256.2 437.5 256.1 439.4 256.5 441.0 C256.9 442.6 258.0 444.1 258.7 444.7 C259.4 445.3 260.0 445.1 260.8 444.7 C261.6 444.3 262.5 443.4 263.4 442.3 C264.3 441.2 265.3 439.7 266.4 438.0 C267.4 436.3 268.6 434.3 269.7 432.3 C270.8 430.3 272.0 428.1 273.1 425.9 C274.2 423.7 275.3 421.4 276.4 419.2 C277.5 417.0 278.6 414.8 279.6 412.8 C280.6 410.8 281.5 408.9 282.4 407.3 C283.2 405.7 284.0 404.2 284.7 403.1 C285.4 402.0 286.0 401.2 286.7 400.8 C287.4 400.4 287.9 400.6 288.6 400.8 C289.3 401.1 290.1 401.8 290.8 402.3 C291.5 402.8 292.3 403.4 293.0 403.9 C293.7 404.4 294.4 405.0 295.2 405.5 C295.9 406.0 297.1 406.8 297.5 407.1', 1)}<path d="M290.8 402.3 C291.5 402.8 292.3 403.4 293.0 403.9 C293.7 404.4 294.4 405.0 295.2 405.5 C295.9 406.0 297.1 406.8 297.5 407.1" fill="none" stroke="#0d0e10" stroke-width="4.8" stroke-linecap="round"/>`}${flowMix((hs ? hs.cableD : 'M252.8 366.2 C252.9 372.2 252.9 373.8 253.0 377.6 C253.1 381.4 253.2 385.2 253.4 388.9 C253.6 392.6 253.8 396.3 254.1 399.8 C254.4 403.3 254.7 406.8 255.0 410.1 C255.3 413.4 255.5 416.5 255.7 419.5 C255.9 422.5 255.9 425.4 256.0 428.0 C256.1 430.6 256.0 433.1 256.1 435.3 C256.2 437.5 256.1 439.4 256.5 441.0 C256.9 442.6 258.0 444.1 258.7 444.7 C259.4 445.3 260.0 445.1 260.8 444.7 C261.6 444.3 262.5 443.4 263.4 442.3 C264.3 441.2 265.3 439.7 266.4 438.0 C267.4 436.3 268.6 434.3 269.7 432.3 C270.8 430.3 272.0 428.1 273.1 425.9 C274.2 423.7 275.3 421.4 276.4 419.2 C277.5 417.0 278.6 414.8 279.6 412.8 C280.6 410.8 281.5 408.9 282.4 407.3 C283.2 405.7 284.0 404.2 284.7 403.1 C285.4 402.0 286.0 401.2 286.7 400.8 C287.4 400.4 287.9 400.6 288.6 400.8 C289.3 401.1 290.1 401.8 290.8 402.3 C291.5 402.8 292.3 403.4 293.0 403.9 C293.7 404.4 294.4 405.0 295.2 405.5 C295.9 406.0 297.1 406.8 297.5 407.1'), evParts, 3)}` : `<g clip-path="url(#eh-door)"><g transform="${hs ? hs.wc : ''}"><g filter="url(#eh-soft3)"><path d="M238 366H280" fill="none"/><path d="M252.8 366.2 C252.8 410.6 255.1 418.6 258.5 418.6 C261.9 418.6 264.2 410.6 264.2 364.8" fill="none" stroke="#000000" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" transform="translate(2.5 1.5)"/></g>${window.__energyHouse.cord('M252.8 366.2 C252.8 410.6 255.1 418.6 258.5 418.6 C261.9 418.6 264.2 410.6 264.2 364.8', 1)}</g></g>`}<g clip-path="url(#eh-door)"><g transform="${hs ? hs.wc : ''}"><image filter="url(#eh-wcsh)" href="${plugged ? '@@ART5@@' : '@@ART8@@'}" x="243.5" y="332.0" width="23.0" height="36.5" preserveAspectRatio="none"/></g></g><g transform="${hs ? hs.wc : ''}"><g class="wc-led" fill="none" stroke="${led}" stroke-linecap="round"><path d="M256.18 355.7Q255.81 359.9 255.37 362.3" stroke-width="2.6" stroke-opacity=".2"/><path d="M256.18 355.7Q255.60 362.2 254.89 364.4" stroke-width="1.1" stroke-opacity=".45"/><path d="M256.18 355.7Q255.72 360.9 255.17 363.3" stroke-width="1.15" stroke-opacity=".5"/><path d="M256.18 355.7Q255.86 359.3 255.51 361.5" stroke-width="1.2"/></g></g>`}<clipPath id="eh-front"><path d="${hs && hs.cut || 'M238 433L411 493V600H238Z'}"/></clipPath>${!here ? '' : ghost || !look.carPic ? look.body === 'suv' ? `<g clip-path="url(#eh-door)"><image href="@@ART7@@" x="271" y="310" width="143" height="178" preserveAspectRatio="none"/></g><g clip-path="url(#eh-front)"><image href="@@ART7@@" x="271" y="310" width="143" height="178" preserveAspectRatio="none"/></g>` : `<g clip-path="url(#eh-door)"><image href="@@ART6@@" x="272" y="336" width="142" height="152" preserveAspectRatio="none"/></g><g clip-path="url(#eh-front)"><image href="@@ART6@@" x="272" y="336" width="142" height="152" preserveAspectRatio="none"/></g>` : `${['door', 'front'].map((k) => `<g clip-path="url(#eh-${k})">${look.carPic(271.5, 486.4)}</g>`).join('')}`}` : ''}`)}
-</g>${skyFront}${hs ? `<g stroke="#858585" stroke-opacity=".8" stroke-width="1.5">${Object.keys(hs.at).map((k) => ({ ev: here, ev2: here2, solar: solarId, batt: pwSocId || pwPowId, grid: !look.gridDown }[k] ?? true) ? `<path d="M${hs.at[k][0]} ${hs.at[k][1]} V${hs.at[k][2]}"/>` : '').join('')}</g>` : `<g stroke="#858585" stroke-opacity=".8" stroke-width="1.5">${here ? '<path d="M368.0 384.9 V90"/>' : ''}<path d="M835.9 324.5 V149"/>${look.gridDown ? '' : '<path d="M761.7 510.0 V576.0"/>'}${solarId ? '<path d="M641.1 241.8 V97"/>' : ''}${pwSocId || pwPowId ? '<path d="M498.6 495.1 V576.0"/>' : ''}</g>`}
+<g ${lf}>${hs.roof}</g>${noSol ? '' : hs.pv}${pvFx}
+${((carPart) => `${here2 || wcOnly2 || (hs.bare && ch2) ? `<g transform="${hs.bay2 || ''}">${carPart({ ...hs, car: hs.car2, carD: hs.carD2, carW: hs.carW2 }, here2, plugged2, ghost2, led2, evParts2, { ...look, carPic: look.carPic2, body: look.body2 }, wcOnly2, noWc2).replace(/eh-(door|front)/g, (m) => m + '2')}</g>` : ''}${carPart(hs, here, plugged, ghost, led, evParts, look, wcOnly, noWc)}`)((hs, here, plugged, ghost, led, evParts, look, wcOnly, noWc) => `${hs.bare ? hs.car(here, plugged, flowMix(hs.carD, evParts, hs.carW), led, !ghost && look.carPic, look.body) : here || wcOnly ? `${here ? '<polygon points="345.6,509.2 409.8,494.0 288.9,452.0 225.3,466.4" fill="#000000" opacity=".55" filter="url(#eh-soft2)"/>' : ''}${noWc ? '' : `${plugged ? `${hs.cable}${flowMix(hs.cableD, evParts, 3)}` : `<g clip-path="url(#eh-door)"><g transform="${hs.wc}"><g filter="url(#eh-soft3)"><path d="M238 366H280" fill="none"/><path d="M252.8 366.2 C252.8 410.6 255.1 418.6 258.5 418.6 C261.9 418.6 264.2 410.6 264.2 364.8" fill="none" stroke="#000000" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" transform="translate(2.5 1.5)"/></g>${held.cord('M252.8 366.2 C252.8 410.6 255.1 418.6 258.5 418.6 C261.9 418.6 264.2 410.6 264.2 364.8', 1)}</g></g>`}<g clip-path="url(#eh-door)"><g transform="${hs.wc}"><image filter="url(#eh-wcsh)" href="${plugged ? '@@ART5@@' : '@@ART8@@'}" x="243.5" y="332.0" width="23.0" height="36.5" preserveAspectRatio="none"/></g></g><g transform="${hs.wc}"><g class="wc-led" fill="none" stroke="${led}" stroke-linecap="round"><path d="M256.18 355.7Q255.81 359.9 255.37 362.3" stroke-width="2.6" stroke-opacity=".2"/><path d="M256.18 355.7Q255.60 362.2 254.89 364.4" stroke-width="1.1" stroke-opacity=".45"/><path d="M256.18 355.7Q255.72 360.9 255.17 363.3" stroke-width="1.15" stroke-opacity=".5"/><path d="M256.18 355.7Q255.86 359.3 255.51 361.5" stroke-width="1.2"/></g></g>`}<clipPath id="eh-front"><path d="${hs.cut || 'M238 433L411 493V600H238Z'}"/></clipPath>${!here ? '' : ghost || !look.carPic ? look.body === 'suv' ? `<g clip-path="url(#eh-door)"><image href="@@ART7@@" x="271" y="310" width="143" height="178" preserveAspectRatio="none"/></g><g clip-path="url(#eh-front)"><image href="@@ART7@@" x="271" y="310" width="143" height="178" preserveAspectRatio="none"/></g>` : `<g clip-path="url(#eh-door)"><image href="@@ART6@@" x="272" y="336" width="142" height="152" preserveAspectRatio="none"/></g><g clip-path="url(#eh-front)"><image href="@@ART6@@" x="272" y="336" width="142" height="152" preserveAspectRatio="none"/></g>` : `${['door', 'front'].map((k) => `<g clip-path="url(#eh-${k})">${look.carPic(271.5, 486.4)}</g>`).join('')}`}` : ''}`)}
+</g>${skyFront}<g stroke="#858585" stroke-opacity=".8" stroke-width="1.5">${Object.keys(hs.at).map((k) => ({ ev: here, ev2: here2, solar: solarId, batt: pwSocId || pwPowId, grid: !look.gridDown }[k] ?? true) ? `<path d="M${hs.at[k][0]} ${hs.at[k][1]} V${hs.at[k][2]}"/>` : '').join('')}</g>
 </svg>`;
 },
-labels: (states, look) => {const hs = look.house, at = (k, x, y) => hs ? [hs.at[k][3] ? [hs.at[k][0], 1] : hs.at[k][0], hs.at[k][2] - (k === 'grid' || k === 'batt' ? 42 : 0)] : [x, y];
+labels: (states, look) => {const hs = look.house, at = (k) => [hs.at[k][3] ? [hs.at[k][0], 1] : hs.at[k][0], hs.at[k][2] - (k === 'grid' || k === 'batt' ? 42 : 0)];
 
 const num = (e) => { const s = states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? 0 : v; };
 const st = (e) => (states[e] ? states[e].state : '');
@@ -854,7 +963,7 @@ const night = rm(elev, -1, -7, 0, 1);      // 0 by day, 1 once the sun is 7 degr
 const pwSocId = look.noBattery !== true && states.battery_level ? 'battery_level' : '';
 const pwSocV = pwSocId ? parseFloat(states[pwSocId].state) : NaN;
 // As in the app, the strip pulses while the Powerwall is charging or discharging and is steady on standby. That needs its
-// power sensor: the one named beside the charge sensor (..._battery_power, ..._battery_now), or a Powerwall ..._power.
+// power sensor (Battery Power).
 const pwPowId = states.battery_power ? 'battery_power' : '';
 const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) : NaN;
 const pwPulse = Math.abs(pwPowV) >= 50;
@@ -872,7 +981,7 @@ const gridW = look.gridDown || look.noGrid ? 0 : isNaN(watts('grid_power')) ? us
 const kw = (w) => (w < 50 ? '0 kW' : (w / 1000).toFixed(1) + ' kW');
 const soc = parseFloat(st('car_battery'));
 const pct = isNaN(soc) ? '' : ' · ' + soc.toFixed(0) + '%';
-const ev2 = Math.max(0, num('car2_power')), plugged2 = look.car2 === true && st('car2_plugged_in') === 'on', here2 = look.car2 === true && !!(!hs || hs.at.ev2) && (plugged2 || st('car2_location') === 'home'), charging2 = ev2 >= 50;
+const ev2 = Math.max(0, num('car2_power')), plugged2 = look.car2 === true && st('car2_plugged_in') === 'on', here2 = look.car2 === true && !!hs.at.ev2 && (plugged2 || st('car2_location') === 'home'), charging2 = ev2 >= 50;
 const ghost2 = plugged2 && !(st('car2_cable') === 'on' && st('car2_location') === 'home');
 const soc2 = parseFloat(st('car2_battery')), pct2 = isNaN(soc2) ? '' : ' · ' + soc2.toFixed(0) + '%';
 const lbl = (p, top, name, value, on) => ((x, a) => `
@@ -884,12 +993,12 @@ const arw = (up) => `<tspan dx="3" dy="-1.5" font-size="62%" fill="${up ? '#00E2
 const pwText = !pwKw || !pwPc ? pwPc || pwKw || 'Unavailable' : pwPulse ? pwKw + ' · ' + pwPc + arw(battS < 0) : `<tspan class="off">${pwKw} ·</tspan> ${pwPc}`;
 return `
 <svg viewBox="0 0 1000 660" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" class="${night < 0.6 ? 'day' : ''}">
-  ${here ? lbl(...at('ev', 368.0, 90), ghost ? 'ELECTRIC VEHICLE' : look.car, plugged ? (charging || ghost ? kw(ev) + (ghost || !pct ? '' : pct + arw(true)) : `<tspan class="off">${kw(ev)}${isNaN(soc) ? '' : ' ·'}</tspan>${isNaN(soc) ? '' : ' ' + soc.toFixed(0) + '%'}`) : (isNaN(soc) ? 'Parked' : soc.toFixed(0) + '%'), charging || !ghost) : ''}
-  ${((here, plugged, charging, ghost, ev, soc, pct, look) => `${here ? lbl(...at('ev2', 368.0, 90), ghost ? 'ELECTRIC VEHICLE' : look.car, plugged ? (charging || ghost ? kw(ev) + (ghost || !pct ? '' : pct + arw(true)) : `<tspan class="off">${kw(ev)}${isNaN(soc) ? '' : ' ·'}</tspan>${isNaN(soc) ? '' : ' ' + soc.toFixed(0) + '%'}`) : (isNaN(soc) ? 'Parked' : soc.toFixed(0) + '%'), charging || !ghost) : ''}`)(here2, plugged2, charging2, ghost2, ev2, soc2, pct2, { ...look, car: look.car2Name })}
-  ${lbl(...at('home', 835.9, 149), 'HOME', look.noHome ? 'Unavailable' : kw(homeW), homeW >= 50)}
-  ${look.gridDown ? '' : lbl(...at('grid', 761.7, 576.0 - 42), 'GRID', look.noGrid ? 'Unavailable' : kw(Math.abs(gridW)), Math.abs(gridW) >= 50)}
-  ${solarId ? lbl(...at('solar', 641.1, 97), 'SOLAR', isNaN(watts(solarId)) ? 'Unavailable' : kw(solarW), solarW >= 50) : ''}
-  ${pwSocId || pwPowId ? lbl(...at('batt', 498.6, 534.0), look.batteryCaps, pwText, pwPc || pwPulse) : ''}
+  ${here ? lbl(...at('ev'), ghost ? 'ELECTRIC VEHICLE' : look.car, plugged ? (charging || ghost ? kw(ev) + (ghost || !pct ? '' : pct + arw(true)) : `<tspan class="off">${kw(ev)}${isNaN(soc) ? '' : ' ·'}</tspan>${isNaN(soc) ? '' : ' ' + soc.toFixed(0) + '%'}`) : (isNaN(soc) ? 'Parked' : soc.toFixed(0) + '%'), charging || !ghost) : ''}
+  ${((here, plugged, charging, ghost, ev, soc, pct, look) => `${here ? lbl(...at('ev2'), ghost ? 'ELECTRIC VEHICLE' : look.car, plugged ? (charging || ghost ? kw(ev) + (ghost || !pct ? '' : pct + arw(true)) : `<tspan class="off">${kw(ev)}${isNaN(soc) ? '' : ' ·'}</tspan>${isNaN(soc) ? '' : ' ' + soc.toFixed(0) + '%'}`) : (isNaN(soc) ? 'Parked' : soc.toFixed(0) + '%'), charging || !ghost) : ''}`)(here2, plugged2, charging2, ghost2, ev2, soc2, pct2, { ...look, car: look.car2Name })}
+  ${lbl(...at('home'), 'HOME', look.noHome ? 'Unavailable' : kw(homeW), homeW >= 50)}
+  ${look.gridDown ? '' : lbl(...at('grid'), 'GRID', look.noGrid ? 'Unavailable' : kw(Math.abs(gridW)), Math.abs(gridW) >= 50)}
+  ${solarId ? lbl(...at('solar'), 'SOLAR', isNaN(watts(solarId)) ? 'Unavailable' : kw(solarW), solarW >= 50) : ''}
+  ${pwSocId || pwPowId ? lbl(...at('batt'), look.batteryCaps, pwText, pwPc || pwPulse) : ''}
 </svg>`;
 },
 panel: (states, look) => {
@@ -903,10 +1012,6 @@ const charging = ev >= 50;
 const ghost = plugged && !(st('car_cable') === 'on' && st('car_location') === 'home');
 const dur = (w) => (w < 50 ? 0 : w < 1000 ? 3.0 : w < 4000 ? 2.0 : 1.4);
 const SRC = { grid: '#aaaaaa', solar: '#ffc107', battery: '#00E286' };
-const PULSE = [[2.25, 0, 0.877], [4.5, 0, 0.602], [6.75, 0, 0.435], [9, 0, 0.329], [11.25, 0, 0.256], [13.5, 0, 0.204],
-  [15.75, 0, 0.163], [18, 0, 0.132], [20.25, 0, 0.107], [22.5, 0, 0.086], [24.75, 0, 0.069], [27, 0, 0.054],
-  [29.25, 0, 0.042], [31.5, 0, 0.032], [33.75, 0, 0.024], [36, 0, 0.017], [38.25, 0, 0.012], [40.5, 0, 0.007],
-  [42.75, 0, 0.004], [2.25, 1.125, 0.864], [2.25, 2.25, 0.538], [2.25, 3.375, 0.285], [2.25, 4.5, 0.043]];
 const kw = (w) => (w < 50 ? '0 kW' : (w / 1000).toFixed(1) + ' kW');
 const val = (id) => (states[id] ? parseFloat(states[id].state) : NaN);
 const money = (id) => look.money(id);
@@ -936,14 +1041,14 @@ const car2 = ghost2
 const pwSocId = look.noBattery !== true && states.battery_level ? 'battery_level' : '';
 const pwSocV = pwSocId ? parseFloat(states[pwSocId].state) : NaN;
 // As in the app, the strip pulses while the Powerwall is charging or discharging and is steady on standby. That needs its
-// power sensor: the one named beside the charge sensor (..._battery_power, ..._battery_now), or a Powerwall ..._power.
+// power sensor (Battery Power).
 const pwPowId = states.battery_power ? 'battery_power' : '';
 const pwPowV = pwPowId ? parseFloat(states[pwPowId].state) : NaN;
 const pwPulse = Math.abs(pwPowV) >= 50;
 
 const pwPct = !pwSocId || isNaN(pwSocV) ? NaN : Math.max(0, Math.min(100, pwSocV));
 const pwNote = !pwSocId || isNaN(pwPct) ? ''
-  : !pwPowId || isNaN(pwPowV) ? '' : pwPulse ? kw(Math.abs(pwPowV)) : 'Standby';
+  : !pwPowId || isNaN(pwPowV) || pwPulse ? '' : 'Standby';
 // The bar's colour follows the charge level: red under 20%, yellow under 50%, green from there up.
 const pwCol = look.barColor(pwPct);
 // While power flows, pulses travel along the lit part: towards the full end while charging, back while discharging,
@@ -951,7 +1056,7 @@ const pwCol = look.barColor(pwPct);
 const pwDir = !pwPulse ? '' : pwPowV * 1 < 0 ? 'in' : 'out';
 const pwBlock = `<div class="es-pw">
     <div class="es-k">${look.batteryCaps}</div>
-    <div class="es-pw-row"><span class="v">${isNaN(pwPct) ? 'Unavailable' : pwPct.toFixed(0) + '%'}</span><span class="s">${pwPulse ? '' : pwNote}</span>${look.reserve === null ? '' : `<span class="r">Reserve ${look.reserve.toFixed(0)}%</span>`}</div>
+    <div class="es-pw-row"><span class="v">${isNaN(pwPct) ? 'Unavailable' : pwPct.toFixed(0) + '%'}</span><span class="s">${pwNote}</span>${look.reserve === null ? '' : `<span class="r">Reserve ${look.reserve.toFixed(0)}%</span>`}</div>
     <div class="es-bar">${isNaN(pwPct) ? '' : `<i class="${look.barMove(pwDir)}" style="width:${pwPct.toFixed(1)}%;color:${pwCol};--t:${dur(Math.abs(pwPowV)) || 2}s"></i>`}${look.reserve === null ? '' : `<b style="left:${look.reserve}%"></b>`}</div>
   </div>`;
 
@@ -967,8 +1072,11 @@ const live = (w) => (Math.abs(w) >= 50 ? w : 0);
 const battS = pwPowId && !isNaN(pwPowV) ? pwPowV * 1 : 0;      // + discharging, - charging
 const homeW = Math.max(0, useW - ev - ev2);
 const gridW = look.gridDown || look.noGrid ? 0 : isNaN(watts('grid_power')) ? useW - solarW - battS : watts('grid_power');                                    // + importing, - exporting
+const unread = isNaN(watts('grid_power')) || gridW > -50 ? ''
+  : look.noSolar !== true && isNaN(watts('solar_power')) && (states.solar_power || !look.house.bare) && parseFloat(((states.sun || {}).attributes || {}).elevation) > 0 ? 'solar'
+  : pwSocId && !(pwPowId && !isNaN(pwPowV)) ? 'battery' : '';
 const fromGrid = Math.min(rest, Math.max(fromSolar, fromBatt) < 50 && gridW > -50 ? rest : Math.max(0, gridW));
-const fedBy = [['Solar', fromSolar], [look.battery, fromBatt], ['Grid', fromGrid]].filter((s) => s[1] >= 50).sort((a, b) => b[1] - a[1]).map((s) => s[0]);
+const fedBy = [['Solar', fromSolar + (unread === 'solar' ? rest : 0)], [look.battery, fromBatt + (unread === 'battery' ? rest : 0)], ['Grid', fromGrid]].filter((s) => s[1] >= 50).sort((a, b) => b[1] - a[1]).map((s) => s[0]);
 const headline = look.gridDown ? (look.gridDown === 'off' ? 'Off-Grid' : 'Grid Outage') : look.noHome || (look.noGrid && rest >= 50) ? 'Unavailable' : fedBy.length ? 'Powered by ' + fedBy.join(' · ') : gridW <= -50 ? 'Exporting to Grid' : 'Idle';
 // Above the bus: what can supply the house. Below it: what uses power. inj: watts put on the bus (+) or taken off (-).
 // A supplier with nothing flowing (under 50 W either way) is left out. If none has, the grid (while it is down: the battery, else solar) alone stays, idle, so the
@@ -983,7 +1091,7 @@ const below = [{ id: 'home', name: 'HOME', inj: -live(homeW) }];
 if (charging) below.push({ id: 'car', name: car.name, inj: -live(ev), bright: !ghost });
 if (charging2) below.push({ id: 'car2', name: car2.name, inj: -live(ev2), bright: !ghost2 });
 const stops = above.concat(below);
-// Who gets whose power (assumed order, see the file header).
+// Who gets whose power: each stop in turn takes solar first, then the battery, then the grid.
 const left = {}; stops.forEach((s) => { if (s.inj > 0) left[s.id] = s.inj; });
 const links = [];
 for (const id of ['home', 'car', 'car2', 'battery', 'grid']) {
@@ -994,8 +1102,8 @@ for (const id of ['home', 'car', 'car2', 'battery', 'grid']) {
     const w = Math.min(need, left[src] || 0);
     if (w > 0) { links.push({ b: k, src, w }); left[src] -= w; need -= w; }
   }
+  if (unread && need >= 50) links.push({ b: k, src: unread, w: need });
 }
-// the biggest supplier of a stop that is taking power
 // The bill sits on the grid's line while the grid is the only supplier shown, otherwise on the home's.
 const many = !(above.length === 1 && above[0].id === 'grid');
 const sub = {
@@ -1021,12 +1129,10 @@ const wrap = (at, wide, art, s, top) => `<div class="es-cell" style="left:${at.t
     <svg class="es-spine" width="28" height="${H}" viewBox="0 0 28 ${H}" xmlns="http://www.w3.org/2000/svg">${art}</svg>
     <div class="es-node" style="top:${top}px"><div class="v ${s.inj || s.bright ? '' : 'off'}">${value[s.id]}</div><div class="n">${s.name}</div><div class="s">${sub[s.id]}</div></div></div>`;
 // Pulses on one wire. Every source the wire carries gets pulses in its own colour; they are spaced evenly along it, so two sources on one wire alternate instead of overlapping.
-// One pulse: its layers in a group, which card.js moves (o: how far back it starts, in px; t: the seconds it takes to the next one's place).
-const bead = (el, o, t, ws = '') => `<g data-t="${t}" style="--o:${(11 + o).toFixed(2)}px;${ws}stroke-dashoffset:var(--o)">` + PULSE.map(([l, h, a]) => `<${el} stroke-dasharray="0 ${65 - l} ${l + h} ${25 - h}" opacity="${a}"/>`).join('') + '</g>';
-const pace = () => dur(Math.max(50, useW, ev + ev2, solarW + Math.max(0, battS) + Math.max(0, gridW)));
+const pace = () => dur(Math.max(50, useW, ev + ev2, solarW + Math.max(0, battS) + Math.max(0, gridW), unread ? Math.max(useW, ev + ev2) - Math.min(0, battS) - gridW : 0));
 const pulses = (el, parts, y = 0) => {
   const on = parts.filter((q) => q.w >= 50), dt = on.length ? pace() : 0;
-  return dt ? on.map((q, k) => `<g class="flow" style="color:${SRC[q.src]}">` + bead(el, y + k * 90 / on.length, dt) + '</g>').join('') : '';
+  return dt ? on.map((q, k) => `<g class="flow" data-t="${dt}" style="color:${SRC[q.src]}">` + (typeof el === 'string' ? along(el, y + k * 90 / on.length, 5, q.src, 'c') : across(el, y + k * 90 / on.length, q.src)) + '</g>').join('') : '';
 };
 const bySource = (tot) => ['solar', 'battery', 'grid'].filter((k) => tot[k]).map((k) => ({ src: k, w: tot[k] }));
 // what the given stops take, by source
@@ -1035,15 +1141,15 @@ const lead = (parts) => { const b = parts.filter((q) => q.w >= 50).sort((q, r) =
 // A supplier: its wire runs down to the bus (or, alone, straight to the home). Charging or exporting, it runs up instead.
 const upCell = (s, at, wide) => {
   const parts = s.inj > 0 ? [{ src: s.id, w: s.inj }] : s.inj < 0 ? takes([s]) : [], col = lead(parts), end = plain ? yH : 95;
-  return wrap(at, wide, `<path class="pipe" d="M${X} 15 V${end}"/>` + pulses(s.inj > 0 ? `path d="M${X} 15 V${end}"` : `path d="M${X} ${end} V15"`, parts, s.inj > 0 ? -80 : 0)
+  return wrap(at, wide, `<path class="pipe" d="M${X} 15 V${end}"/>` + pulses(s.inj > 0 ? `M${X} 15 V${end}` : `M${X} ${end} V15`, parts, s.inj > 0 ? -80 : 0)
     + (plain ? '' : tap(col)) + dot(15, col), s, 0);
 };
 // The home, and what comes after it. The wire into the home carries everything the house feeds; each wire onwards
 // carries what that stop takes.
 const house = takes(below);
 const homeCell = wrap(0, 100,
-  (plain ? '' : `<path class="pipe" d="M${X} 95 V${yH}"/>` + pulses(`path d="M${X} 95 V${yH}"`, house) + tap(lead(house)))
-  + after.map((s, i) => `<path class="pipe" d="M${X} ${yH + 96 * i} V${yH + 96 * (i + 1)}"/>` + pulses(`path d="M${X} ${yH + 96 * i} V${yH + 96 * (i + 1)}"`, takes(after.slice(i)), yH + 96 * i - 95)).join('')
+  (plain ? '' : `<path class="pipe" d="M${X} 95 V${yH}"/>` + pulses(`M${X} 95 V${yH}`, house) + tap(lead(house)))
+  + after.map((s, i) => `<path class="pipe" d="M${X} ${yH + 96 * i} V${yH + 96 * (i + 1)}"/>` + pulses(`M${X} ${yH + 96 * i} V${yH + 96 * (i + 1)}`, takes(after.slice(i)), yH + 96 * i - 95)).join('')
   + dot(yH, lead(takes([homeStop]))), homeStop, yH - 15);
 const afterCells = after.map((s, i) => wrap(0, 100, dot(yH + 96 * (i + 1), lead(takes([s]))), s, yH + 96 * (i + 1) - 15)).join('');
 // Suppliers share the width evenly. The bus is a wire from the first one's to the last one's; the home hangs under
@@ -1057,7 +1163,7 @@ const busPart = (j) => {      // the stretch between supplier j and supplier j +
     if (Math.min(a, b) <= j && j < Math.max(a, b)) { const tot = a < b ? right : back; tot[l.src] = (tot[l.src] || 0) + l.w; }
   });
   return `<svg x="${(100 * j / (nA - 1)).toFixed(3)}%" width="${(100 / (nA - 1)).toFixed(3)}%" height="13" overflow="visible">`
-    + pulses('line x1="0" y1="6.5" x2="100%" y2="6.5"', bySource(right)) + pulses('line x1="100%" y1="6.5" x2="0" y2="6.5"', bySource(back)) + '</svg>';
+    + pulses(0, bySource(right)) + pulses(1, bySource(back)) + '</svg>';
 };
 const bus = plain ? '' : `<svg class="es-bus" height="13" style="top:${95 - 6.5}px;width:${atA[nA - 1].toFixed(3)}%" xmlns="http://www.w3.org/2000/svg"><line class="pipe" x1="0" y1="6.5" x2="100%" y2="6.5"/>${above.slice(1).map((_, j) => busPart(j)).join('')}</svg>`;
 return `
@@ -1066,15 +1172,16 @@ return `
   <div class="es-flow es-star" style="height:${lastY - 15 + 70}px">${bus}${above.map((s, i) => upCell(s, atA[i], 100 / above.length)).join('')}${homeCell}${afterCells}
   </div>
   ${look.bar ? pwBlock : ''}`;
-}};
+},
+crisp};
 window.dispatchEvent(new Event('energy-house-part'));
 }
 {
 // Energy House card: the house with its live power flows, and the status column beside it.
 // Built by build_card.py from the Energy page's own drawing code. The pictures and the drawing are separate resources
 // (Home Assistant limits how much one stored resource holds); this one waits for them.
-const VERSION = '0.59.2';
-const PARTS = (window.__energyHouse = window.__energyHouse || {});
+const VERSION = '0.61.0';
+const PARTS = (held = held || {});
 const CSS = `:host { display: block; }
 ha-card { display: flex; flex-direction: column; justify-content: center; text-align: center; position: relative; box-sizing: border-box; line-height: normal; font-family: var(--ha-font-family-body, Roboto, 'Helvetica Neue', Arial, sans-serif); }
 #container { display: grid; width: 100%; height: 100%; text-align: center; align-items: center; }
@@ -1087,7 +1194,7 @@ ha-card { padding: 0; border-radius: 28px; background: linear-gradient(180deg, #
 
 .pipe { fill: none; stroke: #383838; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .flow { filter: drop-shadow(0 0 2.5px currentColor); }
-.flow { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: butt; stroke-linejoin: round; }
+
 .eh-pic > svg { display: block; width: 100%; height: auto; max-height: 620px; }
 .eh-lbl svg { display: block; width: 100%; height: 100%; }
 .eh-lbl text { font-family: var(--ha-font-family-body, Roboto, 'Helvetica Neue', Arial, sans-serif); }
@@ -1100,9 +1207,15 @@ ha-card { padding: 0; border-radius: 28px; background: linear-gradient(180deg, #
 @keyframes eh-snow { from { transform: translate(0, -20px); } to { transform: translate(60px, 690px); } }
 .eh-snow circle { fill: #ffffff; opacity: .85; animation: eh-snow 9s linear infinite; }
 @keyframes eh-drift { from { transform: translateX(-28px); } to { transform: translateX(28px); } }
-.eh-cloud { animation: eh-drift 120s ease-in-out infinite alternate; }
-@keyframes eh-soe { 0% { fill: #54c496; } 6.25% { fill: #37ce90; } 12.5% { fill: #1bd88b; } 18.75% { fill: #07df87; } 25% { fill: #00e286; } 31.25% { fill: #07df87; } 37.5% { fill: #1bd88b; } 43.75% { fill: #37ce90; } 50% { fill: #54c496; } 56.25% { fill: #6cbb9a; } 62.5% { fill: #7bb69d; } 68.75% { fill: #81b39e; } 75% { fill: #82b39e; } 81.25% { fill: #81b39e; } 87.5% { fill: #7bb69d; } 93.75% { fill: #6cbb9a; } 100% { fill: #54c496; } }
-.eh-soe { animation: eh-soe 2s linear infinite; }
+.eh-cloud { animation: eh-drift 120s ease-in-out infinite alternate paused; }
+@keyframes eh-soe { 0% { opacity: 0.354; } 6.25% { opacity: 0.577; } 12.5% { opacity: 0.792; } 18.75% { opacity: 0.946; } 25% { opacity: 1.000; } 31.25% { opacity: 0.946; } 37.5% { opacity: 0.792; } 43.75% { opacity: 0.577; } 50% { opacity: 0.354; } 56.25% { opacity: 0.169; } 62.5% { opacity: 0.054; } 68.75% { opacity: 0.008; } 75% { opacity: 0.000; } 81.25% { opacity: 0.008; } 87.5% { opacity: 0.054; } 93.75% { opacity: 0.169; } 100% { opacity: 0.354; } }
+@keyframes eh-pale { 0% { opacity: 0.646; } 6.25% { opacity: 0.423; } 12.5% { opacity: 0.208; } 18.75% { opacity: 0.054; } 25% { opacity: 0.000; } 31.25% { opacity: 0.054; } 37.5% { opacity: 0.208; } 43.75% { opacity: 0.423; } 50% { opacity: 0.646; } 56.25% { opacity: 0.831; } 62.5% { opacity: 0.946; } 68.75% { opacity: 0.992; } 75% { opacity: 1.000; } 81.25% { opacity: 0.992; } 87.5% { opacity: 0.946; } 93.75% { opacity: 0.831; } 100% { opacity: 0.646; } }
+.eh-soe { animation: eh-soe 2s linear infinite; fill: #00e286; }
+.eh-soe.pale { animation-name: eh-pale; fill: #82b39e; }
+@supports (-moz-appearance: none) {
+.eh-soe { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #00e286; filter: drop-shadow(0 0 7px #00e286); }
+.eh-soe.pale { background: #82b39e; filter: drop-shadow(0 0 7px #82b39e); }
+}
 @keyframes eh-flash { 0%, 86%, 100% { opacity: 0; } 87% { opacity: .85; } 88.5% { opacity: .1; } 90% { opacity: .7; } 93% { opacity: 0; } }
 .eh-flash { opacity: 0; animation: eh-flash 7s linear infinite; }
 .eh-lbl svg.day { filter: drop-shadow(0 0 1.5px rgba(8, 20, 45, .55)) drop-shadow(0 1px 4px rgba(8, 20, 45, .55)); }
@@ -1111,7 +1224,7 @@ ha-card { padding: 0; border-radius: 28px; background: linear-gradient(180deg, #
 
 .pipe { fill: none; stroke: #383838; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .flow { filter: drop-shadow(0 0 2.5px currentColor); }
-.flow { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: butt; stroke-linejoin: round; }
+
 .es { padding: 26px 28px 24px 24px; text-align: left; white-space: normal; line-height: normal; font-family: var(--ha-font-family-body, Roboto, 'Helvetica Neue', Arial, sans-serif); }
 .es-k { color: #9b9b9b; font-size: 13px; font-weight: 500; letter-spacing: .6px; line-height: 18px; padding-left: 4px; }
 .es-h { color: #f5f5f5; font-size: 25px; font-weight: 500; letter-spacing: -.1px; line-height: 32px; margin: 2px 0 28px; padding-left: 4px; }
@@ -1139,8 +1252,8 @@ ha-card { padding: 0; border-radius: 28px; background: linear-gradient(180deg, #
 .es-bar { height: 5px; border-radius: 3px; background: #383838; }
 .es-bar i { display: block; position: relative; overflow: hidden; height: 100%; min-width: 5px; border-radius: 3px; color: #00e286;
             background-color: currentColor; box-shadow: 0 0 6px -1px currentColor; }
-@keyframes es-run { from { background-position-x: 0; } to { background-position-x: 90px; } }
-.es-bar i.in::after, .es-bar i.out::after { content: ''; position: absolute; inset: 0; background-size: 90px 100%; background-repeat: repeat-x;
+@keyframes es-run { from { transform: translateX(0) rotate(var(--eh-tilt, 0deg)); } to { transform: translateX(90px) rotate(var(--eh-tilt, 0deg)); } }
+.es-bar i.in::after, .es-bar i.out::after { content: ''; position: absolute; inset: 0 auto 0 -90px; width: 2090px; background-size: 90px 100%; background-repeat: repeat-x;
             animation: es-run var(--t, 2s) linear infinite; }
 .es-bar i.in::after { background-image: linear-gradient(90deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.3) 70%, rgba(255,255,255,.95) 96%, rgba(255,255,255,0) 100%); }
 .es-bar i.out::after { background-image: linear-gradient(270deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.3) 70%, rgba(255,255,255,.95) 96%, rgba(255,255,255,0) 100%);
@@ -1163,20 +1276,34 @@ ha-card { padding: 0; border-radius: 28px; background: linear-gradient(180deg, #
 .es-cell .es-node { position: absolute; left: 38px; right: 6px; height: auto; }
 .es-cell .es-node .v, .es-cell .es-node .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .es-bus { position: absolute; left: 14px; overflow: visible; }
+@keyframes eh-p { from { transform: translateX(0); } to { transform: translateX(90px); } }
+.eh-p { animation: eh-p var(--eh-t, 2s) linear infinite; }
+/* (drawn after the text beside them: Chrome smooths text that lies over something moving less sharply) */
+.es-spine, .es-bus { z-index: 1; }
+@supports (-moz-appearance: none) {
+.eh-w { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 50%; }
+.eh-p { position: absolute; left: -90px; top: -1px; bottom: -1px; background-size: 90px 100%; background-repeat: repeat-x; }
+.eh-p.p { background-image: linear-gradient(90deg, rgba(var(--c), 0) 0.88px, rgba(var(--c), 0.004) 2.56px, rgba(var(--c), 0.011) 5.94px, rgba(var(--c), 0.023) 9.31px, rgba(var(--c), 0.039) 12.69px, rgba(var(--c), 0.063) 16.06px, rgba(var(--c), 0.093) 19.44px, rgba(var(--c), 0.131) 22.81px, rgba(var(--c), 0.178) 26.19px, rgba(var(--c), 0.234) 29.56px, rgba(var(--c), 0.3) 32.94px, rgba(var(--c), 0.375) 36.31px, rgba(var(--c), 0.458) 39.69px, rgba(var(--c), 0.546) 43.06px, rgba(var(--c), 0.639) 46.44px, rgba(var(--c), 0.731) 49.81px, rgba(var(--c), 0.82) 53.19px, rgba(var(--c), 0.898) 56.56px, rgba(var(--c), 0.959) 59.94px, rgba(var(--c), 0.995) 62.19px, rgba(var(--c), 1) 63.88px, rgba(var(--c), 0.957) 65.56px, rgba(var(--c), 0.684) 66.69px, rgba(var(--c), 0.316) 67.81px, rgba(var(--c), 0.043) 68.94px, rgba(var(--c), 0) 69.5px); }
+.eh-p.c { background-image: linear-gradient(90deg, rgba(var(--c), 0) 22.25px, rgba(var(--c), 0.004) 23.38px, rgba(var(--c), 0.011) 25.62px, rgba(var(--c), 0.023) 27.88px, rgba(var(--c), 0.039) 30.12px, rgba(var(--c), 0.063) 32.38px, rgba(var(--c), 0.093) 34.62px, rgba(var(--c), 0.131) 36.88px, rgba(var(--c), 0.178) 39.12px, rgba(var(--c), 0.234) 41.38px, rgba(var(--c), 0.3) 43.62px, rgba(var(--c), 0.375) 45.88px, rgba(var(--c), 0.458) 48.12px, rgba(var(--c), 0.546) 50.38px, rgba(var(--c), 0.639) 52.62px, rgba(var(--c), 0.731) 54.88px, rgba(var(--c), 0.82) 57.12px, rgba(var(--c), 0.898) 59.38px, rgba(var(--c), 0.959) 61.62px, rgba(var(--c), 1) 63.88px, rgba(var(--c), 0.957) 65.56px, rgba(var(--c), 0.684) 66.69px, rgba(var(--c), 0.316) 67.81px, rgba(var(--c), 0.043) 68.94px, rgba(var(--c), 0) 69.5px); }
+.eh-p.grid { --c: 170, 170, 170; }
+.eh-p.solar { --c: 255, 193, 7; }
+.eh-p.battery { --c: 0, 226, 134; }
+}
 `;
-// The charge bar's other animations ('Flow' is the drawing's own); -in while charging, -out while discharging.
+// The charge bar's other animations ('Flow' is the drawing's own); -in while charging, -out while discharging. They only slide
+// and fade, which the browser does by itself without drawing anything again.
 const BAR_CSS = `
 .es-bar i.sweep { background-color: transparent; }
 .es-bar i.sweep::before { content: ''; position: absolute; inset: 0; background: currentColor; opacity: .35; }
-.es-bar i.sweep::after { content: ''; position: absolute; inset: 0 auto 0 0; border-radius: 3px;
+.es-bar i.sweep::after { content: ''; position: absolute; inset: 0; border-radius: 3px;
   background: linear-gradient(90deg, transparent calc(100% - 40px), rgba(255, 255, 255, .85)) currentColor; animation: es-fill calc(var(--t, 2s) * 1.5) ease-in-out infinite; }
 .es-bar i.sweep-out::after { animation-name: es-drain; }
-@keyframes es-fill { 0% { width: 0; opacity: 1; } 70%, 85% { width: 100%; opacity: 1; } 100% { width: 100%; opacity: 0; } }
-@keyframes es-drain { 0% { width: 100%; opacity: 0; } 15%, 25% { width: 100%; opacity: 1; } 95%, 100% { width: 0; opacity: 1; } }
-.es-bar i.stripes::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(120deg, rgba(255, 255, 255, .55) 0 8px, transparent 8px 20px) 0 0 / 23.094px 100%;
+@keyframes es-fill { 0% { transform: translateX(-100%); opacity: 1; } 70%, 85% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
+@keyframes es-drain { 0% { transform: translateX(0); opacity: 0; } 15%, 25% { transform: translateX(0); opacity: 1; } 95%, 100% { transform: translateX(-100%); opacity: 1; } }
+.es-bar i.stripes::after { content: ''; position: absolute; inset: 0 auto 0 -23.094px; width: 2000px; background: repeating-linear-gradient(120deg, rgba(255, 255, 255, .55) 0 8px, transparent 8px 20px) 0 0 / 23.094px 100%;
   animation: es-stripes calc(var(--t, 2s) / 2) linear infinite; }
 .es-bar i.stripes-out::after { animation-direction: reverse; }
-@keyframes es-stripes { to { background-position-x: 23.094px; } }
+@keyframes es-stripes { from { transform: translateX(0) rotate(var(--eh-tilt, 0deg)); } to { transform: translateX(23.094px) rotate(var(--eh-tilt, 0deg)); } }
 .es-bar i.glow { animation: es-glow var(--t, 2s) ease-in-out infinite; }
 @keyframes es-glow { 50% { opacity: .35; } }
 .es-bar { position: relative; }
@@ -1199,6 +1326,18 @@ const BAR_CSS = `
 #container.alone { grid-template-areas: "scene" !important; grid-template-columns: 100% !important; }
 .alone #panel { display: none; }
 .alone #scene, .alone .eh-pic { -webkit-mask-image: none; mask-image: none; }
+/* Firefox draws everything in a part with a mask again at every frame, the sliding pulses too. There the picture's fade into the
+   status column is a strip of the card's own background laid over the edge of the picture instead. */
+.eh-edge { display: none; }
+.eh-out, .eh-out *, .eh-out *::after { animation: none !important; }
+@supports (-moz-appearance: none) {
+  .es-bar { --eh-tilt: .01deg; }      /* (pulses.js, TILT) */
+  @container (width > 900px) {
+    #container:not(.alone) #scene { mask-image: none; overflow: hidden; }
+    #container:not(.alone) + .eh-edge { display: block; position: absolute; top: 0; bottom: 0; right: 33.3333%; width: 150px; background: linear-gradient(180deg, #0b0d12 0%, #0f1115 40%, #141518 70%, #111214 100%); pointer-events: none; mask-image: linear-gradient(90deg, rgba(0,0,0,0.000) calc(100% - 150px), rgba(0,0,0,0.038) calc(100% - 131px), rgba(0,0,0,0.146) calc(100% - 112px), rgba(0,0,0,0.309) calc(100% - 94px), rgba(0,0,0,0.500) calc(100% - 75px), rgba(0,0,0,0.691) calc(100% - 56px), rgba(0,0,0,0.854) calc(100% - 38px), rgba(0,0,0,0.962) calc(100% - 19px), rgba(0,0,0,1.000) calc(100% - 0px)); }
+  }
+  @container (900px < width <= 1370px) { #container:not(.alone) + .eh-edge { right: max(33.3333%, 392px); } }
+}
 `;
 
 // config key -> what it is. The drawing reads its sensors under these keys.
@@ -1230,8 +1369,7 @@ const LABELS = {
   status_hide: 'Hide System Status',
   button_1_name: 'First Button Text', button_1_path: 'First Button Opens', button_2_name: 'Second Button Text', button_2_path: 'Second Button Opens',
 };
-// The houses in PARTS.houses. The first three are laid out like the homes in the Tesla app; Custom is the user's own picture. Anything else draws Classic,
-// but hip_roof: the drawing's own house. It is not offered in the list; a card can have it in its settings.
+// The houses in PARTS.houses. The first three are laid out like the homes in the Tesla app; Custom is the user's own picture. Anything else draws Classic.
 const HOUSES = [['classic', 'Classic'], ['compound', 'Compound'], ['modern', 'Modern'], ['custom', 'Custom']].map(([value, label]) => ({ value, label }));
 const CARS = [{ value: 'generic', label: 'Generic Sedan' }, { value: 'suv', label: 'Generic SUV' }, { value: 'custom', label: 'Custom' }];
 // Garage Door Style: Default keeps each house's own door (door_styles.js draws the others); Custom is the user's picture
@@ -1298,7 +1436,13 @@ const chargesAway = (c, hass, car) => {
   return c[car + '_plugged_in'] !== c[car + '_cable'] && saysOff(c, hass, car + '_plugged_in') && !['', 'home'].includes(placeOf(c, hass, car));
 };
 const pluggedIn = (c, hass, key) => saysPlugged(c, hass, key) && !elsewhere(c, hass, key.split('_')[0]);
-const unitFor = (name) => (/^(tesla )?powerwall( 3)?$/i.test(name) ? undefined : PARTS.units[name.toLowerCase()] || PARTS.units.battery);
+// A battery is known by its name in the list, by that name with its maker's before it, as the list shows it, and by that one
+// without the maker's ('Nexis').
+const UNIT_FOR = new Map(BATTERIES.flatMap(({ value, label }) => [value, label, label.replace(/^[^ ]+ /, '')].map((n) => [n.toLowerCase(), value.toLowerCase()])));
+const unitFor = (name) => {
+  const key = UNIT_FOR.get(name.toLowerCase()) || name.toLowerCase();
+  return /^(tesla )?powerwall( 3)?$/.test(key) ? undefined : (Object.prototype.hasOwnProperty.call(PARTS.units, key) && PARTS.units[key]) || PARTS.units.battery;
+};
 const HELP = {
   house: 'Optional - The house drawn on the card.',
   house_picture: 'Needed for Custom. Use a photo, or a cutout with a clear background.',
@@ -1307,11 +1451,14 @@ const HELP = {
   meter_facing: "Optional - The wall the meter box hangs on: the one facing left or the one facing right. The card draws it at the meter's spot, over the conduits.",
   meter_size: "Optional - The meter box's size.",
   garage_door: "Optional - The garage door's four corners: horizontal,vertical in percent, like 21,65 32,71 32,49 21,42. While the car is home, the card opens the door and parks the car inside.",
-  garage_door_2: "Optional - The second car's garage door, the same way. For one wide door, enter the same corners: the cars park side by side.",
+  garage_door_2: "Optional - The second car's garage door, the same way. For one wide door, enter the same corners: the cars park side by side. Do the same for a second charger that hangs in the first garage: the shut door then hides it.",
   garage_door_style: "Optional - How the garage door looks while it is shut. Default: the house's own (on Custom, the door in your picture). On a Custom house, the others need Garage Door set. With No Car, a garage with the charger in it stays open.",
   garage_door_picture: 'Needed for Custom. Your garage door seen straight on, shut, cut to its edges. The card fits it into the door.',
   ...Object.fromEntries(['solar', 'home', 'battery', 'grid'].map((n) => [`conduit_${n}`, 'Optional - Points the conduit bends at on its way to the meter, in order: horizontal,vertical in percent, like 40,30 45,60. Empty runs it straight.'])),
   battery_name: 'Optional - Sets the name and the battery drawn on the house. Pick one or type your own name.',
+  solar_power: 'Needed to show solar power.',
+  battery_power: 'Needed to show the battery charging and discharging. Discharging counts as positive.',
+  battery_level: "Needed for the charge bar and the battery's percentage.",
   solar_none: 'Optional - For a home without solar panels: hides the panels, their wires and readings.',
   battery_none: 'Optional - For a home without a battery: hides the battery, its wire, its reading and the charge bar.',
   bar_hide: 'Optional - Hides the name, percentage and bar at the bottom of the card.',
@@ -1338,7 +1485,7 @@ const HELP = {
   charger_facing: 'Optional - The wall the charger hangs on: the one facing left or the one facing right.',
   charger_plug_out: 'Optional - How far out from the charger the charge port is, on the side the charger faces: percent of the picture width.',
   charger_plug_down: 'Optional - How far below the charger the charge port is: percent of the picture height.',
-  battery_show: "Optional - For a Custom house: draws the card's battery on the House Picture, at the battery's spot.",
+  battery_show: "Optional - For a Custom house: draws the card's battery on the House Picture, at the battery's spot. Needs Battery Power or Battery Level.",
   battery_facing: 'Optional - The wall the battery stands against: the one facing left or the one facing right.', battery_size: "Optional - The battery's size.",
   ...Object.fromEntries(['solar', 'home', 'battery', 'grid', 'car'].flatMap((n) => [[`label_${n}_x`, "Optional - Where the label's line touches the picture, from the left."],
     [`label_${n}_y`, "Optional - Where the label's line touches the picture, from the top."], [`label_${n}_text`, 'Optional - How far down the card the label sits.'],
@@ -1394,11 +1541,13 @@ const unitOf = (s) => ((s && s.attributes) || {}).unit_of_measurement || '';
 const numOf = (s) => (s ? parseFloat(s.state) : NaN);
 const SCALE = { W: 1, kW: 1000, MW: 1e6 };
 const IN_KWH = { Wh: 0.001, kWh: 1, MWh: 1000, GWh: 1e6 };
-// a bill in whole units of its sensor's currency (dollars, if it has none): $42, -$12, €42, 42 kr
+// a bill in whole units of its sensor's currency (dollars, if it has none): $42, -$12, €42, 42 kr (a currency's own way of
+// writing is kept: making one is slow)
+const MONEY = {};
 const moneyOf = (s) => {
   const n = Math.round(numOf(s)) || 0, unit = unitOf(s), code = !unit || unit === '$' ? 'USD' : unit;
   if (isNaN(numOf(s))) return '';
-  if (/^[A-Z]{3}$/.test(code)) return esc(new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: 0, useGrouping: false }).format(n));
+  if (/^[A-Z]{3}$/.test(code)) return esc((MONEY[code] = MONEY[code] || new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: 0, useGrouping: false })).format(n));
   return esc(code.length === 1 ? (n < 0 ? '-' : '') + code + Math.abs(n) : `${n} ${code}`);
 };
 const inWatts = (s, sign) => {
@@ -1414,10 +1563,13 @@ const sunNorth = (c, hass) => {
   return Math.sin(lat) * Math.sin(up) + Math.cos(lat) * Math.cos(up) * Math.cos(azimuth * rad) > Math.sin(lat);
 };
 
-// The sky follows Home Assistant's own sun and weather; 'sun' and 'weather' in the card's YAML override them.
-const skyOf = (hass, config) => ({
+// The sky follows Home Assistant's own sun and weather; 'sun' and 'weather' in the card's YAML override them. Without
+// weather.forecast_home it is the first weather Home Assistant has: the one found before (known) while it is still there; after
+// a look that found none (known is null) there is none until the card looks again (_draw).
+const anyWeather = (hass) => Object.keys(hass.states).find((id) => id.startsWith('weather.'));
+const skyOf = (hass, config, known) => ({
   sun: config.sun || 'sun.sun',
-  weather: config.weather || (hass.states['weather.forecast_home'] ? 'weather.forecast_home' : Object.keys(hass.states).find((id) => id.startsWith('weather.'))),
+  weather: config.weather || (hass.states['weather.forecast_home'] ? 'weather.forecast_home' : known && hass.states[known] ? known : known === null ? undefined : anyWeather(hass)),
 });
 
 // A battery, or solar with the sun well up, that is chosen but has no reading just now: a figure worked out from the other
@@ -1507,13 +1659,16 @@ const carOf = (c, hass, states, n = '') => {
     return `<image href="${now.url}"${port ? ' decoding="sync"' : ''} x="${left.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" style="filter:brightness(${(1 - 0.45 * darkOf(c, hass)).toFixed(2)})"/>`;
   };
 };
-const houseOf = (c, hass) => {
+const houseOf = (c, hass, kept) => {
   const H = PARTS.houses || {};
-  if (c.house === 'hip_roof') return undefined;
   // its garage door in the chosen style (none chosen, Default or its own: the house as drawn)
   const door = c.garage_door_style === 'custom' ? pictureOf(c.garage_door_picture, hass) : null;
-  if (c.house !== 'custom') { const key = H[c.house] ? c.house : 'classic'; return PARTS.doors ? PARTS.doors.restyle(H[key], key, c.garage_door_style, door) : H[key]; }
-  return H.custom(c, { day: pictureOf(c.house_picture, hass), night: pictureOf(c.house_picture_night, hass), door }, darkOf(c, hass));
+  if (c.house !== 'custom') { const key = typeof c.house === 'string' && Object.prototype.hasOwnProperty.call(H, c.house) ? c.house : 'classic'; return PARTS.doors ? PARTS.doors.restyle(H[key], key, c.garage_door_style, door) : H[key]; }
+  // worked out again only when one of its pictures or the light changes (kept: what it was, for these settings)
+  const pics = { day: pictureOf(c.house_picture, hass), night: pictureOf(c.house_picture_night, hass), door }, dark = darkOf(c, hass);
+  const made = dark + Object.values(pics).map((p) => (p ? `|${p.url} ${p.w} ${p.h} ${p.loading}` : '|')).join('');
+  if (kept.made !== made) Object.assign(kept, { made, house: H.custom(c, pics, dark) });
+  return kept.house;
 };
 
 // What the card uses for a setting left out: the editor shows these as chosen.
@@ -1547,6 +1702,11 @@ class EnergyHouseCardEditor extends HTMLElement {
   setConfig(config) {
     const { car, ...rest } = config || {};
     this._config = car === 'none' ? { ...rest, car_none: true, charger_none: true } : config;
+    // where each setting stands in the card, also one emptied a moment ago: typed in again, it goes back to its place
+    // (only while the card that comes in is the one this editor sent last: another card, or one edited in YAML, starts anew)
+    const order = Object.keys(this._config || {});
+    (this._sent && JSON.stringify(config) === this._sent ? this._order : []).forEach((k, i, was) => { if (!order.includes(k)) order.splice(order.indexOf(was[i - 1]) + 1, 0, k); });
+    this._order = order;
     this._show();
   }
   set hass(hass) { this._hass = hass; this._show(); }
@@ -1563,12 +1723,16 @@ class EnergyHouseCardEditor extends HTMLElement {
         this._box = this._inUse(); this._shown = { ...config };
         // what the card uses for each setting left out (with a garage door, the car's label points at its middle)
         for (const [k, v] of Object.entries(this._normal)) if (config[k] === v && !(k in this._config)) delete config[k];
-        this.dispatchEvent(new CustomEvent('config-changed', { detail: { config }, bubbles: true, composed: true }));
+        const place = (k, i) => (this._order.includes(k) ? this._order.indexOf(k) : this._order.length + i);
+        const placed = Object.fromEntries(Object.entries(config).map((e, i) => [place(e[0], i), e]).sort((a, b) => a[0] - b[0]).map((e) => e[1]));
+        this._sent = JSON.stringify(placed);
+        this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: placed }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
     this._normal = { ...defaultsFor(this._hass), ...doorLabels(this._config) };
-    const data = { ...this._normal, ...this._config };
+    // (the card's own settings first, in their order, so that they keep it when the card is saved; then what it leaves out)
+    const data = { ...this._config, ...Object.fromEntries(Object.entries(this._normal).filter(([k]) => !(k in this._config))) };
     if (this._empty && this._inUse() !== this._box) this._empty = undefined;
     if (this._empty) delete data[this._empty];
     // a field with `when` shows only while it holds (Solar's sensor without solar, and so on); the form is given a new
@@ -1593,26 +1757,11 @@ class EnergyHouseCardEditor extends HTMLElement {
 }
 if (!customElements.get('energy-house-card-editor')) customElements.define('energy-house-card-editor', EnergyHouseCardEditor);
 
-// The pulses of every card on the page move together, on the screen's own frames: about 30 times a second, each place up for
-// the same number of frames, so at every second one on a screen of 60 a second. (Steps in the style sheet run by the clock,
-// which drifts against the screen: now and then one stays up a frame too long or too short, and it shows. Moving at every
-// frame takes the browser twice the work.) Frames are counted, as their times alone are not exact in every browser; after a
-// stop of any kind the pulses move at once.
-const moving = new Set();
-let frame = 0, last = 0, each = 16.7, need = 2, count = 0, moved = 0;
-const move = (now) => {
-  frame = moving.size ? requestAnimationFrame(move) : 0;
-  if (now - last < 200) each += (now - last - each) / 32;      // how long a frame lasts here, in ms
-  last = now;
-  if (Math.abs(32.3 / each - need) > 0.7) need = Math.round(32.3 / each);      // not at every small change
-  count += 1;
-  if (count < need && now - moved < 40) return;
-  count = 0;
-  moved = now;
-  moving.forEach((card) => card._place());
-};
-// A card that is scrolled away or hidden rests.
-const seen = new IntersectionObserver((all) => all.forEach((e) => { e.target._away = !e.isIntersecting; e.target._run(); }));
+const FIREFOX = !!window.CSS && window.CSS.supports('-moz-appearance', 'none');
+
+// The clouds of a card that is scrolled away rest (the browser rests all else that moves by itself). One that was hidden
+// starts all its animations anew when it is shown.
+const seen = new IntersectionObserver((all) => all.forEach((e) => { e.target._away = !e.isIntersecting; if (e.isIntersecting) e.target._beat(); else e.target._run(); }));
 
 class EnergyHouseCard extends HTMLElement {
   static getConfigElement() { return document.createElement('energy-house-card-editor'); }
@@ -1633,30 +1782,34 @@ class EnergyHouseCard extends HTMLElement {
     const onStatus = (d) => !d.status_hide;                               // for what only System Status shows: gone while it is hidden
     const forCustom = { visible: { field: 'house', value: 'custom' } };   // shown only while House is Custom; such a field needs a name
     const forCustomCar = { visible: { field: 'car', value: 'custom' } };  // the same for Car
+    // a Custom house's settings for a part the home does not have are left out
+    const partOn = { solar: (d) => !d.solar_none, battery: (d) => !noBattery(d), car: (d) => !noCar(d), car2: car2On };
+    const shown = (test) => (test ? { when: test } : {});
     return {
       schema: [
         group('House', 'mdi:home', [
           { name: 'house', selector: { select: { mode: 'dropdown', options: HOUSES } } },
-          { name: 'garage_door_style', selector: { select: { mode: 'dropdown', options: DOOR_LOOKS } }, when: (d) => d.house !== 'hip_roof' },
-          { ...picture('garage_door_picture'), visible: { field: 'garage_door_style', value: 'custom' }, when: (d) => d.house !== 'hip_roof' },
+          { name: 'garage_door_style', selector: { select: { mode: 'dropdown', options: DOOR_LOOKS } } },
+          { ...picture('garage_door_picture'), visible: { field: 'garage_door_style', value: 'custom' } },
           { ...picture('house_picture'), ...forCustom }, { ...picture('house_picture_night'), ...forCustom },
           power('home_power'),
-          group('Spots', 'mdi:map-marker', ['solar', 'home', 'battery', 'grid', 'car', 'car2', 'meter'].map((k) => ({ type: 'grid', name: '', schema: [place(`spot_${k}_x`), place(`spot_${k}_y`)], ...(k === 'car2' ? { when: car2On } : {}) })).concat([{ type: 'grid', name: '', schema: [facing('meter_facing'), box('meter_size', 10, 400, '%')] },
+          group('Spots', 'mdi:map-marker', ['solar', 'home', 'battery', 'grid', 'car', 'car2', 'meter'].map((k) => ({ type: 'grid', name: '', schema: [place(`spot_${k}_x`), place(`spot_${k}_y`)], ...shown(partOn[k]) })).concat([{ type: 'grid', name: '', schema: [facing('meter_facing'), box('meter_size', 10, 400, '%')] },
             { name: 'garage_door', selector: { text: {} } }, { name: 'garage_door_2', selector: { text: {} }, when: (d) => car2On(d) || charger2On(d) }]), { name: 'spots', ...forCustom }),
-          group('Conduits', 'mdi:vector-polyline', ['solar', 'home', 'battery', 'grid'].map((k) => ({ name: `conduit_${k}`, selector: { text: {} } })), { name: 'conduits', ...forCustom }),
-          group('Labels', 'mdi:label-outline', ['solar', 'home', 'battery', 'grid', 'car', 'car2'].flatMap((k) => [[place(`label_${k}_x`), place(`label_${k}_y`)], [place(`label_${k}_text`), facing(`label_${k}_side`)]].map((schema) => ({ type: 'grid', name: '', schema, ...(k === 'car2' ? { when: car2On } : {}) }))), { name: 'labels', ...forCustom }),
+          group('Conduits', 'mdi:vector-polyline', ['solar', 'home', 'battery', 'grid'].map((k) => ({ name: `conduit_${k}`, selector: { text: {} }, ...shown(partOn[k]) })), { name: 'conduits', ...forCustom }),
+          group('Labels', 'mdi:label-outline', ['solar', 'home', 'battery', 'grid', 'car', 'car2'].flatMap((k) => [[place(`label_${k}_x`), place(`label_${k}_y`)], [place(`label_${k}_text`), facing(`label_${k}_side`)]].map((schema) => ({ type: 'grid', name: '', schema, ...shown(partOn[k]) }))), { name: 'labels', ...forCustom }),
         ]),
         group('Solar', 'mdi:solar-power', [{ name: 'solar_none', selector: { boolean: {} } }, { ...power('solar_power'), when: (d) => !d.solar_none }]),
         group('Battery', 'mdi:home-battery', [
           { name: 'battery_none', selector: { boolean: {} } },
           { name: 'battery_name', when: (d) => !d.battery_none, selector: { select: { mode: 'dropdown', custom_value: true, options: BATTERIES } } },
-          { name: 'battery_show', selector: { boolean: {} }, when: (d) => !d.battery_none && (d.house || 'classic') === 'custom' },
-          ...[facing('battery_facing'), box('battery_size', 10, 400, '%')].map((f) => ({ ...f, when: (d) => !d.battery_none && (d.house || 'classic') === 'custom' && !!d.battery_show })),
+          { name: 'battery_show', selector: { boolean: {} }, when: (d) => !noBattery(d) && (d.house || 'classic') === 'custom' },
+          ...[facing('battery_facing'), box('battery_size', 10, 400, '%')].map((f) => ({ ...f, when: (d) => !noBattery(d) && (d.house || 'classic') === 'custom' && !!d.battery_show })),
           ...[power('battery_power'), entity('battery_level', { domain: 'sensor', device_class: 'battery' }), ...only(onStatus, [group('Charge Bar', 'mdi:battery-60', [
-            { name: 'bar_hide', selector: { boolean: {} } }, color('bar_low_color', 'red'), percent('bar_low'), color('bar_middle_color', 'amber'), percent('bar_middle'), color('bar_high_color', 'green'),
-            percent('bar_reserve'), entity('battery_reserve', { domain: ['number', 'sensor', 'input_number'] }),
+            { name: 'bar_hide', selector: { boolean: {} } },
+            ...only((d) => !d.bar_hide, [color('bar_low_color', 'red'), percent('bar_low'), color('bar_middle_color', 'amber'), percent('bar_middle'), color('bar_high_color', 'green'),
+              percent('bar_reserve'), entity('battery_reserve', { domain: ['number', 'sensor', 'input_number'] })]),
           ]),
-          group('Charge Bar Animation', 'mdi:battery-charging', [move('bar_charging', {}), move('bar_discharging', { sweep: 'Drain Down' })])])]
+          { ...group('Charge Bar Animation', 'mdi:battery-charging', [move('bar_charging', {}), move('bar_discharging', { sweep: 'Drain Down' })]), when: (d) => !d.bar_hide }])]
             .map((f) => ({ ...f, when: (d) => !noBattery(d) && (!f.when || f.when(d)) })),
         ]),
         group('Grid', 'mdi:transmission-tower', [power('grid_power'), entity('grid_status', { domain: ['binary_sensor', 'sensor'] })]),
@@ -1668,7 +1821,7 @@ class EnergyHouseCard extends HTMLElement {
             ...[place('car_picture_x', -300, 300, ''), place('car_picture_y', -300, 300, '')].map((f) => ({ ...f, ...forCustomCar })),
             { name: 'car_name', selector: { text: {} } },
             entity('car_location', { domain: 'device_tracker' }), entity('car_battery', { domain: 'sensor', device_class: 'battery' }),
-            ...only(onStatus, [entity('car_range', { domain: 'sensor' }), entity('car_charge_limit', { domain: ['number', 'sensor'] })]),
+            ...only((d) => onStatus(d) && !noCharger(d), [entity('car_range', { domain: 'sensor' }), entity('car_charge_limit', { domain: ['number', 'sensor'] })]),   // (shown while charging)
           ]),
           // the second car, laid out like the first
           { name: 'car2_add', selector: { boolean: {} }, when: two },
@@ -1678,7 +1831,7 @@ class EnergyHouseCard extends HTMLElement {
               .map((f) => ({ ...f, when: (d) => d.car2 === 'custom' || (f.name === 'car2_picture_size' && inGarage(d, '2')) })),
             { name: 'car2_name', selector: { text: {} } },
             entity('car2_location', { domain: 'device_tracker' }), entity('car2_battery', { domain: 'sensor', device_class: 'battery' }),
-            ...only(onStatus, [entity('car2_range', { domain: 'sensor' }), entity('car2_charge_limit', { domain: ['number', 'sensor'] })]),
+            ...only((d) => onStatus(d) && charger2On(d), [entity('car2_range', { domain: 'sensor' }), entity('car2_charge_limit', { domain: ['number', 'sensor'] })]),
           ]), when: car2On },
         ]),
         group('Charger', 'mdi:ev-station', [
@@ -1686,8 +1839,8 @@ class EnergyHouseCard extends HTMLElement {
           ...only((d) => !noCharger(d), [
             ...only((d) => !noCar(d), [power('car_power'), plug('car_plugged_in'), plug('car_cable')]),
             { name: 'charger_show', selector: { boolean: {} }, when: (d) => (d.house || 'classic') === 'custom' },
-            ...[{ type: 'grid', name: '', schema: [place('spot_charger_x'), place('spot_charger_y')] }, facing('charger_facing'), { type: 'grid', name: '', schema: [place('charger_plug_out', -100), place('charger_plug_down')] }, box('charger_size', 10, 400, '%')]
-              .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger_show })),
+            ...[{ type: 'grid', name: '', schema: [place('spot_charger_x'), place('spot_charger_y')] }, facing('charger_facing'), { type: 'grid', name: '', schema: [place('charger_plug_out', -100), place('charger_plug_down')], when: (d) => !noCar(d) }, box('charger_size', 10, 400, '%')]
+              .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger_show && (!f.when || f.when(d)) })),
           ]),
           // the second charger, laid out like the first
           { name: 'charger2_add', selector: { boolean: {} }, when: two },
@@ -1695,8 +1848,8 @@ class EnergyHouseCard extends HTMLElement {
             ...[power('car2_power'), plug('car2_plugged_in'), plug('car2_cable')]
               .map((f) => ({ ...f, when: car2On })),
             { name: 'charger2_show', selector: { boolean: {} }, when: (d) => (d.house || 'classic') === 'custom' },
-            ...[{ type: 'grid', name: '', schema: [place('spot_charger2_x'), place('spot_charger2_y')] }, facing('charger2_facing'), { type: 'grid', name: '', schema: [place('charger2_plug_out', -100), place('charger2_plug_down')] }, box('charger2_size', 10, 400, '%')]
-              .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger2_show })),
+            ...[{ type: 'grid', name: '', schema: [place('spot_charger2_x'), place('spot_charger2_y')] }, facing('charger2_facing'), { type: 'grid', name: '', schema: [place('charger2_plug_out', -100), place('charger2_plug_down')], when: car2On }, box('charger2_size', 10, 400, '%')]
+              .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger2_show && (!f.when || f.when(d)) })),
           ]), when: (d) => charger2On(d) && (car2On(d) || (d.house || 'classic') === 'custom') },
         ]),
         group('System Status', 'mdi:page-layout-sidebar-right', [{ name: 'status_hide', selector: { boolean: {} } }]),
@@ -1734,6 +1887,8 @@ class EnergyHouseCard extends HTMLElement {
     if (!config) throw new Error('Invalid configuration');
     this._config = config;
     this._last = null;
+    this._house = {};
+    this._weather = undefined;
     this._shown = {};
     this._draw();
   }
@@ -1748,13 +1903,27 @@ class EnergyHouseCard extends HTMLElement {
     window.addEventListener('energy-house-part', this._onPart);
     this._onPart();      // a picture may have loaded while the card was off the page
     seen.observe(this);
+    document.addEventListener('visibilitychange', this._onShow = () => { this._draw(); this._run(); });
+    if (this._at) { this._crisp(); this._beat(); }      // (put back on the page, all its animations start anew)
   }
 
   disconnectedCallback() {
     window.removeEventListener('energy-house-part', this._onPart);
     seen.unobserve(this);
+    document.removeEventListener('visibilitychange', this._onShow);
     this._away = false;
-    moving.delete(this);
+    this._run();
+    if (FIREFOX) setTimeout(() => this._free(), 1000);
+  }
+
+  // Firefox never lets go of an animation that was running when its card was taken off the page, nor of the card with it. It
+  // does once the card has been on the page again with nothing moving: here for a moment, outside its style sheet, unseen.
+  _free() {
+    if (this.isConnected || !this._at) return;
+    const { box } = this._at, at = box.parentNode, next = box.nextSibling;
+    document.documentElement.append(box);
+    getComputedStyle(box).display;
+    at.insertBefore(box, next);
   }
 
   getCardSize() { return 11; }
@@ -1763,7 +1932,7 @@ class EnergyHouseCard extends HTMLElement {
   _build() {
     const root = this.attachShadow({ mode: 'open' });
     this._pieces = {};
-    root.innerHTML = `<style>${CSS}${BAR_CSS}</style><ha-card><div id="container"><div id="scene"><div class="eh-stack"><div class="eh-pic"></div><div class="eh-lbl"></div></div></div><div id="panel"><div class="es"><div class="eh-stat"></div><div class="eh-links"></div></div></div></div></ha-card>`;
+    root.innerHTML = `<style>${CSS}${BAR_CSS}</style><ha-card><div id="container"><div id="scene"><div class="eh-stack"><div class="eh-pic"></div><div class="eh-lbl"></div></div></div><div id="panel"><div class="es"><div class="eh-stat"></div><div class="eh-links"></div></div></div></div><div class="eh-edge"></div></ha-card>`;
     this._at = { box: root.querySelector('#container'), scene: root.querySelector('.eh-pic'), labels: root.querySelector('.eh-lbl'), panel: root.querySelector('.eh-stat'), links: root.querySelector('.eh-links') };
     const open = (ev) => {
       const b = ev.target.closest && ev.target.closest('[data-path]');
@@ -1780,7 +1949,8 @@ class EnergyHouseCard extends HTMLElement {
 
   _draw() {
     if (!this._config || !this._hass || !PARTS.art || !PARTS.units || !PARTS.houses || !PARTS.draw) return;
-    const c = { ...this._config, ...skyOf(this._hass, this._config) };
+    if (document.hidden && this._at) return;          // in a tab at the back: drawn once it is in front again (_onShow)
+    const c = { ...this._config, ...skyOf(this._hass, this._config, this._weather) };
     const carGone = noCar(c), chargerGone = noCharger(c);
     if (carGone) CAR_KEYS.forEach((k) => delete c[k]);
     if (chargerGone) CHARGER_KEYS.forEach((k) => delete c[k]);
@@ -1791,6 +1961,10 @@ class EnergyHouseCard extends HTMLElement {
     if (noBattery(c)) ['battery_power', 'battery_level', 'battery_reserve'].forEach((k) => delete c[k]);
     const used = KEYS.map((k) => (c[k] ? this._hass.states[c[k]] : undefined));
     if (this._last && used.every((s, i) => s === this._last[i])) return;
+    // without a weather, the card looks for one again only now that it draws anyway: going through every entity at each change
+    // of any of them is slow
+    if (!c.weather && this._weather === null && (this._weather = anyWeather(this._hass))) { this._draw(); return; }
+    this._weather = c.weather || null;
     let fresh = !this._last;                               // put on the page just now, perhaps: its animations start over
     this._last = used;
     if (!this._at) this._build();
@@ -1799,7 +1973,7 @@ class EnergyHouseCard extends HTMLElement {
     const states = view(this._hass, c), rangeUnit = (k) => esc(unitOf(states[k]) || 'mi');
     const noHome = POWER.some((k) => c[k]) && isNaN(numOf(states.home_power));
     const battery = String(c.battery_name || '').trim().replace(/^generic$/i, '') || 'Battery';  // Generic reads "Battery" on the card
-    const look = { house: houseOf(c, this._hass), carPic: carOf(c, this._hass, states), unit: unitFor(battery), car: esc(String(c.car_name || 'Car').toUpperCase()), battery: esc(battery), batteryCaps: esc(battery.toUpperCase()), 
+    const look = { house: houseOf(c, this._hass, this._house), carPic: carOf(c, this._hass, states), unit: unitFor(battery), car: esc(String(c.car_name || 'Car').toUpperCase()), battery: esc(battery), batteryCaps: esc(battery.toUpperCase()), 
       car2, charger2, carPic2: carOf(c, this._hass, states, '2'), body2: c.car2 === 'suv' ? 'suv' : 'sedan', car2Name: esc(String(c.car2_name || 'Car 2').toUpperCase()),
       body: c.car === 'suv' ? 'suv' : 'sedan', noCar: carGone, noCharger: chargerGone, noSolar: !!c.solar_none, noBattery: noBattery(c), gridDown: gridDownOf(c, this._hass), storm: !!states.storm_watch && states.storm_watch.state === 'on', bar: !c.bar_hide && !noBattery(c), barColor: barColor(c), barMove: barMove(c), reserve: reserveOf(c, this._hass),
       money: (k) => moneyOf(states[k]), range: rangeUnit('car_range'), range2: rangeUnit('car2_range'),
@@ -1809,66 +1983,87 @@ class EnergyHouseCard extends HTMLElement {
     const alone = !!c.status_hide;
     this._at.box.classList.toggle('alone', alone);
     const parts = { ...PARTS.draw, ...(alone ? { panel: () => '' } : {}), links: () => (links && !alone ? `<div class="es-links"${c.bar_hide || noBattery(c) ? ' style="margin-top:auto;padding-top:26px"' : ''}>${links}</div>` : '') };
+    let every = 0;                                         // how long a pulse takes to the next one's place, in ms (0: no pulses)
     for (const part of ['scene', 'labels', 'panel', 'links']) {
-      const html = parts[part](states, look);
+      const html = parts[part](states, look).replace(/ data-t="([^"]*)"/g, (_, t) => { every = 1000 * t; return ''; });
       if (html === this._shown[part]) continue;            // unchanged: leave it, so its pulses keep running smoothly
       this._shown[part] = html;
       fresh = fresh || part === 'scene' || part === 'panel';
       this._fill(part, html.replace(/@@ART(\d+)@@/g, (_, n) => PARTS.art[+n]));
     }
-    if (fresh) this._beat();
+    if (fresh || (every && every !== this._every)) this._beat(every);
   }
 
   // Puts in the pieces that are not there yet and takes out those no longer wanted; the rest stays as it is. Most of all the
   // clouds, the rain and the snow: put in again at every reading, their many animations pile up in Firefox's memory. The
-  // pieces of the house are those of its picture, one level down.
+  // pieces of the house are those of its picture, one level down. What goes is first stopped (.eh-out): Firefox never lets go of
+  // an animation whose element is taken off the page while it runs.
   _fill(part, html) {
     const box = document.createElement('template');
     box.innerHTML = html;
     const svg = part === 'scene' ? box.content.firstElementChild : null, shell = svg ? svg.cloneNode().outerHTML : '';
     let old = this._pieces[part], i = 0;
-    if (!old || old.shell !== shell) { this._at[part].replaceChildren(...(svg ? [svg.cloneNode()] : [])); old = []; }
-    const into = svg ? this._at[part].firstElementChild : this._at[part];
+    const gone = [], out = (node) => { gone.push(node); if (node.classList) node.classList.add('eh-out'); };
+    if (!old || old.shell !== shell) {
+      [...this._at[part].childNodes].forEach(out);
+      if (svg) this._at[part].append(svg.cloneNode());
+      old = [];
+    }
+    const into = svg ? this._at[part].lastElementChild : this._at[part];
     const now = [...(svg || box.content).childNodes].map((node) => ({ node, text: node.outerHTML || node.data }));
     now.forEach((p) => {
       const at = old.findIndex((o, k) => k >= i && o.text === p.text);
       if (at < 0) { into.insertBefore(p.node, i < old.length ? old[i].node : null); return; }
-      while (i < at) old[i++].node.remove();
+      while (i < at) out(old[i++].node);
       p.node = old[i++].node;
     });
-    while (i < old.length) old[i++].node.remove();
+    while (i < old.length) out(old[i++].node);
+    const first = gone.find((node) => node.classList);
+    if (first) getComputedStyle(first).animationName;          // (read so that the browser does stop them now)
+    gone.forEach((node) => node.remove());
     now.shell = shell;
     this._pieces[part] = now;
+    if (svg) this._crisp();
+  }
+
+  // (pulses.js; once the card is on the page: before that nothing in the picture has a size)
+  _crisp() {
+    const svg = this._at.scene.firstElementChild;
+    if (svg && this.isConnected && PARTS.draw.crisp) PARTS.draw.crisp(svg);
   }
 
   // Whatever has been drawn again goes on from where it was, not starting over: the pulses on every wire, in the house and in
   // the status column, run on one clock, in step (when their speed changes they carry on from where they are); the sky, the
   // battery's light and the charge bar run on the page's own (in a tab at the back they are set once it is in front again:
   // Firefox would keep every one that is set before).
-  _beat() {
-    const root = this.shadowRoot;
-    const set = () => (root.getAnimations ? root.getAnimations() : []).forEach((a) => { if (a.startTime !== 0 && a.effect.target.closest('.eh-pic, .es-bar')) a.startTime = 0; });
+  _beat(every) {
+    if (!this._at) return;
+    const now = (document.timeline || {}).currentTime || 0;
+    if (every && every !== this._every) {
+      this._start = this._every ? Math.round(now - ((now - this._start) % this._every) / this._every * every) : 0;
+      this._every = every;
+      this._at.box.style.setProperty('--eh-t', `${every}ms`);
+    }
+    const set = () => {
+      const all = this.shadowRoot.getAnimations ? this.shadowRoot.getAnimations() : [];
+      this._clouds = all.filter((a) => a.animationName === 'eh-drift');
+      all.forEach((a) => {
+        const start = a.animationName === 'eh-p' ? this._start : a.effect.target.closest('.eh-pic, .es-bar') ? 0 : null;
+        if (start !== null && a.startTime !== start && !this._clouds.includes(a)) a.startTime = start;
+      });
+      this._run();
+    };
     if (!document.hidden) set();
     else if (!this._set) this._set = requestAnimationFrame(() => { this._set = 0; set(); });
-    this._pulses = [...root.querySelectorAll('.flow > g')].map((g) => [g, parseFloat(g.style.getPropertyValue('--o'))]);
-    const every = this._pulses.length ? 1000 * this._pulses[0][0].dataset.t : this._every;
-    if (every !== this._every) {
-      this._start = this._every ? moved - ((moved - this._start) % this._every) / this._every * every : 0;
-      this._every = every;
-    }
-    this._run();
   }
 
+  // The clouds drift so slowly that two places a second are enough
   _run() {
-    if (!this._pulses || !this._pulses.length || !this.isConnected || this._away) { moving.delete(this); return; }
-    this._place();
-    moving.add(this);
-    if (!frame) frame = requestAnimationFrame(move);
-  }
-
-  _place() {
-    const gone = ((moved - this._start) % this._every) / this._every * 90;      // a pulse is 90 px behind the one before it
-    this._pulses.forEach(([g, o]) => { g.style.strokeDashoffset = `${(o - gone).toFixed(2)}px`; });
+    clearInterval(this._timer);
+    if (!this._clouds || !this._clouds.length || !this.isConnected || this._away || document.hidden) return;
+    const drift = () => { const now = document.timeline.currentTime; this._clouds.forEach((a) => { a.currentTime = now; }); };
+    drift();
+    this._timer = setInterval(drift, 500);
   }
 }
 
@@ -1879,4 +2074,5 @@ if (!window.customCards.some((c) => c.type === 'energy-house-card')) {
     description: 'The house with live solar, battery, grid and car power, and the system status beside it.' });
 }
 console.info(`Tesla-Style Energy House Card ${VERSION}`);
+}
 }

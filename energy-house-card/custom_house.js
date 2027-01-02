@@ -190,7 +190,6 @@ const custom = (c, pics, dark) => {
       : `<g transform="${wcG}"><g filter="url(#eh-soft3)"><path d="M238 366H280" fill="none"/><path d="${hung}" ${castOf} stroke-opacity=".55" stroke-width="5" transform="translate(2.5 1.5)"/></g>${chargeCord(hung, 1, wcF)}</g>`);
     const [place, bare, full, hung] = CHARGERS[wcF < 0 ? 1 : 0];
     const unit = (plugged, led) => `<g transform="${wcG}"><image filter="url(#eh-wcsh)" href="${plugged ? bare : full}" ${place} preserveAspectRatio="none"/>@@LIGHT@@</g>`;
-    const flowed = (flow) => flow.replace(/style="--o:/g, `style="stroke-width:${f1(CHARGE_CORD * wcK)}px;--o:`);
     // the car has no conduit: with the charger on the picture it charges through the charger's cable, without it the
     // charging shows in its label and the status column only. With a garage door it parks in the garage (bay: drawn under
     // the conduits, the meter and the charger, as the drawn houses' garages are), otherwise its own picture stands at its
@@ -208,14 +207,14 @@ const custom = (c, pics, dark) => {
       return s && `<g style="filter:brightness(${((c.garage_door_style === 'custom' ? 1 : DOOR_DAY) * (1 - 0.55 * dark)).toFixed(2)})">${s}</g>`;
     };
     const cut = (s) => `<clipPath id="eh-gd${n}o"><polygon points="${[d.bl, d.br, d.tr, d.tl].map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ')}"/></clipPath><g clip-path="url(#eh-gd${n}o)">${s}</g>`;
-    const inner = (plugged, flow, led) => (plugged ? cable(true) + flowed(flow) + cut(unit(true, led)) + grip : cut(cable(false) + unit(false, led)));
-    return { carD: wcOn ? cableD : 'M0 0', open, shut,
+    const inner = (plugged, flow, led) => (plugged ? cable(true) + flow + cut(unit(true, led)) + grip : cut(cable(false) + unit(false, led)));
+    return { carD: wcOn ? cableD : 'M0 0', carW: +f1(CHARGE_CORD * wcK), open, shut,
       // the open garage: its bay, the charger hung in it, its car
       bay: ([here, pic, body, , plugged, flow, led]) => { const [back, car] = garage(n, here, pic, body); return [back, wcIn ? inner(here && plugged, flow, led) : '', car]; },
-      car: (here, plugged, flow, led, pic, body) => (wcIn || !wcOn ? '' : here && plugged ? cable(true) + flowed(flow) + unit(true, led) + grip : cable(false) + unit(false, led))
+      car: (here, plugged, flow, led, pic, body) => (wcIn || !wcOn ? '' : here && plugged ? cable(true) + flow + unit(true, led) + grip : cable(false) + unit(false, led))
         + (here && pic && !inGarage ? pic(...spotC, true) : '') };
   };
-  const thin = `<style>.eh-pic .pipe { stroke-width: ${f1(5 * SIZE)}; } .eh-pic .flow { stroke-width: ${f1(5 * SIZE)}px; }</style>`;
+  const thin = `<style>.eh-pic .pipe { stroke-width: ${f1(5 * SIZE)}; }</style>`;
   // the labels' lines, each from its own point up (or down) to its text, and the side of the line the text sits on (1 = left)
   const LABEL = { home: 'home', solar: 'solar', ev: 'car', ev2: 'car2', batt: 'battery', grid: 'grid' };
   const shown = ['home', 'grid', ...(has.solar ? ['solar'] : []), ...(has.battery ? ['batt'] : []), ...(c.car_plugged_in || c.car_location || c.car_power ? ['ev'] : []),
@@ -357,7 +356,7 @@ const custom = (c, pics, dark) => {
     return back + (a[0] && b[0] ? '' : g1[1]) + g2[1] + car;
   };
   const none = { view: '', bat: '', back: '', pv2: '', panes2: '', front: '', inside: '', closed: '', frame: '', side: '', frames: '', panes: '', bars: '', roof: '', pv: '', band: '', pvd: '', slide: [0, 0], refl: '<g' };
-  return { ...none, bare: true, lead, street: street ? 1 : 0,
+  return { ...none, bare: true, lead, wide: +f1(5 * SIZE), street: street ? 1 : 0,
     defs: thin + `<filter id="eh-cf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter><mask id="eh-cm" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x + 14}" y="${y + 14}" width="${w - 28}" height="${h - 28}" rx="10" fill="#fff" filter="url(#eh-cf)"/></mask>`
       + (mk.meterG || ''),
     ground: ok ? `<g mask="url(#eh-cm)">${pic()}</g>`
@@ -371,6 +370,6 @@ const custom = (c, pics, dark) => {
     meter: meterAt(mk.meter),
     // the cars, each with its charger, and their open garages ([here, its picture, its body, wcOnly, plugged, its charge, its
     // charger's light] for each car)
-    car: b1.car, carD: b1.carD, car2: b2.car, carD2: b2.carD, bays,
+    car: b1.car, carD: b1.carD, carW: b1.carW, car2: b2.car, carD2: b2.carD, carW2: b2.carW, bays,
     at: lines };
 };

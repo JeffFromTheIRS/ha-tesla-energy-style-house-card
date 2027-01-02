@@ -4,19 +4,20 @@
 const VERSION = '__VERSION__';
 const PARTS = (window.__energyHouse = window.__energyHouse || {});
 const CSS = `__CSS__`;
-// The charge bar's other animations ('Flow' is the drawing's own); -in while charging, -out while discharging.
+// The charge bar's other animations ('Flow' is the drawing's own); -in while charging, -out while discharging. They only slide
+// and fade, which the browser does by itself without drawing anything again.
 const BAR_CSS = `
 .es-bar i.sweep { background-color: transparent; }
 .es-bar i.sweep::before { content: ''; position: absolute; inset: 0; background: currentColor; opacity: .35; }
-.es-bar i.sweep::after { content: ''; position: absolute; inset: 0 auto 0 0; border-radius: 3px;
+.es-bar i.sweep::after { content: ''; position: absolute; inset: 0; border-radius: 3px;
   background: linear-gradient(90deg, transparent calc(100% - 40px), rgba(255, 255, 255, .85)) currentColor; animation: es-fill calc(var(--t, 2s) * 1.5) ease-in-out infinite; }
 .es-bar i.sweep-out::after { animation-name: es-drain; }
-@keyframes es-fill { 0% { width: 0; opacity: 1; } 70%, 85% { width: 100%; opacity: 1; } 100% { width: 100%; opacity: 0; } }
-@keyframes es-drain { 0% { width: 100%; opacity: 0; } 15%, 25% { width: 100%; opacity: 1; } 95%, 100% { width: 0; opacity: 1; } }
-.es-bar i.stripes::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(120deg, rgba(255, 255, 255, .55) 0 8px, transparent 8px 20px) 0 0 / 23.094px 100%;
+@keyframes es-fill { 0% { transform: translateX(-100%); opacity: 1; } 70%, 85% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
+@keyframes es-drain { 0% { transform: translateX(0); opacity: 0; } 15%, 25% { transform: translateX(0); opacity: 1; } 95%, 100% { transform: translateX(-100%); opacity: 1; } }
+.es-bar i.stripes::after { content: ''; position: absolute; inset: 0 auto 0 -23.094px; width: 2000px; background: repeating-linear-gradient(120deg, rgba(255, 255, 255, .55) 0 8px, transparent 8px 20px) 0 0 / 23.094px 100%;
   animation: es-stripes calc(var(--t, 2s) / 2) linear infinite; }
 .es-bar i.stripes-out::after { animation-direction: reverse; }
-@keyframes es-stripes { to { background-position-x: 23.094px; } }
+@keyframes es-stripes { from { transform: translateX(0) rotate(var(--eh-tilt, 0deg)); } to { transform: translateX(23.094px) rotate(var(--eh-tilt, 0deg)); } }
 .es-bar i.glow { animation: es-glow var(--t, 2s) ease-in-out infinite; }
 @keyframes es-glow { 50% { opacity: .35; } }
 .es-bar { position: relative; }
@@ -39,6 +40,18 @@ const BAR_CSS = `
 #container.alone { grid-template-areas: "scene" !important; grid-template-columns: 100% !important; }
 .alone #panel { display: none; }
 .alone #scene, .alone .eh-pic { -webkit-mask-image: none; mask-image: none; }
+/* Firefox draws everything in a part with a mask again at every frame, the sliding pulses too. There the picture's fade into the
+   status column is a strip of the card's own background laid over the edge of the picture instead. */
+.eh-edge { display: none; }
+.eh-out, .eh-out *, .eh-out *::after { animation: none !important; }
+@supports (-moz-appearance: none) {
+  .es-bar { --eh-tilt: .01deg; }      /* (pulses.js, TILT) */
+  @container (width > 900px) {
+    #container:not(.alone) #scene { mask-image: none; overflow: hidden; }
+    #container:not(.alone) + .eh-edge { display: block; position: absolute; top: 0; bottom: 0; right: 33.3333%; width: 150px; background: __CARD__; pointer-events: none; mask-image: __EDGE__; }
+  }
+  @container (900px < width <= 1370px) { #container:not(.alone) + .eh-edge { right: max(33.3333%, 392px); } }
+}
 `;
 
 // config key -> what it is. The drawing reads its sensors under these keys.
@@ -70,8 +83,7 @@ const LABELS = {
   status_hide: 'Hide System Status',
   button_1_name: 'First Button Text', button_1_path: 'First Button Opens', button_2_name: 'Second Button Text', button_2_path: 'Second Button Opens',
 };
-// The houses in PARTS.houses. The first three are laid out like the homes in the Tesla app; Custom is the user's own picture. Anything else draws Classic,
-// but hip_roof: the drawing's own house. It is not offered in the list; a card can have it in its settings.
+// The houses in PARTS.houses. The first three are laid out like the homes in the Tesla app; Custom is the user's own picture. Anything else draws Classic.
 const HOUSES = [['classic', 'Classic'], ['compound', 'Compound'], ['modern', 'Modern'], ['custom', 'Custom']].map(([value, label]) => ({ value, label }));
 const CARS = [{ value: 'generic', label: 'Generic Sedan' }, { value: 'suv', label: 'Generic SUV' }, { value: 'custom', label: 'Custom' }];
 // Garage Door Style: Default keeps each house's own door (door_styles.js draws the others); Custom is the user's picture
@@ -138,7 +150,13 @@ const chargesAway = (c, hass, car) => {
   return c[car + '_plugged_in'] !== c[car + '_cable'] && saysOff(c, hass, car + '_plugged_in') && !['', 'home'].includes(placeOf(c, hass, car));
 };
 const pluggedIn = (c, hass, key) => saysPlugged(c, hass, key) && !elsewhere(c, hass, key.split('_')[0]);
-const unitFor = (name) => (/^(tesla )?powerwall( 3)?$/i.test(name) ? undefined : PARTS.units[name.toLowerCase()] || PARTS.units.battery);
+// A battery is known by its name in the list, by that name with its maker's before it, as the list shows it, and by that one
+// without the maker's ('Nexis').
+const UNIT_FOR = new Map(BATTERIES.flatMap(({ value, label }) => [value, label, label.replace(/^[^ ]+ /, '')].map((n) => [n.toLowerCase(), value.toLowerCase()])));
+const unitFor = (name) => {
+  const key = UNIT_FOR.get(name.toLowerCase()) || name.toLowerCase();
+  return /^(tesla )?powerwall( 3)?$/.test(key) ? undefined : (Object.prototype.hasOwnProperty.call(PARTS.units, key) && PARTS.units[key]) || PARTS.units.battery;
+};
 const HELP = {
   house: 'Optional - The house drawn on the card.',
   house_picture: 'Needed for Custom. Use a photo, or a cutout with a clear background.',
@@ -147,11 +165,14 @@ const HELP = {
   meter_facing: "Optional - The wall the meter box hangs on: the one facing left or the one facing right. The card draws it at the meter's spot, over the conduits.",
   meter_size: "Optional - The meter box's size.",
   garage_door: "Optional - The garage door's four corners: horizontal,vertical in percent, like 21,65 32,71 32,49 21,42. While the car is home, the card opens the door and parks the car inside.",
-  garage_door_2: "Optional - The second car's garage door, the same way. For one wide door, enter the same corners: the cars park side by side.",
+  garage_door_2: "Optional - The second car's garage door, the same way. For one wide door, enter the same corners: the cars park side by side. Do the same for a second charger that hangs in the first garage: the shut door then hides it.",
   garage_door_style: "Optional - How the garage door looks while it is shut. Default: the house's own (on Custom, the door in your picture). On a Custom house, the others need Garage Door set. With No Car, a garage with the charger in it stays open.",
   garage_door_picture: 'Needed for Custom. Your garage door seen straight on, shut, cut to its edges. The card fits it into the door.',
   ...Object.fromEntries(['solar', 'home', 'battery', 'grid'].map((n) => [`conduit_${n}`, 'Optional - Points the conduit bends at on its way to the meter, in order: horizontal,vertical in percent, like 40,30 45,60. Empty runs it straight.'])),
   battery_name: 'Optional - Sets the name and the battery drawn on the house. Pick one or type your own name.',
+  solar_power: 'Needed to show solar power.',
+  battery_power: 'Needed to show the battery charging and discharging. Discharging counts as positive.',
+  battery_level: "Needed for the charge bar and the battery's percentage.",
   solar_none: 'Optional - For a home without solar panels: hides the panels, their wires and readings.',
   battery_none: 'Optional - For a home without a battery: hides the battery, its wire, its reading and the charge bar.',
   bar_hide: 'Optional - Hides the name, percentage and bar at the bottom of the card.',
@@ -178,7 +199,7 @@ const HELP = {
   charger_facing: 'Optional - The wall the charger hangs on: the one facing left or the one facing right.',
   charger_plug_out: 'Optional - How far out from the charger the charge port is, on the side the charger faces: percent of the picture width.',
   charger_plug_down: 'Optional - How far below the charger the charge port is: percent of the picture height.',
-  battery_show: "Optional - For a Custom house: draws the card's battery on the House Picture, at the battery's spot.",
+  battery_show: "Optional - For a Custom house: draws the card's battery on the House Picture, at the battery's spot. Needs Battery Power or Battery Level.",
   battery_facing: 'Optional - The wall the battery stands against: the one facing left or the one facing right.', battery_size: "Optional - The battery's size.",
   ...Object.fromEntries(['solar', 'home', 'battery', 'grid', 'car'].flatMap((n) => [[`label_${n}_x`, "Optional - Where the label's line touches the picture, from the left."],
     [`label_${n}_y`, "Optional - Where the label's line touches the picture, from the top."], [`label_${n}_text`, 'Optional - How far down the card the label sits.'],
@@ -234,11 +255,13 @@ const unitOf = (s) => ((s && s.attributes) || {}).unit_of_measurement || '';
 const numOf = (s) => (s ? parseFloat(s.state) : NaN);
 const SCALE = { W: 1, kW: 1000, MW: 1e6 };
 const IN_KWH = { Wh: 0.001, kWh: 1, MWh: 1000, GWh: 1e6 };
-// a bill in whole units of its sensor's currency (dollars, if it has none): $42, -$12, €42, 42 kr
+// a bill in whole units of its sensor's currency (dollars, if it has none): $42, -$12, €42, 42 kr (a currency's own way of
+// writing is kept: making one is slow)
+const MONEY = {};
 const moneyOf = (s) => {
   const n = Math.round(numOf(s)) || 0, unit = unitOf(s), code = !unit || unit === '$' ? 'USD' : unit;
   if (isNaN(numOf(s))) return '';
-  if (/^[A-Z]{3}$/.test(code)) return esc(new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: 0, useGrouping: false }).format(n));
+  if (/^[A-Z]{3}$/.test(code)) return esc((MONEY[code] = MONEY[code] || new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: 0, useGrouping: false })).format(n));
   return esc(code.length === 1 ? (n < 0 ? '-' : '') + code + Math.abs(n) : `${n} ${code}`);
 };
 const inWatts = (s, sign) => {
@@ -254,10 +277,13 @@ const sunNorth = (c, hass) => {
   return Math.sin(lat) * Math.sin(up) + Math.cos(lat) * Math.cos(up) * Math.cos(azimuth * rad) > Math.sin(lat);
 };
 
-// The sky follows Home Assistant's own sun and weather; 'sun' and 'weather' in the card's YAML override them.
-const skyOf = (hass, config) => ({
+// The sky follows Home Assistant's own sun and weather; 'sun' and 'weather' in the card's YAML override them. Without
+// weather.forecast_home it is the first weather Home Assistant has: the one found before (known) while it is still there; after
+// a look that found none (known is null) there is none until the card looks again (_draw).
+const anyWeather = (hass) => Object.keys(hass.states).find((id) => id.startsWith('weather.'));
+const skyOf = (hass, config, known) => ({
   sun: config.sun || 'sun.sun',
-  weather: config.weather || (hass.states['weather.forecast_home'] ? 'weather.forecast_home' : Object.keys(hass.states).find((id) => id.startsWith('weather.'))),
+  weather: config.weather || (hass.states['weather.forecast_home'] ? 'weather.forecast_home' : known && hass.states[known] ? known : known === null ? undefined : anyWeather(hass)),
 });
 
 // A battery, or solar with the sun well up, that is chosen but has no reading just now: a figure worked out from the other
@@ -347,13 +373,16 @@ const carOf = (c, hass, states, n = '') => {
     return `<image href="${now.url}"${port ? ' decoding="sync"' : ''} x="${left.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" style="filter:brightness(${(1 - 0.45 * darkOf(c, hass)).toFixed(2)})"/>`;
   };
 };
-const houseOf = (c, hass) => {
+const houseOf = (c, hass, kept) => {
   const H = PARTS.houses || {};
-  if (c.house === 'hip_roof') return undefined;
   // its garage door in the chosen style (none chosen, Default or its own: the house as drawn)
   const door = c.garage_door_style === 'custom' ? pictureOf(c.garage_door_picture, hass) : null;
-  if (c.house !== 'custom') { const key = H[c.house] ? c.house : 'classic'; return PARTS.doors ? PARTS.doors.restyle(H[key], key, c.garage_door_style, door) : H[key]; }
-  return H.custom(c, { day: pictureOf(c.house_picture, hass), night: pictureOf(c.house_picture_night, hass), door }, darkOf(c, hass));
+  if (c.house !== 'custom') { const key = typeof c.house === 'string' && Object.prototype.hasOwnProperty.call(H, c.house) ? c.house : 'classic'; return PARTS.doors ? PARTS.doors.restyle(H[key], key, c.garage_door_style, door) : H[key]; }
+  // worked out again only when one of its pictures or the light changes (kept: what it was, for these settings)
+  const pics = { day: pictureOf(c.house_picture, hass), night: pictureOf(c.house_picture_night, hass), door }, dark = darkOf(c, hass);
+  const made = dark + Object.values(pics).map((p) => (p ? `|${p.url} ${p.w} ${p.h} ${p.loading}` : '|')).join('');
+  if (kept.made !== made) Object.assign(kept, { made, house: H.custom(c, pics, dark) });
+  return kept.house;
 };
 
 // What the card uses for a setting left out: the editor shows these as chosen.
@@ -387,6 +416,11 @@ class EnergyHouseCardEditor extends HTMLElement {
   setConfig(config) {
     const { car, ...rest } = config || {};
     this._config = car === 'none' ? { ...rest, car_none: true, charger_none: true } : config;
+    // where each setting stands in the card, also one emptied a moment ago: typed in again, it goes back to its place
+    // (only while the card that comes in is the one this editor sent last: another card, or one edited in YAML, starts anew)
+    const order = Object.keys(this._config || {});
+    (this._sent && JSON.stringify(config) === this._sent ? this._order : []).forEach((k, i, was) => { if (!order.includes(k)) order.splice(order.indexOf(was[i - 1]) + 1, 0, k); });
+    this._order = order;
     this._show();
   }
   set hass(hass) { this._hass = hass; this._show(); }
@@ -403,12 +437,16 @@ class EnergyHouseCardEditor extends HTMLElement {
         this._box = this._inUse(); this._shown = { ...config };
         // what the card uses for each setting left out (with a garage door, the car's label points at its middle)
         for (const [k, v] of Object.entries(this._normal)) if (config[k] === v && !(k in this._config)) delete config[k];
-        this.dispatchEvent(new CustomEvent('config-changed', { detail: { config }, bubbles: true, composed: true }));
+        const place = (k, i) => (this._order.includes(k) ? this._order.indexOf(k) : this._order.length + i);
+        const placed = Object.fromEntries(Object.entries(config).map((e, i) => [place(e[0], i), e]).sort((a, b) => a[0] - b[0]).map((e) => e[1]));
+        this._sent = JSON.stringify(placed);
+        this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: placed }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
     this._normal = { ...defaultsFor(this._hass), ...doorLabels(this._config) };
-    const data = { ...this._normal, ...this._config };
+    // (the card's own settings first, in their order, so that they keep it when the card is saved; then what it leaves out)
+    const data = { ...this._config, ...Object.fromEntries(Object.entries(this._normal).filter(([k]) => !(k in this._config))) };
     if (this._empty && this._inUse() !== this._box) this._empty = undefined;
     if (this._empty) delete data[this._empty];
     // a field with `when` shows only while it holds (Solar's sensor without solar, and so on); the form is given a new
@@ -433,26 +471,11 @@ class EnergyHouseCardEditor extends HTMLElement {
 }
 if (!customElements.get('energy-house-card-editor')) customElements.define('energy-house-card-editor', EnergyHouseCardEditor);
 
-// The pulses of every card on the page move together, on the screen's own frames: about 30 times a second, each place up for
-// the same number of frames, so at every second one on a screen of 60 a second. (Steps in the style sheet run by the clock,
-// which drifts against the screen: now and then one stays up a frame too long or too short, and it shows. Moving at every
-// frame takes the browser twice the work.) Frames are counted, as their times alone are not exact in every browser; after a
-// stop of any kind the pulses move at once.
-const moving = new Set();
-let frame = 0, last = 0, each = 16.7, need = 2, count = 0, moved = 0;
-const move = (now) => {
-  frame = moving.size ? requestAnimationFrame(move) : 0;
-  if (now - last < 200) each += (now - last - each) / 32;      // how long a frame lasts here, in ms
-  last = now;
-  if (Math.abs(32.3 / each - need) > 0.7) need = Math.round(32.3 / each);      // not at every small change
-  count += 1;
-  if (count < need && now - moved < 40) return;
-  count = 0;
-  moved = now;
-  moving.forEach((card) => card._place());
-};
-// A card that is scrolled away or hidden rests.
-const seen = new IntersectionObserver((all) => all.forEach((e) => { e.target._away = !e.isIntersecting; e.target._run(); }));
+const FIREFOX = !!window.CSS && window.CSS.supports('-moz-appearance', 'none');
+
+// The clouds of a card that is scrolled away rest (the browser rests all else that moves by itself). One that was hidden
+// starts all its animations anew when it is shown.
+const seen = new IntersectionObserver((all) => all.forEach((e) => { e.target._away = !e.isIntersecting; if (e.isIntersecting) e.target._beat(); else e.target._run(); }));
 
 class EnergyHouseCard extends HTMLElement {
   static getConfigElement() { return document.createElement('energy-house-card-editor'); }
@@ -473,30 +496,34 @@ class EnergyHouseCard extends HTMLElement {
     const onStatus = (d) => !d.status_hide;                               // for what only System Status shows: gone while it is hidden
     const forCustom = { visible: { field: 'house', value: 'custom' } };   // shown only while House is Custom; such a field needs a name
     const forCustomCar = { visible: { field: 'car', value: 'custom' } };  // the same for Car
+    // a Custom house's settings for a part the home does not have are left out
+    const partOn = { solar: (d) => !d.solar_none, battery: (d) => !noBattery(d), car: (d) => !noCar(d), car2: car2On };
+    const shown = (test) => (test ? { when: test } : {});
     return {
       schema: [
         group('House', 'mdi:home', [
           { name: 'house', selector: { select: { mode: 'dropdown', options: HOUSES } } },
-          { name: 'garage_door_style', selector: { select: { mode: 'dropdown', options: DOOR_LOOKS } }, when: (d) => d.house !== 'hip_roof' },
-          { ...picture('garage_door_picture'), visible: { field: 'garage_door_style', value: 'custom' }, when: (d) => d.house !== 'hip_roof' },
+          { name: 'garage_door_style', selector: { select: { mode: 'dropdown', options: DOOR_LOOKS } } },
+          { ...picture('garage_door_picture'), visible: { field: 'garage_door_style', value: 'custom' } },
           { ...picture('house_picture'), ...forCustom }, { ...picture('house_picture_night'), ...forCustom },
           power('home_power'),
-          group('Spots', 'mdi:map-marker', ['solar', 'home', 'battery', 'grid', 'car', 'car2', 'meter'].map((k) => ({ type: 'grid', name: '', schema: [place(`spot_${k}_x`), place(`spot_${k}_y`)], ...(k === 'car2' ? { when: car2On } : {}) })).concat([{ type: 'grid', name: '', schema: [facing('meter_facing'), box('meter_size', 10, 400, '%')] },
+          group('Spots', 'mdi:map-marker', ['solar', 'home', 'battery', 'grid', 'car', 'car2', 'meter'].map((k) => ({ type: 'grid', name: '', schema: [place(`spot_${k}_x`), place(`spot_${k}_y`)], ...shown(partOn[k]) })).concat([{ type: 'grid', name: '', schema: [facing('meter_facing'), box('meter_size', 10, 400, '%')] },
             { name: 'garage_door', selector: { text: {} } }, { name: 'garage_door_2', selector: { text: {} }, when: (d) => car2On(d) || charger2On(d) }]), { name: 'spots', ...forCustom }),
-          group('Conduits', 'mdi:vector-polyline', ['solar', 'home', 'battery', 'grid'].map((k) => ({ name: `conduit_${k}`, selector: { text: {} } })), { name: 'conduits', ...forCustom }),
-          group('Labels', 'mdi:label-outline', ['solar', 'home', 'battery', 'grid', 'car', 'car2'].flatMap((k) => [[place(`label_${k}_x`), place(`label_${k}_y`)], [place(`label_${k}_text`), facing(`label_${k}_side`)]].map((schema) => ({ type: 'grid', name: '', schema, ...(k === 'car2' ? { when: car2On } : {}) }))), { name: 'labels', ...forCustom }),
+          group('Conduits', 'mdi:vector-polyline', ['solar', 'home', 'battery', 'grid'].map((k) => ({ name: `conduit_${k}`, selector: { text: {} }, ...shown(partOn[k]) })), { name: 'conduits', ...forCustom }),
+          group('Labels', 'mdi:label-outline', ['solar', 'home', 'battery', 'grid', 'car', 'car2'].flatMap((k) => [[place(`label_${k}_x`), place(`label_${k}_y`)], [place(`label_${k}_text`), facing(`label_${k}_side`)]].map((schema) => ({ type: 'grid', name: '', schema, ...shown(partOn[k]) }))), { name: 'labels', ...forCustom }),
         ]),
         group('Solar', 'mdi:solar-power', [{ name: 'solar_none', selector: { boolean: {} } }, { ...power('solar_power'), when: (d) => !d.solar_none }]),
         group('Battery', 'mdi:home-battery', [
           { name: 'battery_none', selector: { boolean: {} } },
           { name: 'battery_name', when: (d) => !d.battery_none, selector: { select: { mode: 'dropdown', custom_value: true, options: BATTERIES } } },
-          { name: 'battery_show', selector: { boolean: {} }, when: (d) => !d.battery_none && (d.house || 'classic') === 'custom' },
-          ...[facing('battery_facing'), box('battery_size', 10, 400, '%')].map((f) => ({ ...f, when: (d) => !d.battery_none && (d.house || 'classic') === 'custom' && !!d.battery_show })),
+          { name: 'battery_show', selector: { boolean: {} }, when: (d) => !noBattery(d) && (d.house || 'classic') === 'custom' },
+          ...[facing('battery_facing'), box('battery_size', 10, 400, '%')].map((f) => ({ ...f, when: (d) => !noBattery(d) && (d.house || 'classic') === 'custom' && !!d.battery_show })),
           ...[power('battery_power'), entity('battery_level', { domain: 'sensor', device_class: 'battery' }), ...only(onStatus, [group('Charge Bar', 'mdi:battery-60', [
-            { name: 'bar_hide', selector: { boolean: {} } }, color('bar_low_color', 'red'), percent('bar_low'), color('bar_middle_color', 'amber'), percent('bar_middle'), color('bar_high_color', 'green'),
-            percent('bar_reserve'), entity('battery_reserve', { domain: ['number', 'sensor', 'input_number'] }),
+            { name: 'bar_hide', selector: { boolean: {} } },
+            ...only((d) => !d.bar_hide, [color('bar_low_color', 'red'), percent('bar_low'), color('bar_middle_color', 'amber'), percent('bar_middle'), color('bar_high_color', 'green'),
+              percent('bar_reserve'), entity('battery_reserve', { domain: ['number', 'sensor', 'input_number'] })]),
           ]),
-          group('Charge Bar Animation', 'mdi:battery-charging', [move('bar_charging', {}), move('bar_discharging', { sweep: 'Drain Down' })])])]
+          { ...group('Charge Bar Animation', 'mdi:battery-charging', [move('bar_charging', {}), move('bar_discharging', { sweep: 'Drain Down' })]), when: (d) => !d.bar_hide }])]
             .map((f) => ({ ...f, when: (d) => !noBattery(d) && (!f.when || f.when(d)) })),
         ]),
         group('Grid', 'mdi:transmission-tower', [power('grid_power'), entity('grid_status', { domain: ['binary_sensor', 'sensor'] })]),
@@ -508,7 +535,7 @@ class EnergyHouseCard extends HTMLElement {
             ...[place('car_picture_x', -300, 300, ''), place('car_picture_y', -300, 300, '')].map((f) => ({ ...f, ...forCustomCar })),
             { name: 'car_name', selector: { text: {} } },
             entity('car_location', { domain: 'device_tracker' }), entity('car_battery', { domain: 'sensor', device_class: 'battery' }),
-            ...only(onStatus, [entity('car_range', { domain: 'sensor' }), entity('car_charge_limit', { domain: ['number', 'sensor'] })]),
+            ...only((d) => onStatus(d) && !noCharger(d), [entity('car_range', { domain: 'sensor' }), entity('car_charge_limit', { domain: ['number', 'sensor'] })]),   // (shown while charging)
           ]),
           // the second car, laid out like the first
           { name: 'car2_add', selector: { boolean: {} }, when: two },
@@ -518,7 +545,7 @@ class EnergyHouseCard extends HTMLElement {
               .map((f) => ({ ...f, when: (d) => d.car2 === 'custom' || (f.name === 'car2_picture_size' && inGarage(d, '2')) })),
             { name: 'car2_name', selector: { text: {} } },
             entity('car2_location', { domain: 'device_tracker' }), entity('car2_battery', { domain: 'sensor', device_class: 'battery' }),
-            ...only(onStatus, [entity('car2_range', { domain: 'sensor' }), entity('car2_charge_limit', { domain: ['number', 'sensor'] })]),
+            ...only((d) => onStatus(d) && charger2On(d), [entity('car2_range', { domain: 'sensor' }), entity('car2_charge_limit', { domain: ['number', 'sensor'] })]),
           ]), when: car2On },
         ]),
         group('Charger', 'mdi:ev-station', [
@@ -526,8 +553,8 @@ class EnergyHouseCard extends HTMLElement {
           ...only((d) => !noCharger(d), [
             ...only((d) => !noCar(d), [power('car_power'), plug('car_plugged_in'), plug('car_cable')]),
             { name: 'charger_show', selector: { boolean: {} }, when: (d) => (d.house || 'classic') === 'custom' },
-            ...[{ type: 'grid', name: '', schema: [place('spot_charger_x'), place('spot_charger_y')] }, facing('charger_facing'), { type: 'grid', name: '', schema: [place('charger_plug_out', -100), place('charger_plug_down')] }, box('charger_size', 10, 400, '%')]
-              .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger_show })),
+            ...[{ type: 'grid', name: '', schema: [place('spot_charger_x'), place('spot_charger_y')] }, facing('charger_facing'), { type: 'grid', name: '', schema: [place('charger_plug_out', -100), place('charger_plug_down')], when: (d) => !noCar(d) }, box('charger_size', 10, 400, '%')]
+              .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger_show && (!f.when || f.when(d)) })),
           ]),
           // the second charger, laid out like the first
           { name: 'charger2_add', selector: { boolean: {} }, when: two },
@@ -535,8 +562,8 @@ class EnergyHouseCard extends HTMLElement {
             ...[power('car2_power'), plug('car2_plugged_in'), plug('car2_cable')]
               .map((f) => ({ ...f, when: car2On })),
             { name: 'charger2_show', selector: { boolean: {} }, when: (d) => (d.house || 'classic') === 'custom' },
-            ...[{ type: 'grid', name: '', schema: [place('spot_charger2_x'), place('spot_charger2_y')] }, facing('charger2_facing'), { type: 'grid', name: '', schema: [place('charger2_plug_out', -100), place('charger2_plug_down')] }, box('charger2_size', 10, 400, '%')]
-              .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger2_show })),
+            ...[{ type: 'grid', name: '', schema: [place('spot_charger2_x'), place('spot_charger2_y')] }, facing('charger2_facing'), { type: 'grid', name: '', schema: [place('charger2_plug_out', -100), place('charger2_plug_down')], when: car2On }, box('charger2_size', 10, 400, '%')]
+              .map((f) => ({ ...f, when: (d) => (d.house || 'classic') === 'custom' && !!d.charger2_show && (!f.when || f.when(d)) })),
           ]), when: (d) => charger2On(d) && (car2On(d) || (d.house || 'classic') === 'custom') },
         ]),
         group('System Status', 'mdi:page-layout-sidebar-right', [{ name: 'status_hide', selector: { boolean: {} } }]),
@@ -574,6 +601,8 @@ class EnergyHouseCard extends HTMLElement {
     if (!config) throw new Error('Invalid configuration');
     this._config = config;
     this._last = null;
+    this._house = {};
+    this._weather = undefined;
     this._shown = {};
     this._draw();
   }
@@ -588,13 +617,27 @@ class EnergyHouseCard extends HTMLElement {
     window.addEventListener('energy-house-part', this._onPart);
     this._onPart();      // a picture may have loaded while the card was off the page
     seen.observe(this);
+    document.addEventListener('visibilitychange', this._onShow = () => { this._draw(); this._run(); });
+    if (this._at) { this._crisp(); this._beat(); }      // (put back on the page, all its animations start anew)
   }
 
   disconnectedCallback() {
     window.removeEventListener('energy-house-part', this._onPart);
     seen.unobserve(this);
+    document.removeEventListener('visibilitychange', this._onShow);
     this._away = false;
-    moving.delete(this);
+    this._run();
+    if (FIREFOX) setTimeout(() => this._free(), 1000);
+  }
+
+  // Firefox never lets go of an animation that was running when its card was taken off the page, nor of the card with it. It
+  // does once the card has been on the page again with nothing moving: here for a moment, outside its style sheet, unseen.
+  _free() {
+    if (this.isConnected || !this._at) return;
+    const { box } = this._at, at = box.parentNode, next = box.nextSibling;
+    document.documentElement.append(box);
+    getComputedStyle(box).display;
+    at.insertBefore(box, next);
   }
 
   getCardSize() { return 11; }
@@ -603,7 +646,7 @@ class EnergyHouseCard extends HTMLElement {
   _build() {
     const root = this.attachShadow({ mode: 'open' });
     this._pieces = {};
-    root.innerHTML = `<style>${CSS}${BAR_CSS}</style><ha-card><div id="container"><div id="scene"><div class="eh-stack"><div class="eh-pic"></div><div class="eh-lbl"></div></div></div><div id="panel"><div class="es"><div class="eh-stat"></div><div class="eh-links"></div></div></div></div></ha-card>`;
+    root.innerHTML = `<style>${CSS}${BAR_CSS}</style><ha-card><div id="container"><div id="scene"><div class="eh-stack"><div class="eh-pic"></div><div class="eh-lbl"></div></div></div><div id="panel"><div class="es"><div class="eh-stat"></div><div class="eh-links"></div></div></div></div><div class="eh-edge"></div></ha-card>`;
     this._at = { box: root.querySelector('#container'), scene: root.querySelector('.eh-pic'), labels: root.querySelector('.eh-lbl'), panel: root.querySelector('.eh-stat'), links: root.querySelector('.eh-links') };
     const open = (ev) => {
       const b = ev.target.closest && ev.target.closest('[data-path]');
@@ -620,7 +663,8 @@ class EnergyHouseCard extends HTMLElement {
 
   _draw() {
     if (!this._config || !this._hass || !PARTS.art || !PARTS.units || !PARTS.houses || !PARTS.draw) return;
-    const c = { ...this._config, ...skyOf(this._hass, this._config) };
+    if (document.hidden && this._at) return;          // in a tab at the back: drawn once it is in front again (_onShow)
+    const c = { ...this._config, ...skyOf(this._hass, this._config, this._weather) };
     const carGone = noCar(c), chargerGone = noCharger(c);
     if (carGone) CAR_KEYS.forEach((k) => delete c[k]);
     if (chargerGone) CHARGER_KEYS.forEach((k) => delete c[k]);
@@ -631,6 +675,10 @@ class EnergyHouseCard extends HTMLElement {
     if (noBattery(c)) ['battery_power', 'battery_level', 'battery_reserve'].forEach((k) => delete c[k]);
     const used = KEYS.map((k) => (c[k] ? this._hass.states[c[k]] : undefined));
     if (this._last && used.every((s, i) => s === this._last[i])) return;
+    // without a weather, the card looks for one again only now that it draws anyway: going through every entity at each change
+    // of any of them is slow
+    if (!c.weather && this._weather === null && (this._weather = anyWeather(this._hass))) { this._draw(); return; }
+    this._weather = c.weather || null;
     let fresh = !this._last;                               // put on the page just now, perhaps: its animations start over
     this._last = used;
     if (!this._at) this._build();
@@ -639,7 +687,7 @@ class EnergyHouseCard extends HTMLElement {
     const states = view(this._hass, c), rangeUnit = (k) => esc(unitOf(states[k]) || 'mi');
     const noHome = POWER.some((k) => c[k]) && isNaN(numOf(states.home_power));
     const battery = String(c.battery_name || '').trim().replace(/^generic$/i, '') || 'Battery';  // Generic reads "Battery" on the card
-    const look = { house: houseOf(c, this._hass), carPic: carOf(c, this._hass, states), unit: unitFor(battery), car: esc(String(c.car_name || 'Car').toUpperCase()), battery: esc(battery), batteryCaps: esc(battery.toUpperCase()), 
+    const look = { house: houseOf(c, this._hass, this._house), carPic: carOf(c, this._hass, states), unit: unitFor(battery), car: esc(String(c.car_name || 'Car').toUpperCase()), battery: esc(battery), batteryCaps: esc(battery.toUpperCase()), 
       car2, charger2, carPic2: carOf(c, this._hass, states, '2'), body2: c.car2 === 'suv' ? 'suv' : 'sedan', car2Name: esc(String(c.car2_name || 'Car 2').toUpperCase()),
       body: c.car === 'suv' ? 'suv' : 'sedan', noCar: carGone, noCharger: chargerGone, noSolar: !!c.solar_none, noBattery: noBattery(c), gridDown: gridDownOf(c, this._hass), storm: !!states.storm_watch && states.storm_watch.state === 'on', bar: !c.bar_hide && !noBattery(c), barColor: barColor(c), barMove: barMove(c), reserve: reserveOf(c, this._hass),
       money: (k) => moneyOf(states[k]), range: rangeUnit('car_range'), range2: rangeUnit('car2_range'),
@@ -649,66 +697,87 @@ class EnergyHouseCard extends HTMLElement {
     const alone = !!c.status_hide;
     this._at.box.classList.toggle('alone', alone);
     const parts = { ...PARTS.draw, ...(alone ? { panel: () => '' } : {}), links: () => (links && !alone ? `<div class="es-links"${c.bar_hide || noBattery(c) ? ' style="margin-top:auto;padding-top:26px"' : ''}>${links}</div>` : '') };
+    let every = 0;                                         // how long a pulse takes to the next one's place, in ms (0: no pulses)
     for (const part of ['scene', 'labels', 'panel', 'links']) {
-      const html = parts[part](states, look);
+      const html = parts[part](states, look).replace(/ data-t="([^"]*)"/g, (_, t) => { every = 1000 * t; return ''; });
       if (html === this._shown[part]) continue;            // unchanged: leave it, so its pulses keep running smoothly
       this._shown[part] = html;
       fresh = fresh || part === 'scene' || part === 'panel';
       this._fill(part, html.replace(/@@ART(\d+)@@/g, (_, n) => PARTS.art[+n]));
     }
-    if (fresh) this._beat();
+    if (fresh || (every && every !== this._every)) this._beat(every);
   }
 
   // Puts in the pieces that are not there yet and takes out those no longer wanted; the rest stays as it is. Most of all the
   // clouds, the rain and the snow: put in again at every reading, their many animations pile up in Firefox's memory. The
-  // pieces of the house are those of its picture, one level down.
+  // pieces of the house are those of its picture, one level down. What goes is first stopped (.eh-out): Firefox never lets go of
+  // an animation whose element is taken off the page while it runs.
   _fill(part, html) {
     const box = document.createElement('template');
     box.innerHTML = html;
     const svg = part === 'scene' ? box.content.firstElementChild : null, shell = svg ? svg.cloneNode().outerHTML : '';
     let old = this._pieces[part], i = 0;
-    if (!old || old.shell !== shell) { this._at[part].replaceChildren(...(svg ? [svg.cloneNode()] : [])); old = []; }
-    const into = svg ? this._at[part].firstElementChild : this._at[part];
+    const gone = [], out = (node) => { gone.push(node); if (node.classList) node.classList.add('eh-out'); };
+    if (!old || old.shell !== shell) {
+      [...this._at[part].childNodes].forEach(out);
+      if (svg) this._at[part].append(svg.cloneNode());
+      old = [];
+    }
+    const into = svg ? this._at[part].lastElementChild : this._at[part];
     const now = [...(svg || box.content).childNodes].map((node) => ({ node, text: node.outerHTML || node.data }));
     now.forEach((p) => {
       const at = old.findIndex((o, k) => k >= i && o.text === p.text);
       if (at < 0) { into.insertBefore(p.node, i < old.length ? old[i].node : null); return; }
-      while (i < at) old[i++].node.remove();
+      while (i < at) out(old[i++].node);
       p.node = old[i++].node;
     });
-    while (i < old.length) old[i++].node.remove();
+    while (i < old.length) out(old[i++].node);
+    const first = gone.find((node) => node.classList);
+    if (first) getComputedStyle(first).animationName;          // (read so that the browser does stop them now)
+    gone.forEach((node) => node.remove());
     now.shell = shell;
     this._pieces[part] = now;
+    if (svg) this._crisp();
+  }
+
+  // (pulses.js; once the card is on the page: before that nothing in the picture has a size)
+  _crisp() {
+    const svg = this._at.scene.firstElementChild;
+    if (svg && this.isConnected && PARTS.draw.crisp) PARTS.draw.crisp(svg);
   }
 
   // Whatever has been drawn again goes on from where it was, not starting over: the pulses on every wire, in the house and in
   // the status column, run on one clock, in step (when their speed changes they carry on from where they are); the sky, the
   // battery's light and the charge bar run on the page's own (in a tab at the back they are set once it is in front again:
   // Firefox would keep every one that is set before).
-  _beat() {
-    const root = this.shadowRoot;
-    const set = () => (root.getAnimations ? root.getAnimations() : []).forEach((a) => { if (a.startTime !== 0 && a.effect.target.closest('.eh-pic, .es-bar')) a.startTime = 0; });
+  _beat(every) {
+    if (!this._at) return;
+    const now = (document.timeline || {}).currentTime || 0;
+    if (every && every !== this._every) {
+      this._start = this._every ? Math.round(now - ((now - this._start) % this._every) / this._every * every) : 0;
+      this._every = every;
+      this._at.box.style.setProperty('--eh-t', `${every}ms`);
+    }
+    const set = () => {
+      const all = this.shadowRoot.getAnimations ? this.shadowRoot.getAnimations() : [];
+      this._clouds = all.filter((a) => a.animationName === 'eh-drift');
+      all.forEach((a) => {
+        const start = a.animationName === 'eh-p' ? this._start : a.effect.target.closest('.eh-pic, .es-bar') ? 0 : null;
+        if (start !== null && a.startTime !== start && !this._clouds.includes(a)) a.startTime = start;
+      });
+      this._run();
+    };
     if (!document.hidden) set();
     else if (!this._set) this._set = requestAnimationFrame(() => { this._set = 0; set(); });
-    this._pulses = [...root.querySelectorAll('.flow > g')].map((g) => [g, parseFloat(g.style.getPropertyValue('--o'))]);
-    const every = this._pulses.length ? 1000 * this._pulses[0][0].dataset.t : this._every;
-    if (every !== this._every) {
-      this._start = this._every ? moved - ((moved - this._start) % this._every) / this._every * every : 0;
-      this._every = every;
-    }
-    this._run();
   }
 
+  // The clouds drift so slowly that two places a second are enough
   _run() {
-    if (!this._pulses || !this._pulses.length || !this.isConnected || this._away) { moving.delete(this); return; }
-    this._place();
-    moving.add(this);
-    if (!frame) frame = requestAnimationFrame(move);
-  }
-
-  _place() {
-    const gone = ((moved - this._start) % this._every) / this._every * 90;      // a pulse is 90 px behind the one before it
-    this._pulses.forEach(([g, o]) => { g.style.strokeDashoffset = `${(o - gone).toFixed(2)}px`; });
+    clearInterval(this._timer);
+    if (!this._clouds || !this._clouds.length || !this.isConnected || this._away || document.hidden) return;
+    const drift = () => { const now = document.timeline.currentTime; this._clouds.forEach((a) => { a.currentTime = now; }); };
+    drift();
+    this._timer = setInterval(drift, 500);
   }
 }
 

@@ -45,7 +45,7 @@ def pack(houses, grads, cord):
     for k, h in houses.items():
         rows = []
         for a, b in h.items():
-            if a in ("meter_y", "door", "cable"):
+            if a in ("meter_y", "door"):
                 continue
             if a == "defs":
                 assert b.startswith(grads)

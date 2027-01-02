@@ -50,7 +50,7 @@ The card draws these itself, so keep them out of your picture, or they'll show t
 
 - the meter box, and the conduits between the meter and the other parts;
 - the wall charger (a Tesla Wall Connector), if you turn on **Wall Charger on House Picture**;
-- the battery, if you turn on **Battery on House Picture**;
+- the battery, if you turn on **Battery on House Picture** (it shows once **Battery Power** or **Battery Level** is set);
 - the car, if you use a car picture (leave its parking space empty);
 - any text, labels or arrows.
 
@@ -79,7 +79,7 @@ To read a spot, open the picture in any image editor and hover over the point. N
 | **Battery** | Where the battery's wire leaves it: on its side toward the meter, about meter height | Starts the battery conduit. With **Battery on House Picture**, the card stands its battery here. Set **Battery Faces**. |
 | **Grid** | Where the grid comes in: out on the ground towards the street or the pole | Starts the grid conduit |
 | **Car** (and **Second Car**) | The middle of the parking space, on the driveway | Centres your car picture here (not used with **Garage Door**) |
-| **Garage Door** (and **Second Garage Door**) | The door's four corners as `horizontal,vertical` pairs, in any order, for example `21,65 32,71 32,49 21,42` | Opens the door and parks the car inside while it is home. The car's label line points at the door unless you set it. One wide door for two cars: enter the same corners for both, and they park side by side |
+| **Garage Door** (and **Second Garage Door**) | The door's four corners as `horizontal,vertical` pairs, in any order, for example `21,65 32,71 32,49 21,42` | Opens the door and parks the car inside while it is home. The car's label line points at the door unless you set it. One wide door for two cars: enter the same corners for both, and they park side by side. Do the same for a second charger that hangs in the first garage: the shut door then hides it |
 | **Charger** (and **Second Charger**) | The middle of the charger, on its wall (under **Charger**, or **Charger → Second Charger**) | Draws its wall charger here, a Tesla Wall Connector (Gen 3). Its handle sits in the charger until the car is plugged in. Set **Charger Faces**. **Plug Horizontal** and **Plug Vertical** say where the car's charge port is, counted from the charger: while the car is plugged in, the cable hangs from the charger to the floor and up into the port. The car is drawn over the plug, so it shows best at the car's edge (with a garage door set and the charger outside it, the plug is on top). |
 
 The second car's and second charger's settings appear once **Add Second Car** (under **Car**) and **Add Second Charger** (under **Charger**) are on.

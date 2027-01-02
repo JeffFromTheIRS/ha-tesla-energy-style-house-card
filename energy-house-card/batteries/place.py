@@ -89,14 +89,6 @@ def icon(e, d):
     grey = "#b4b8be"
     track = '<path d="%s" fill="%s"/>' % (path(e.pts(pill(Z0, Z1, HW))), grey)
 
-    def rect(u0, u1, z0, z1, r):
-        """A rounded rectangle on the front, u across from the middle (to the strip's side), z up, in real metres."""
-        out = []
-        for cu, cz, a0 in ((u1 - r, z1 - r, 0), (u0 + r, z1 - r, 90), (u0 + r, z0 + r, 180), (u1 - r, z0 + r, 270)):
-            for i in range(5):
-                a = math.radians(a0 + i * 22.5)
-                out.append(at(cu + r * math.cos(a), cz + r * math.sin(a)))
-        return out
     # a lightning bolt just above the strip, in line with it, as if the strip were its gauge
     BOLT = [(0.15, 0.8), (-0.38, -0.08), (-0.02, -0.08), (-0.15, -0.8), (0.38, 0.08), (0.02, 0.08)]
     BK = 0.072                                                   # its size: 0.8 BK is half its height

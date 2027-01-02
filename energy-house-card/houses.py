@@ -1,9 +1,9 @@
 """The houses the card can draw. Each is plain geometry seen by the scene's one camera (energy_scene5), so the car, the
 Wall Connector and the battery pictures fit every house. The layouts follow the three homes in the Tesla app: Classic
 (the garage beside a taller house), Compound (a gabled house with a wing of two garages) and Modern (a wide-window
-house with a single garage and a roof that falls towards the street). "current" is the Energy page's own house.
+house with a single garage and a roof that falls towards the street).
 
-build(e, place) -> {key: {slot: svg or number}}. The slots are the places in the scene template that build_card.py opens up.
+build(e) -> {key: {slot: svg or number}}. The slots are the places in the scene template that build_card.py opens up.
 Scene axes: x runs back from the street, y runs left along the front, z up. A wall faces the street (-x) or the side (-y).
 """
 import math
@@ -80,7 +80,7 @@ def grid_cross(e, g, out=0.4):
     return "".join(tops), "".join(sides), whole, pieces
 
 
-def build(e, place):
+def build(e):
     P, poly, stroke, line, pts = e.P, e.poly, e.stroke, e.line, e.pts
 
     # ------------------------------------------------------------ walls and what is on them
@@ -242,11 +242,7 @@ def build(e, place):
         c = e._cable_3d()
         c = [(e.CABLE_TOP[0], e.CABLE_TOP[1], e.CABLE_TOP[2] + 0.5)] + c + [c[-1]]
         e.CABLE_TOP = keep
-        d_ = e._spline(c, 1, len(c) - 2)
-        cable = (
-            '<path d="%s" fill="none" stroke="#000000" stroke-opacity=".6" stroke-width="%s" stroke-linecap="round" transform="translate(0.8 1.6)" filter="url(#eh-soft3)"/>' % (e._spline(c, *e.CABLE_FLOOR), e.WC_CABLE_W + 2.5)
-            + '<path d="%s" fill="none" stroke="#3f4146" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round"/>' % (d_, e.WC_CABLE_W)
-            + '<path d="%s" fill="none" stroke="#0d0e10" stroke-width="%s" stroke-linecap="round"/>' % (e._spline(c, e.CABLE_HANDLE, len(c) - 2), e.WC_CABLE_W + 1.8))
+        d_ = e._spline(c, 1, len(c) - 2)             # the cable's course: houses.js draws the cable along it (cord)
         return {
             "door": '<clipPath id="eh-door"><polygon points="%s"/></clipPath>' % pts(door),
             "inside": poly(door, "#0b0c0d") + '<g clip-path="url(#eh-door)">' + poly([(0, da, 0), (gd, da, 0), (gd, db, 0), (0, db, 0)], "#1c1d20")
@@ -255,7 +251,7 @@ def build(e, place):
             + poly([(gd, da, 0), (gd, db, 0), (gd, db, h + 0.4), (gd, da, h + 0.4)], "#101113") + "</g>",
             "closed": roller(Wall(0, 0, True), -db, -da, h),
             "frame": '<polygon points="%s" fill="none" stroke="#4a4c52" stroke-width="1.4" stroke-linejoin="round"/>' % pts(door),
-            "wc": "translate(%.1f %.1f)" % (b[0] - a[0], b[1] - a[1]), "cable": cable, "cableD": d_,
+            "wc": "translate(%.1f %.1f)" % (b[0] - a[0], b[1] - a[1]), "cableD": d_,
         }
 
     def light(name, w, u0, u1, color, strength, reach=1.8):
@@ -317,22 +313,6 @@ def build(e, place):
 
     houses = {}
 
-    # ============================================================ the Energy page's house, exactly as it was
-    path = lambda q: "M" + pts(q).replace(" ", "L") + "Z"
-    tone = lambda i: e.DEFS[e.DEFS.index('<linearGradient id="%s"' % i):].split("</linearGradient>")[0] + "</linearGradient>"
-    houses["current"] = {
-        "view": "", "bat": "", "wc": "", "defs": e.clipdef + "".join(tone(i) for i in ("eh-refl", "eh-drive", "eh-walk", "eh-meter")) + glass_clip(path(e.PV_RECT)),
-        "ground": e.ground, "back": e.roof_slivers + e.main_front_wall + e.arch_frame, "pv2": "", "pv2d": "", "panes2": e.arch_pane,
-        "front": e.arch_mullions + e.front_hip_roof + e.garage_front, "inside": e.interior, "closed": e.closed_door, "frame": e.door_frame, "side": e.side_wall,
-        "refl": e.reflection, "frames": e.frames, "panes": e.panes, "bars": e.mullions,
-        "pipes": e.meter_shadow + "".join('<path class="pipe" d="%s"/>' % d for d in (e.PATH_GRID, e.PATH_HOME, e.PATH_SOLAR)),
-        "grid": [e.PATH_GRID, e.PATH_GRID_R], "home": [e.PATH_HOME, e.PATH_HOME2, e.PATH_HOME3], "solar": e.PATH_SOLAR_R,
-        "meter": e.meter, "roof": e.near_roof_base, "pv": e.near_roof_pv, "pvd": path(e.PV_RECT), "band": e.SKY_PV_BAND,
-        "slide": [round(v, 1) for v in e.SKY_PV_E], "cable": e.WC_CABLE, "cableD": e.WC_CABLE_D,
-        "at": {"ev": [e.EV_X, e.EV_Y, e.EV_TOP], "home": [e.HOME_X, e.HOME_Y, e.HOME_TOP], "solar": [e.SOL_X, e.SOL_Y, e.SOL_TOP],
-               "grid": [e.GRID_X, e.GRID_Y + 8, e.GRID_BOTTOM], "batt": [e.PWL_X, e.PWL_Y + 10, e.GRID_BOTTOM]},
-    }
-
     def wires(w, grid, home, solar_top):
         """w: the gateway's spot. grid: scene points from the street to the wall's foot; home: points on from the gateway, as (wall, u)."""
         dz = e._HOME_DZ
@@ -381,7 +361,7 @@ def build(e, place):
     da, db = 0.56, GW - 0.56                                          # (0.49.2) the door in the middle of its wall, under the ridge
     g = garage(da, db, 2.6)
     cut = "M%.1f %.1fL%.1f %.1fV600H%.1fZ" % (P(0, db, 0)[0], P(0, db, 0)[1] - 1.4, P(0, da, 0)[0] + 0.3, P(0, da, 0)[1] - 1.4, P(0, db, 0)[0])   # the user's own car picture in front of the door
-    gw, sw = street_at(0, 0), side_at(0, 0)
+    sw = side_at(0, 0)
     w1, w2 = window(sw, 8.35, 9.25, 0.75, 2.45), window(sw, 9.6, 10.5, 0.75, 2.45)
     mw = side_at(e.MX, 0)
     mg, ms, msh = meter(mw)
@@ -434,7 +414,7 @@ def build(e, place):
     c2 = [(gx - 0.05, gm - 1.1, Z(1.22)), (gx - 0.05, gm + 1.1, Z(1.22))]
     da, db, dh, da2, db2 = Y(3.03), Y(1.97) + 0.4, Z(0.7), Y(1.9) + 0.4, Y(0.83)     # the near bay a little wider, so the cable shows
     g = garage(da, db, dh)
-    wf, wend = street_at(0, 0), side_at(0, 0)
+    wf = street_at(0, 0)
     # the second bay, for a second car: its door opens (open2 in place of closed2 in the front) and the car, its charger and
     # cable are drawn as in the first bay, moved over by bay2. The car's own clip (eh-door2) is bay 2's opening moved back.
     g2 = garage(da2, db2, dh)
@@ -471,7 +451,6 @@ def build(e, place):
     over = lambda y: (ex, y, lo["near"](ex, y) + 0.06)
     pipe = '<path class="pipe" d="%s"/>' % line([(ex, ly - 0.28, Z(0.98) - 0.22), (ex, ly - 0.28, Z(0.98) + 0.03), over(ly + 0.05)])
     a0, a1 = P(e.MX, 0, 0), P(mx, ly, 0)
-    q0, q1 = P(e.PW_XC, 0, 2), P(mx - e.MX + e.PW_XC, ly, 2)
     r = (P(mx, ly, 0)[1] - P(mx, ly, 3)[1]) / (P(e.MX, 0, 0)[1] - P(e.MX, 0, 3)[1])
     lg, lp = light("eh-refl", lf, -Y(-1.29), -Y(-0.16), "#f4ecd6", ".12")
     b, s_ = band([(X(0.5), Y(0.45), wing(X(0.5), 0)), (X(0.5), Y(2.82), wing(X(0.5), 0)), (X(1.22), Y(2.82), wing(X(1.22), 0)), (X(1.22), Y(0.45), wing(X(1.22), 0))])
@@ -502,7 +481,7 @@ def build(e, place):
     rL = lambda y: 3.7 + 0.095 * y                                    # the garage's roof, falling to its end
     rT = lambda y: 6.9 - 0.08 * (y - ys)                              # the wood box's roof, falling to the far end
     oL, eL, oT = 0.5, 0.45, 0.4                                       # overhangs
-    gf, ge, hf, up, ue = street_at(0, 0), side_at(0, 0), street_at(-F, 0), street_at(-F - cf, 0), side_at(0, ys)
+    gf, hf, up, ue = street_at(0, 0), street_at(-F, 0), street_at(-F - cf, 0), side_at(0, ys)
     def boards(w, u0, u1, z0, top, step=0.3):
         """Horizontal cladding lines on a wall, up to top(u)."""
         s, z = "", z0 + step
